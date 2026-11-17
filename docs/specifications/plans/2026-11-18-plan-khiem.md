@@ -10,24 +10,24 @@
 
 | Mã | Giai đoạn | Việc | Thời gian |
 | :---: | :---: | :--- | :---: |
-| AS01 | 1 | kd-tree | 20/11 – 24/11 |
-| AS02 | 1 | Cây tìm đường | 24/11 – 26/11 |
-| AS03 | 1 | Profiling core & kiểm tra tái lập, nghiệm thu Phần I | 02/12 – 06/12 |
-| AS16 | 2 | Dàn ý báo cáo | 07/12 – 13/12 |
+| AS03 | 1 | kd-tree | 20/11 – 24/11 |
+| AS10 | 1 | Cây tìm đường | 24/11 – 26/11 |
+| AS15 | 1 | Profiling core & kiểm tra tái lập, nghiệm thu Phần I | 02/12 – 06/12 |
+| AS17 | 2 | Dàn ý báo cáo | 07/12 – 13/12 |
 | AS21 | 3 | Báo cáo + slide + trình bày: Bài toán, cấu trúc dữ liệu & độ phức tạp | 14/12 – 22/12 |
 
 ## Cách bắt đầu
 
 Áp dụng [quy tắc làm độc lập](2026-11-18-master-plan.md#lam-doc-lap): dùng bản tạm/dữ liệu giả để bắt đầu và kiểm thử riêng. Task yêu cầu tích hợp chỉ hoàn thành khi chạy đạt với module/dữ liệu thật; ghi đầu vào còn thiếu vào tracking.
 
-* **AS01, AS02**: có thể bắt đầu ngay theo interface đã chốt. Nếu `types.hpp` chưa có thì tự tạo `State<D>`; test bằng điểm ngẫu nhiên.
-* **AS03** *(task ghép)*: viết sẵn `scripts/profile.sh` và checklist nghiệm thu từ trước, thử trên bất kỳ planner nào đã merge; profile thật 02–04/12 và tái lập 05–06/12 trên `phase1-core` đã ghép.
-* **AS16**: không chờ nghiệm thu; dựng khung LaTeX và dàn ý bất cứ lúc nào, hình/bảng thật điền sau.
+* **AS03, AS10**: có thể bắt đầu ngay theo interface đã chốt. Nếu `types.hpp` chưa có thì tự tạo `State<D>`; test bằng điểm ngẫu nhiên.
+* **AS15** *(task ghép)*: viết sẵn `scripts/profile.sh` và checklist nghiệm thu từ trước, thử trên bất kỳ planner nào đã merge; profile thật 02–04/12 và tái lập 05–06/12 trên `phase1-core` đã ghép.
+* **AS17**: không chờ nghiệm thu; dựng khung LaTeX và dàn ý bất cứ lúc nào, hình/bảng thật điền sau.
 * **AS21**: viết trong `report/sections/khiem.tex`; có thể viết trước khi dàn ý và mẫu slide được chốt, chỉnh định dạng khi chúng được merge.
 
 ## Giai đoạn 1 — Hoàn tất core & thực nghiệm (18/11 – 06/12)
 
-### AS01 — kd-tree
+### AS03 — kd-tree
 
 - **Thời gian**: 20/11 – 24/11
 - **Việc cần làm**: kd-tree hỗ trợ thêm điểm liên tục, tìm điểm gần nhất và mọi điểm trong một bán kính; tự cân bằng lại định kỳ để giữ độ sâu O(log n).
@@ -37,7 +37,7 @@
   - Unit test của module chạy đạt
 - **Tham chiếu**: Thiết kế Phần I §I.4.2; SRS FR-1.1–1.2
 
-### AS02 — Cây tìm đường
+### AS10 — Cây tìm đường
 
 - **Thời gian**: 24/11 – 26/11
 - **Việc cần làm**: Cây lưu quan hệ cha–con và chi phí từ gốc; khi đổi cha thì cập nhật chi phí cho toàn bộ nhánh con; trích xuất đường đi về gốc.
@@ -46,7 +46,7 @@
   - Unit test của module chạy đạt
 - **Tham chiếu**: Thiết kế Phần I §I.4.3; SRS FR-1.3
 
-### AS03 — Profiling core & kiểm tra tái lập, nghiệm thu Phần I
+### AS15 — Profiling core & kiểm tra tái lập, nghiệm thu Phần I
 
 - **Thời gian**: 02/12 – 06/12
 - **Việc cần làm**:
@@ -65,7 +65,7 @@
 
 ## Giai đoạn 2 — Mở rộng + chuẩn bị tài liệu (07/12 – 13/12)
 
-### AS16 — Dàn ý báo cáo
+### AS17 — Dàn ý báo cáo
 
 - **Thời gian**: 07/12 – 13/12
 - **Việc cần làm**:

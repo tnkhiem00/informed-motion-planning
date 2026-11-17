@@ -10,24 +10,24 @@
 
 | Mã | Giai đoạn | Việc | Thời gian |
 | :---: | :---: | :--- | :---: |
-| AS04 | 1 | Bộ kiểm tra va chạm | 20/11 – 23/11 |
-| AS05 | 1 | Bộ lấy mẫu đều & lấy mẫu informed | 23/11 – 27/11 |
-| AS06 | 1 | Animation cây mở rộng & elip informed | 27/11 – 03/12 |
-| AS17 | 2 | Mẫu slide & kịch bản video | 07/12 – 13/12 |
+| AS02 | 1 | Bộ kiểm tra va chạm | 20/11 – 23/11 |
+| AS08 | 1 | Bộ lấy mẫu đều & lấy mẫu informed | 23/11 – 27/11 |
+| AS12 | 1 | Animation cây mở rộng & elip informed | 27/11 – 03/12 |
+| AS18 | 2 | Mẫu slide & kịch bản video | 07/12 – 13/12 |
 | AS22 | 3 | Báo cáo + slide + trình bày: Informed sampling | 14/12 – 22/12 |
 
 ## Cách bắt đầu
 
 Áp dụng [quy tắc làm độc lập](2026-11-18-master-plan.md#lam-doc-lap): dùng bản tạm/dữ liệu giả để bắt đầu và kiểm thử riêng. Task yêu cầu tích hợp chỉ hoàn thành khi chạy đạt với module/dữ liệu thật; ghi đầu vào còn thiếu vào tracking.
 
-* **AS04, AS05**: có thể bắt đầu ngay theo interface đã chốt. Nếu `types.hpp` chưa có thì tự tạo `State<D>`/`Box<D>`; test bằng hộp và scene tự viết trong test.
-* **AS06**: làm trên file dump giả đúng định dạng `--dump-tree` (thiết kế §I.5). Khi `imp_bench` có dump thật thì dựng lại video C1/C2 (mốc chung 03/12).
-* **AS17**: không chờ nghiệm thu hay dàn ý; dựng mẫu từ 07/12 (hoặc sớm hơn), khớp bố cục với dàn ý khi có.
+* **AS02, AS08**: có thể bắt đầu ngay theo interface đã chốt. Nếu `types.hpp` chưa có thì tự tạo `State<D>`/`Box<D>`; test bằng hộp và scene tự viết trong test.
+* **AS12**: làm trên file dump giả đúng định dạng `--dump-tree` (thiết kế §I.5). Khi `imp_bench` có dump thật thì dựng lại video C1/C2 (mốc chung 03/12).
+* **AS18**: không chờ nghiệm thu hay dàn ý; dựng mẫu từ 07/12 (hoặc sớm hơn), khớp bố cục với dàn ý khi có.
 * **AS22**: viết trong `report/sections/vuong.tex`; có thể viết trước khi dàn ý và mẫu slide được chốt.
 
 ## Giai đoạn 1 — Hoàn tất core & thực nghiệm (18/11 – 06/12)
 
-### AS04 — Bộ kiểm tra va chạm
+### AS02 — Bộ kiểm tra va chạm
 
 - **Thời gian**: 20/11 – 23/11
 - **Việc cần làm**: Kiểm tra va chạm cho vật cản hình hộp trong 2–4 chiều: một điểm, một đoạn thẳng (chính xác, không rời rạc hoá), khoảng cách tới vật cản/biên gần nhất, và đếm số lần kiểm tra.
@@ -37,7 +37,7 @@
   - Unit test của module chạy đạt
 - **Tham chiếu**: Thiết kế Phần I §I.4.1; SRS FR-2
 
-### AS05 — Bộ lấy mẫu đều & lấy mẫu informed
+### AS08 — Bộ lấy mẫu đều & lấy mẫu informed
 
 - **Thời gian**: 23/11 – 27/11
 - **Việc cần làm**: Hai bộ lấy mẫu: đều trên toàn không gian, và đều bên trong hyperellipsoid informed xác định bởi start, goal và chi phí tốt nhất hiện tại (Thuật toán 2, paper Informed RRT*).
@@ -49,7 +49,7 @@
   - Unit test của module chạy đạt
 - **Tham chiếu**: Thiết kế Phần I §I.4.4; SRS FR-3
 
-### AS06 — Animation cây mở rộng & elip informed
+### AS12 — Animation cây mở rộng & elip informed
 
 - **Thời gian**: 27/11 – 03/12
 - **Việc cần làm**: Dựng video animation quá trình mọc cây, rewire, đường đi tốt nhất và elip informed co lại, từ file ghi quá trình mà chương trình chạy thí nghiệm xuất ra.
@@ -61,7 +61,7 @@
 
 ## Giai đoạn 2 — Mở rộng + chuẩn bị tài liệu (07/12 – 13/12)
 
-### AS17 — Mẫu slide & kịch bản video
+### AS18 — Mẫu slide & kịch bản video
 
 - **Thời gian**: 07/12 – 13/12
 - **Việc cần làm**:

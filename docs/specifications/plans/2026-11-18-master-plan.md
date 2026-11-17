@@ -14,12 +14,12 @@
 
 Mỗi người có thể bắt đầu phần mình theo interface đã thống nhất, rồi ghép module qua PR.
 
-1. **Code theo tài liệu thiết kế.** Dùng tên file (§I.2), interface (§I.4) và định dạng scene/CSV/dump cây (§I.3, §I.5) của Phần I. AS09 của Bảo là **PR đầu tiên, merge vào `phase1-core` ngày 19/11**, gồm CMake, GoogleTest, `types.hpp` và đọc scene. Khung build tự nhận `tests/test_*.cpp`. Nếu khung trễ, vẫn viết header/test theo interface và build trực tiếp bằng `g++`.
+1. **Code theo tài liệu thiết kế.** Dùng tên file (§I.2), interface (§I.4) và định dạng scene/CSV/dump cây (§I.3, §I.5) của Phần I. AS01 của Bảo là **PR đầu tiên, merge vào `phase1-core` ngày 19/11**, gồm CMake, GoogleTest, `types.hpp` và đọc scene. Khung build tự nhận `tests/test_*.cpp`. Nếu khung trễ, vẫn viết header/test theo interface và build trực tiếp bằng `g++`.
 2. **Dùng bản tạm để bắt đầu sớm.** Module chưa có thì viết bản tối giản cùng interface, hoặc dùng dữ liệu giả đúng định dạng để kiểm thử. Bản tạm chỉ dùng để phát triển và test riêng; không đưa bản tạm của module khác vào PR. Khi ghép module thật hoặc xử lý conflict, giữ bản của chủ module.
 3. **Phân biệt kiểm thử riêng và hoàn thành task.** Đạt trên bản tạm là tiến độ kiểm thử riêng. Chỉ đánh dấu hoàn thành khi đạt toàn bộ điều kiện trong task, kể cả chạy trên dữ liệu/module thật nếu task yêu cầu. Thiếu đầu vào thì ghi rõ đầu vào còn thiếu, người phụ trách và mốc cần nhận trong tracking.
-4. **Ghép chạy thật tại mốc chung** (mục 6). Chủ module sửa lỗi phần mình. AS08 (tinh chỉnh), AS12 (chạy thí nghiệm), AS03 (profiling/nghiệm thu), AS15 (phân tích dữ liệu thật) và các task mở rộng cần đầu vào tích hợp; người làm chuẩn bị script/test trước và chạy lại khi đầu vào sẵn sàng.
-5. **Có thể chuẩn bị tài liệu sớm.** AS16, AS17 và nội dung báo cáo AS21–AS25 có thể bắt đầu trước lịch chính; hình/bảng thật cập nhật sau. Mỗi người viết ở `report/sections/<tên>.tex`. Trong giai đoạn 2, AS18 và AS20 có thể bắt đầu theo lịch task trước kết luận GO ngày 08/12. Ai còn việc core chưa xong thì ưu tiên core; nhánh mở rộng chỉ tạo sau khi core đã nghiệm thu và merge (mục 7).
-6. **GO/NO-GO quyết định làm tiếp phần mở rộng.** GO: tiếp tục triển khai và thí nghiệm. NO-GO: dừng AS18–AS20, ghi kết luận và lý do vào `bonus/SPIKE.md` cùng tracking; báo cáo chỉ nêu lý do dừng, không trình bày như kết quả mở rộng đã hoàn thành.
+4. **Ghép chạy thật tại mốc chung** (mục 6). Chủ module sửa lỗi phần mình. AS14 (tinh chỉnh), AS13 (chạy thí nghiệm), AS15 (profiling/nghiệm thu), AS11 (phân tích dữ liệu thật) và các task mở rộng cần đầu vào tích hợp; người làm chuẩn bị script/test trước và chạy lại khi đầu vào sẵn sàng.
+5. **Có thể chuẩn bị tài liệu sớm.** AS17, AS18 và nội dung báo cáo AS21–AS25 có thể bắt đầu trước lịch chính; hình/bảng thật cập nhật sau. Mỗi người viết ở `report/sections/<tên>.tex`. Trong giai đoạn 2, AS19 và AS20 có thể bắt đầu theo lịch task trước kết luận GO ngày 08/12. Ai còn việc core chưa xong thì ưu tiên core; nhánh mở rộng chỉ tạo sau khi core đã nghiệm thu và merge (mục 7).
+6. **GO/NO-GO quyết định làm tiếp phần mở rộng.** GO: tiếp tục triển khai và thí nghiệm. NO-GO: dừng AS16, AS19, AS20, ghi kết luận và lý do vào `bonus/SPIKE.md` cùng tracking; báo cáo chỉ nêu lý do dừng, không trình bày như kết quả mở rộng đã hoàn thành.
 
 ## 1. Lộ trình
 
@@ -50,11 +50,11 @@ Các mốc chốt tham số, chạy thử, chạy đầy đủ và nghiệm thu 
 
 | Người | Việc | Mã |
 | :--- | :--- | :---: |
-| **Khiêm** | kd-tree; Cây tìm đường; Profiling core & kiểm tra tái lập, nghiệm thu Phần I | AS01, AS02, AS03 |
-| **Vương** | Bộ kiểm tra va chạm; Bộ lấy mẫu đều & lấy mẫu informed; Animation cây mở rộng & elip informed | AS04, AS05, AS06 |
-| **Long** | RRT* & Informed RRT*; Tinh chỉnh tham số | AS07, AS08 |
-| **Bảo** | Khung dự án & đọc bài toán; Chương trình chạy thí nghiệm & CSV; Baseline OMPL RRT-Connect; Chạy hàng loạt, tái lập 1 lệnh, README, chạy thí nghiệm | AS09, AS10, AS11, AS12 |
-| **Hoàng** | Bộ bài toán 3 lớp; Công cụ tính c* tối ưu (2D); Thống kê & đồ thị | AS13, AS14, AS15 |
+| **Khiêm** | kd-tree; Cây tìm đường; Profiling core & kiểm tra tái lập, nghiệm thu Phần I | AS03, AS10, AS15 |
+| **Vương** | Bộ kiểm tra va chạm; Bộ lấy mẫu đều & lấy mẫu informed; Animation cây mở rộng & elip informed | AS02, AS08, AS12 |
+| **Long** | RRT* & Informed RRT*; Tinh chỉnh tham số | AS06, AS14 |
+| **Bảo** | Khung dự án & đọc bài toán; Chương trình chạy thí nghiệm & CSV; Baseline OMPL RRT-Connect; Chạy hàng loạt, tái lập 1 lệnh, README, chạy thí nghiệm | AS01, AS05, AS09, AS13 |
+| **Hoàng** | Bộ bài toán 3 lớp; Công cụ tính c* tối ưu (2D); Thống kê & đồ thị | AS04, AS07, AS11 |
 
 ## 4. Giai đoạn 2 — Mở rộng + chuẩn bị tài liệu (07/12 – 13/12)
 
@@ -66,10 +66,10 @@ Các mốc chốt tham số, chạy thử, chạy đầy đủ và nghiệm thu 
 
 | Người | Việc | Mã |
 | :--- | :--- | :---: |
-| **Khiêm** | Dàn ý báo cáo | AS16 |
-| **Vương** | Mẫu slide & kịch bản video | AS17 |
-| **Long** | Mở rộng: tích hợp VAMP & bộ đo va chạm | AS18 |
-| **Bảo** | Mở rộng: kiểm tra khả thi VAMP & chạy thí nghiệm Panda | AS19 |
+| **Khiêm** | Dàn ý báo cáo | AS17 |
+| **Vương** | Mẫu slide & kịch bản video | AS18 |
+| **Long** | Mở rộng: tích hợp VAMP & bộ đo va chạm | AS19 |
+| **Bảo** | Mở rộng: kiểm tra khả thi VAMP & chạy thí nghiệm Panda | AS16 |
 | **Hoàng** | Mở rộng: bài toán Panda & phân tích | AS20 |
 
 ## 5. Giai đoạn 3 — Báo cáo, slide, quay video (14/12 – 22/12)
@@ -90,7 +90,7 @@ Người điều phối theo dõi đầu vào và xác nhận đầu ra tại m�
 
 | Ngày | Đầu ra cần có | Người điều phối / phụ trách |
 | :---: | :--- | :--- |
-| 19/11 | Khung build AS09 đã merge vào `phase1-core` | Bảo; Khiêm merge |
+| 19/11 | Khung build AS01 đã merge vào `phase1-core` | Bảo; Khiêm merge |
 | 28/11 | Ghép module thật: `imp_bench` chạy đủ 3 planner trên scene thật | Khiêm điều phối; chủ module sửa lỗi |
 | 30/11 | Chốt tham số trên tập tinh chỉnh, lưu cấu hình và các giá trị đã thử | Long |
 | 01/12 | Chạy thử pipeline đầu–cuối trước đợt thực nghiệm đầy đủ | Bảo; Hoàng kiểm tra phân tích |
@@ -114,18 +114,18 @@ Người điều phối theo dõi đầu vào và xác nhận đầu ra tại m�
 ```text
 main ─────────────────────────────●──────────────────────────●──▶   (chỉ nhóm trưởng merge)
   └─ phase1-core ──●──●──●──●──●──┘ (merge sau nghiệm thu 06/12)  │
-       ↑ PR        p1/long/AS07-rrt-star, p1/khiem/AS01-kd-tree, …
+       ↑ PR        p1/long/AS06-rrt-star, p1/khiem/AS03-kd-tree, …
                                     └─ phase2-extension ──●──●──┘ (merge 13/12)
-                                         ↑ PR   p2/long/AS18-vamp-profiler, …
+                                         ↑ PR   p2/long/AS19-vamp-profiler, …
 ```
 
 | Nhánh | Tạo từ | Ai tạo | Merge vào | Khi nào |
 | :--- | :--- | :--- | :--- | :--- |
 | `main` | — | — | — | Chỉ chứa bản đã nghiệm thu của từng giai đoạn |
 | `phase1-core` | `main` (18/11) | Khiêm | `main` | Sau nghiệm thu Phần I (06/12), Khiêm merge |
-| `p1/<thành-viên>/<mã>-<tên-ngắn>` (vd. `p1/long/AS07-rrt-star`) | `phase1-core` | Người làm task | `phase1-core` qua PR | Task đạt điều kiện hoàn thành |
+| `p1/<thành-viên>/<mã>-<tên-ngắn>` (vd. `p1/long/AS06-rrt-star`) | `phase1-core` | Người làm task | `phase1-core` qua PR | Task đạt điều kiện hoàn thành |
 | `phase2-extension` | `main` sau khi Giai đoạn 1 đã merge (07/12) | Khiêm | `main` | Phần mở rộng đạt yêu cầu (13/12), Khiêm merge |
-| `p2/<thành-viên>/<mã>-<tên-ngắn>` (vd. `p2/long/AS18-vamp-profiler`) | `phase2-extension` | Người làm task | `phase2-extension` qua PR | Task đạt điều kiện hoàn thành |
+| `p2/<thành-viên>/<mã>-<tên-ngắn>` (vd. `p2/long/AS19-vamp-profiler`) | `phase2-extension` | Người làm task | `phase2-extension` qua PR | Task đạt điều kiện hoàn thành |
 
 * **Tên nhánh cá nhân**: `<phase>/<thành-viên>/<mã>-<tên-ngắn>`, trong đó `phase` là `p1` hoặc `p2`. Tên thành viên cố định: `khiem`, `vuong`, `long`, `bao`, `hoang`. Mã task `ASxx` giữ nguyên để đối chiếu tracking; phần tên ngắn viết chữ thường, không dấu, nối bằng `-`.
 * **PR**: test xanh + ít nhất 1 thành viên khác review mới được merge vào nhánh giai đoạn. Không ai push thẳng vào `phase1-core`, `phase2-extension` hay `main`.

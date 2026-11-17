@@ -10,9 +10,9 @@
 
 | Mã | Giai đoạn | Việc | Thời gian |
 | :---: | :---: | :--- | :---: |
-| AS13 | 1 | Bộ bài toán 3 lớp | 20/11 – 25/11 |
-| AS14 | 1 | Công cụ tính c* tối ưu (2D) | 22/11 – 25/11 |
-| AS15 | 1 | Thống kê & đồ thị | 25/11 – 05/12 |
+| AS04 | 1 | Bộ bài toán 3 lớp | 20/11 – 25/11 |
+| AS07 | 1 | Công cụ tính c* tối ưu (2D) | 22/11 – 25/11 |
+| AS11 | 1 | Thống kê & đồ thị | 25/11 – 05/12 |
 | AS20 | 2 | Mở rộng: bài toán Panda & phân tích | 08/12 – 13/12 |
 | AS25 | 3 | Báo cáo + slide + trình bày: Kết quả & thống kê | 14/12 – 22/12 |
 
@@ -20,14 +20,14 @@
 
 Áp dụng [quy tắc làm độc lập](2026-11-18-master-plan.md#lam-doc-lap): dùng bản tạm/dữ liệu giả để bắt đầu và kiểm thử riêng. Task yêu cầu tích hợp chỉ hoàn thành khi chạy đạt với module/dữ liệu thật; ghi đầu vào còn thiếu vào tracking.
 
-* **AS13, AS14**: có thể bắt đầu ngay với scene tự tạo; dùng AS14 của chính mình để kiểm lời giải. AS14 dùng `CollisionChecker` bản tạm nếu AS04 chưa merge.
-* **AS15**: viết và kiểm trên CSV giả đúng header chung; chạy lại trên CSV thật khi AS12 chạy xong (mốc chung 04–05/12).
+* **AS04, AS07**: có thể bắt đầu ngay với scene tự tạo; dùng AS07 của chính mình để kiểm lời giải. AS07 dùng `CollisionChecker` bản tạm nếu AS02 chưa merge.
+* **AS11**: viết và kiểm trên CSV giả đúng header chung; chạy lại trên CSV thật khi AS13 chạy xong (mốc chung 04–05/12).
 * **AS20**: không chờ kết luận GO; chuyển bài ngay từ ngày bắt đầu task, viết phân tích trên `profile.csv` giả, chạy lại khi có dữ liệu thật.
 * **AS25**: viết trong `report/sections/hoang.tex`; có thể viết trước khi dàn ý và mẫu slide được chốt.
 
 ## Giai đoạn 1 — Hoàn tất core & thực nghiệm (18/11 – 06/12)
 
-### AS13 — Bộ bài toán 3 lớp
+### AS04 — Bộ bài toán 3 lớp
 
 - **Thời gian**: 20/11 – 25/11
 - **Việc cần làm**: Sinh bài toán cho 3 lớp (nhiều vật cản 2D, hành lang hẹp nhiều độ rộng khe, nhiều chiều 2–4D) với seed cố định, tách tập tinh chỉnh và tập đánh giá, lưu vào repo.
@@ -36,7 +36,7 @@
   - Mọi bài 2D có lời giải (kiểm bằng công cụ c*)
 - **Tham chiếu**: Thiết kế Phần I §I.6; SRS FR-6
 
-### AS14 — Công cụ tính c* tối ưu (2D)
+### AS07 — Công cụ tính c* tối ưu (2D)
 
 - **Thời gian**: 22/11 – 25/11
 - **Việc cần làm**: Tính chi phí đường đi tối ưu thật c* cho bản đồ 2D bằng đồ thị tầm nhìn + Dijkstra, dùng lại bộ kiểm tra va chạm của nhóm, để tính optimality gap.
@@ -46,7 +46,7 @@
   - Unit test của module chạy đạt
 - **Tham chiếu**: Thiết kế Phần I §I.4.8; SRS 5.2.6
 
-### AS15 — Thống kê & đồ thị
+### AS11 — Thống kê & đồ thị
 
 - **Thời gian**: 25/11 – 05/12
 - **Việc cần làm**:

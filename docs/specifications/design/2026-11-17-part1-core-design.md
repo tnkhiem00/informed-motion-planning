@@ -211,7 +211,7 @@ Scene sinh bằng `scripts/gen_scenes.py` với seed cố định rồi **commit
 * `plots.py`: cost–time (median + IQR band), success–time, log–log thời gian/vòng lặp theo n kèm đường tham chiếu `log n`, ablation, gap theo thời gian.
 * `animate.py`: đọc dump cây → mp4 (matplotlib `FuncAnimation` + ffmpeg), vẽ elip informed khi `c_best` đổi.
 * `planner_arena.py`: CSV → SQLite `.db` theo schema của `ompl_benchmark_statistics.py` (FR-7 "hỗ trợ xuất thêm"). Ưu tiên thấp nhất trong Phần I.
-* **Profiling** (SRS 5.2.4, Khiêm, AS03, 02/12–04/12): triển khai `scripts/profile.sh` nhận planner, scene/problem, seed, thời lượng run và thư mục đầu ra; chạy `perf record` một run dài cho mỗi lớp C1/C2/C3 sau khi core chạy đầu–cuối và chốt tham số ngày 30/11; đo trên máy riêng hoặc khác thời điểm benchmark. Lưu `perf.data`, metadata (lệnh đầy đủ, planner, scene/problem, seed, cấu hình build, thời lượng) và báo cáo `perf report --stdio` nêu các hàm tốn CPU nhất từng lớp dưới `results/profiling/`. Dùng cùng cấu hình Release và seed cố định để chạy lại.
+* **Profiling** (SRS 5.2.4, Khiêm, AS15, 02/12–04/12): triển khai `scripts/profile.sh` nhận planner, scene/problem, seed, thời lượng run và thư mục đầu ra; chạy `perf record` một run dài cho mỗi lớp C1/C2/C3 sau khi core chạy đầu–cuối và chốt tham số ngày 30/11; đo trên máy riêng hoặc khác thời điểm benchmark. Lưu `perf.data`, metadata (lệnh đầy đủ, planner, scene/problem, seed, cấu hình build, thời lượng) và báo cáo `perf report --stdio` nêu các hàm tốn CPU nhất từng lớp dưới `results/profiling/`. Dùng cùng cấu hình Release và seed cố định để chạy lại.
 
 ## I.8. Kiểm thử (NFR-3)
 
@@ -229,7 +229,7 @@ Phase 1 (18/11–06/12) hoàn tất toàn bộ core và thực nghiệm. Điều
 1. Mọi test trong §I.8 đạt; tham số đã chốt trên tuning set ngày 30/11.
 2. Thí nghiệm chính và ablation đủ 50 run/planner/instance hoàn tất ngày 04/12; CSV, metadata và thông tin môi trường đầy đủ.
 3. Có đủ bảng/hình cost–time, success–time, log–log, ablation, gap và p-value theo thiết kế; chốt ngày 05/12.
-4. Có animation cho C1 và C2; có ba profile C1/C2/C3, metadata và nhận xét hàm tốn CPU nhất (AS03, Khiêm, 02–04/12).
+4. Có animation cho C1 và C2; có ba profile C1/C2/C3, metadata và nhận xét hàm tốn CPU nhất (AS15, Khiêm, 02–04/12).
 5. Ngày 05–06/12, thành viên không viết pipeline clone sạch, làm theo README và tái lập đầy đủ bảng/hình bằng `reproduce_all.sh`.
 
 Chạy thử pipeline ngày 01/12 là mốc nội bộ. Core chỉ được merge vào `main` sau nghiệm thu; nhánh mở rộng được tạo từ bản core đã nghiệm thu. Có thể chuẩn bị script, dàn ý và nội dung báo cáo sớm; trong Phase 2 (07–13/12), các task mở rộng bắt đầu theo lịch trong [master plan](../plans/2026-11-18-master-plan.md), có thể chuẩn bị trước kết luận GO ngày 08/12. Ai còn task core trễ thì ưu tiên core và ghi kế hoạch khắc phục; không chủ động xếp thí nghiệm core sang Phase 2. Báo cáo bàn giao trong Phase 3 (14–22/12): bản nháp đủ 9 phần ngày 18/12, bản final ngày 22/12. Dự phòng 23–25/12.
