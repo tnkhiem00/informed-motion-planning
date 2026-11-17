@@ -232,7 +232,7 @@ Phase 1 (18/11–06/12) hoàn tất toàn bộ core và thực nghiệm. Điều
 4. Có animation cho C1 và C2; có ba profile C1/C2/C3, metadata và nhận xét hàm tốn CPU nhất (AS03, Khiêm, 02–04/12).
 5. Ngày 05–06/12, thành viên không viết pipeline clone sạch, làm theo README và tái lập đầy đủ bảng/hình bằng `reproduce_all.sh`.
 
-Chạy thử pipeline ngày 01/12 là mốc nội bộ. Chỉ sau nghiệm thu ngày 06/12 mới bắt đầu bonus trong Phase 2 (07–13/12); không xếp thí nghiệm core sang Phase 2. Báo cáo thuộc Phase 3 (14–22/12): bản nháp đủ 9 phần ngày 18/12, bản final ngày 22/12. Dự phòng 23–25/12.
+Chạy thử pipeline ngày 01/12 là mốc nội bộ. Core chỉ được merge vào `main` sau nghiệm thu; nhánh mở rộng được tạo từ bản core đã nghiệm thu. Có thể chuẩn bị script, dàn ý và nội dung báo cáo sớm; trong Phase 2 (07–13/12), các task mở rộng bắt đầu theo lịch trong [master plan](../plans/2026-11-18-master-plan.md), có thể chuẩn bị trước kết luận GO ngày 08/12. Ai còn task core trễ thì ưu tiên core và ghi kế hoạch khắc phục; không chủ động xếp thí nghiệm core sang Phase 2. Báo cáo bàn giao trong Phase 3 (14–22/12): bản nháp đủ 9 phần ngày 18/12, bản final ngày 22/12. Dự phòng 23–25/12.
 
 ## I.10. Phân công và lộ trình
 

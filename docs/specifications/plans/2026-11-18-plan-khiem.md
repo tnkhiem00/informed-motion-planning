@@ -1,14 +1,14 @@
 # Kế hoạch công việc — Khiêm
 
 * **Chủ đề trình bày**: Bài toán, cấu trúc dữ liệu & độ phức tạp — Tổng quan các hướng tiếp cận; định nghĩa hình thức, độ khó PSPACE-hard (5.2.1); kd-tree và bán kính r_n → O(log n) láng giềng (5.1.3); độ phức tạp thời gian/bộ nhớ mỗi vòng lặp (5.2.3); kiểm chứng bằng đồ thị log–log và profiling (5.2.4).
-* **Lịch tổng**: [master plan](2026-11-18-master-plan.md) · **Trạng thái**: `docs/Tracking_task.xlsm`
-* **Design**: [Phần I](../design/2026-11-17-part1-core-design.md) · [Phần II](../design/2026-11-17-part2-bonus-design.md) · SRS `docs/requirements/SRS.md`
+* **Lịch tổng**: [kế hoạch tổng thể](2026-11-18-master-plan.md) · **Tiến độ**: [hướng dẫn tracking](2026-11-18-master-plan.md#tracking)
+* **Tài liệu thiết kế**: [Phần I](../design/2026-11-17-part1-core-design.md) · [Phần II](../design/2026-11-17-part2-bonus-design.md) · [SRS](../../requirements/SRS.md)
 
-> File này mô tả **việc của bạn và điều kiện hoàn thành**. Cách làm chi tiết bạn tự lên kế hoạch dựa trên mô tả này và design. Điều **bắt buộc** khi code: tuân theo interface trong design để ghép được với người khác.
+> Đọc bảng tổng quan để xem lịch, mục **Cách bắt đầu** để làm ngay và từng task để kiểm tra đầu ra cần bàn giao. Bạn tự chọn cách triển khai, tuân theo interface trong tài liệu thiết kế.
 
 ## Tổng quan
 
-| Mã | Phase | Việc | Thời gian |
+| Mã | Giai đoạn | Việc | Thời gian |
 | :---: | :---: | :--- | :---: |
 | AS01 | 1 | kd-tree | 20/11 – 24/11 |
 | AS02 | 1 | Cây tìm đường | 24/11 – 26/11 |
@@ -16,72 +16,81 @@
 | AS16 | 2 | Dàn ý báo cáo | 07/12 – 13/12 |
 | AS21 | 3 | Báo cáo + slide + trình bày: Bài toán, cấu trúc dữ liệu & độ phức tạp | 14/12 – 22/12 |
 
-## Phase 1 — Hoàn tất core & thực nghiệm (18/11 – 06/12)
+## Cách bắt đầu
+
+Áp dụng [quy tắc làm độc lập](2026-11-18-master-plan.md#lam-doc-lap): dùng bản tạm/dữ liệu giả để bắt đầu và kiểm thử riêng. Task yêu cầu tích hợp chỉ hoàn thành khi chạy đạt với module/dữ liệu thật; ghi đầu vào còn thiếu vào tracking.
+
+* **AS01, AS02**: có thể bắt đầu ngay theo interface đã chốt. Nếu `types.hpp` chưa có thì tự tạo `State<D>`; test bằng điểm ngẫu nhiên.
+* **AS03** *(task ghép)*: viết sẵn `scripts/profile.sh` và checklist nghiệm thu từ trước, thử trên bất kỳ planner nào đã merge; profile thật 02–04/12 và tái lập 05–06/12 trên `phase1-core` đã ghép.
+* **AS16**: không chờ nghiệm thu; dựng khung LaTeX và dàn ý bất cứ lúc nào, hình/bảng thật điền sau.
+* **AS21**: viết trong `report/sections/khiem.tex`; có thể viết trước khi dàn ý và mẫu slide được chốt, chỉnh định dạng khi chúng được merge.
+
+## Giai đoạn 1 — Hoàn tất core & thực nghiệm (18/11 – 06/12)
 
 ### AS01 — kd-tree
 
 - **Thời gian**: 20/11 – 24/11
-- **Mô tả**: kd-tree hỗ trợ thêm điểm liên tục, tìm điểm gần nhất và mọi điểm trong một bán kính; tự cân bằng lại định kỳ để giữ độ sâu O(log n).
+- **Việc cần làm**: kd-tree hỗ trợ thêm điểm liên tục, tìm điểm gần nhất và mọi điểm trong một bán kính; tự cân bằng lại định kỳ để giữ độ sâu O(log n).
 - **Điều kiện hoàn thành**:
   - Khớp 100% với tìm kiếm vét cạn trên 10.000 điểm, d = 2, 3, 4
   - Đúng trước và sau cân bằng lại; xử lý điểm trùng, cây rỗng
-  - Có unit test
-- **Tham chiếu**: spec Phần I §I.4.2; SRS FR-1.1–1.2
+  - Unit test của module chạy đạt
+- **Tham chiếu**: Thiết kế Phần I §I.4.2; SRS FR-1.1–1.2
 
 ### AS02 — Cây tìm đường
 
 - **Thời gian**: 24/11 – 26/11
-- **Mô tả**: Cây lưu quan hệ cha–con và chi phí từ gốc; khi đổi cha thì cập nhật chi phí cho toàn bộ nhánh con; trích xuất đường đi về gốc.
+- **Việc cần làm**: Cây lưu quan hệ cha–con và chi phí từ gốc; khi đổi cha thì cập nhật chi phí cho toàn bộ nhánh con; trích xuất đường đi về gốc.
 - **Điều kiện hoàn thành**:
   - Không bao giờ có chu trình; chi phí mỗi nút = chi phí cha + độ dài cạnh sau mọi thao tác
-  - Có unit test
-- **Tham chiếu**: spec Phần I §I.4.3; SRS FR-1.3
+  - Unit test của module chạy đạt
+- **Tham chiếu**: Thiết kế Phần I §I.4.3; SRS FR-1.3
 
 ### AS03 — Profiling core & kiểm tra tái lập, nghiệm thu Phần I
 
 - **Thời gian**: 02/12 – 06/12
-- **Mô tả**: Viết `scripts/profile.sh`, chạy `perf record` một run dài trên mỗi lớp C1/C2/C3 trong 02–04/12; lưu planner, scene, seed, lệnh, cấu hình Release và thời lượng cùng `perf.data`, báo cáo `perf report --stdio` trong `results/profiling/`. Chạy profiling trên máy riêng hoặc khác thời điểm benchmark. Ngày 05–06/12, clone sạch trên máy không viết pipeline, chạy theo README để tái lập toàn bộ bảng/hình; kiểm tra đủ đầu ra Phần I và ghi biên bản nghiệm thu.
+- **Việc cần làm**:
+  - Viết `scripts/profile.sh`, chạy `perf record` một lần chạy dài cho mỗi lớp C1/C2/C3; dùng máy riêng hoặc chạy khác thời điểm benchmark.
+  - Lưu `perf.data`, báo cáo `perf report --stdio` và metadata: planner, scene, seed, lệnh, cấu hình Release, thời lượng.
+  - Phối hợp thành viên không viết pipeline clone sạch trên máy khác, làm theo README để tái lập toàn bộ bảng/hình.
+  - Kiểm đủ đầu ra theo thiết kế §I.9, ghi biên bản đạt/chưa đạt; giao lỗi cho chủ module và kiểm tra lại.
+- **Mốc**: 02–04/12 profiling; 05–06/12 tái lập và nghiệm thu core.
+- **Bàn giao**: `results/profiling/` gồm ba profile, metadata và nhận xét hàm tốn CPU nhất; biên bản nghiệm thu cho nhóm.
 - **Điều kiện hoàn thành**:
   - Script profiling chạy lại được; đủ ba profile C1/C2/C3, metadata và nhận xét hàm tốn CPU nhất chậm nhất 04/12
   - Tests đạt; có đủ dữ liệu thực nghiệm + ablation, bảng/hình, p-value và animation theo thiết kế §I.9
   - Tái lập đầy đủ đạt trên máy thành viên khác trước khi nghiệm thu ngày 06/12
-  - Ghi rõ đạt/chưa đạt từng tiêu chí; có lỗi thì giao xử lý và kiểm tra lại. Chỉ chuyển Phase 2 khi tất cả tiêu chí đạt
-- **Tham chiếu**: spec Phần I §I.7, §I.9; SRS 5.2.4, 6.1
+  - Ghi rõ đạt/chưa đạt từng tiêu chí; có lỗi thì giao xử lý và kiểm tra lại. Chỉ nghiệm thu và merge core vào `main` khi tất cả tiêu chí đạt; việc chuẩn bị giai đoạn sau áp dụng theo kế hoạch tổng thể
+- **Tham chiếu**: Thiết kế Phần I §I.7, §I.9; SRS 5.2.4, 6.1
 
-
-## Phase 2 — Mở rộng + chuẩn bị tài liệu (07/12 – 13/12)
+## Giai đoạn 2 — Mở rộng + chuẩn bị tài liệu (07/12 – 13/12)
 
 ### AS16 — Dàn ý báo cáo
 
 - **Thời gian**: 07/12 – 13/12
-- **Mô tả**: Lập dàn ý báo cáo LaTeX đủ 9 phần theo SRS (người viết, nội dung chính, bảng ký hiệu, hình/bảng lấy từ kết quả đã chốt ở Phase 1 và phần mở rộng nếu có); dựng khung LaTeX biên dịch được.
+- **Việc cần làm**:
+  - Lập dàn ý đủ 9 phần theo SRS; ghi người viết, nội dung chính và hình/bảng cần dùng cho mỗi mục.
+  - Dựng khung LaTeX biên dịch được, dùng kết quả core và phần mở rộng đã chốt nếu có.
+  - Thống nhất bảng ký hiệu và cách ghép các file `report/sections/<tên>.tex`.
+- **Bàn giao**: dàn ý, bảng ký hiệu và khung `report/` cho cả nhóm chậm nhất 13/12.
 - **Điều kiện hoàn thành**:
   - Khung LaTeX biên dịch ra PDF
   - Mỗi mục có người phụ trách và gạch đầu dòng nội dung
   - Có bảng ký hiệu chung
 - **Tham chiếu**: SRS 6.2; rubric
 
-
-## Phase 3 — Báo cáo, slide, quay video (14/12 – 22/12)
+## Giai đoạn 3 — Báo cáo, slide, quay video (14/12 – 22/12)
 
 ### AS21 — Báo cáo + slide + trình bày: Bài toán, cấu trúc dữ liệu & độ phức tạp
 
 - **Thời gian**: 14/12 – 22/12
-- **Mô tả**: Viết các mục báo cáo, làm slide và trình bày (≥ 4 phút) phần: Tổng quan các hướng tiếp cận; định nghĩa hình thức, độ khó PSPACE-hard (5.2.1); kd-tree và bán kính r_n → O(log n) láng giềng (5.1.3); độ phức tạp thời gian/bộ nhớ mỗi vòng lặp (5.2.3); kiểm chứng bằng đồ thị log–log và profiling (5.2.4).
+- **Việc cần làm**: Viết mục báo cáo, làm slide và trình bày theo chủ đề ở đầu file; dùng kết quả đã chốt và dàn ý chung.
+- **Mốc**: 18/12 có bản nháp + slide; 19/12 quay chung; 22/12 hoàn tất chỉnh sửa.
+- **Bàn giao**: `report/sections/khiem.tex`, slide phần mình và phần quay trình bày cho người ghép/dựng được chốt ở kế hoạch tổng thể mục 6.
 - **Điều kiện hoàn thành**:
-  - Mục báo cáo hoàn chỉnh theo dàn ý, có chứng minh/lập luận và hình/bảng cần thiết
-  - Slide theo template
+  - Mục báo cáo đúng phạm vi được giao trong dàn ý, có lập luận, trích dẫn và hình/bảng phù hợp
+  - Slide theo mẫu chung, có nội dung minh hoạ cho phần trình bày
   - Bản nháp mục báo cáo và slide hoàn tất ngày 18/12, phục vụ ghép bản nháp đủ 9 phần
-  - Đã quay phần trình bày trong buổi quay chung ngày 19/12
-  - Hoàn tất chỉnh sửa phần mình trước bản final ngày 22/12
+  - Đã quay phần trình bày ≥ 4 phút trong buổi quay chung ngày 19/12, có hiển thị tên
+  - Hoàn tất chỉnh sửa phần mình trước bản cuối ngày 22/12
 - **Tham chiếu**: SRS 5.1, 5.2, 6.2; rubric
-
-## Phụ thuộc
-
-| Việc | Phụ thuộc vào / ai cần bạn | Gợi ý |
-| :--- | :--- | :--- |
-| kd-tree, cây | Khung dự án (Bảo, 19/11) | Độc lập hoàn toàn sau 19/11. |
-| Người chờ bạn | Long cần kd-tree (24/11) và cây (26/11) | Xong phần nào merge phần đó. |
-| Profiling core | Thuật toán, benchmark và tham số chốt 30/11 | Đo 02–04/12; tránh chạy đồng thời benchmark trên cùng máy. |
-| Kiểm tra tái lập | Bảo bàn giao dữ liệu 04/12; Hoàng chốt bảng/hình 05/12; animation Vương 03/12 | Chạy clone sạch 05–06/12, nghiệm thu 06/12. |
-| Dàn ý báo cáo | Không | Độc lập; dựa trên bảng chủ đề trình bày trong master plan. |
