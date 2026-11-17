@@ -1,0 +1,7 @@
+# AI assistant tooling & working notes (local only)
+docs/superpowers/
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+.codex/
+AGENTS.md

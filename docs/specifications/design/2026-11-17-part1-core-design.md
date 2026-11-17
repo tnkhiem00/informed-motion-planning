@@ -1,8 +1,8 @@
-# Thiết kế tổng thể — Informed Motion Planning (BTL Đề tài 1)
+# Thiết kế Phần I (Bắt buộc) — Informed Motion Planning (BTL Đề tài 1)
 
 * **Ngày**: 2026-11-17
 * **Nguồn yêu cầu**: [`docs/requirements/SRS.md`](../../requirements/SRS.md) (gọi tắt "SRS"). Tài liệu này **không lặp lại** SRS; nó chốt *cách xây* để nhóm chia việc và ghép code không phải hỏi lại nhau.
-* **Cấu trúc**: **Phần I — Bắt buộc** (100% khung điểm) và **Phần II — Bonus, tuỳ chọn** (+1.0). Phần II **chỉ bắt đầu khi Phần I đạt DoD (§I.9)**, và bỏ Phần II giữa chừng không được làm hỏng Phần I.
+* **Phạm vi**: Phần I — Bắt buộc (100% khung điểm). Phần mở rộng (+1.0) nằm ở spec riêng [`2026-11-17-part2-bonus-design.md`](2026-11-17-part2-bonus-design.md), chỉ bắt đầu sau nghiệm thu Phần I ngày 06/12 (§I.9); bỏ Phần II giữa chừng không được làm hỏng Phần I.
 
 ---
 
@@ -34,10 +34,6 @@
 **Thuật toán lõi Phần I** — đã cân nhắc:
 1. **Informed RRT\*** *(chọn)*: là RRT\* + thay bộ lấy mẫu; tái dùng toàn bộ khung RRT\*; cả 4 chứng minh lý thuyết của SRS bám vào paper RRT\*/Informed RRT\*; ablation "bật/tắt informed" gần như miễn phí.
 2. **BIT\***: hội tụ nhanh hơn (paper BIT\* §V) nhưng phải thêm 2 hàng đợi ưu tiên, pruning, cập nhật kiểu LPA\* — rủi ro lỗi cao với nhóm chưa có kinh nghiệm, không cộng điểm bonus. Loại.
-
-**Bonus Phần II** — đã cân nhắc:
-1. **FCIT\* trên VAMP** *(chọn)*: FCIT\* được thiết kế cho VAMP; VAMP có sẵn mô hình Panda + 100 bài toán sinh sẵn cho mỗi môi trường MotionBenchMaker; không cần ROS.
-2. **EIT\* qua OMPL + MotionBenchMaker**: MotionBenchMaker gốc phụ thuộc ROS/MoveIt, setup trên WSL nặng và dễ vỡ. Loại.
 
 ---
 
@@ -215,7 +211,7 @@ Scene sinh bằng `scripts/gen_scenes.py` với seed cố định rồi **commit
 * `plots.py`: cost–time (median + IQR band), success–time, log–log thời gian/vòng lặp theo n kèm đường tham chiếu `log n`, ablation, gap theo thời gian.
 * `animate.py`: đọc dump cây → mp4 (matplotlib `FuncAnimation` + ffmpeg), vẽ elip informed khi `c_best` đổi.
 * `planner_arena.py`: CSV → SQLite `.db` theo schema của `ompl_benchmark_statistics.py` (FR-7 "hỗ trợ xuất thêm"). Ưu tiên thấp nhất trong Phần I.
-* **Profiling** (SRS 5.2.4): `perf record` trên 1 run dài mỗi lớp; script trong `scripts/profile.sh`; báo cáo hàm tốn thời gian nhất.
+* **Profiling** (SRS 5.2.4, Khiêm, AS03, 02/12–04/12): triển khai `scripts/profile.sh` nhận planner, scene/problem, seed, thời lượng run và thư mục đầu ra; chạy `perf record` một run dài cho mỗi lớp C1/C2/C3 sau khi core chạy đầu–cuối và chốt tham số ngày 30/11; đo trên máy riêng hoặc khác thời điểm benchmark. Lưu `perf.data`, metadata (lệnh đầy đủ, planner, scene/problem, seed, cấu hình build, thời lượng) và báo cáo `perf report --stdio` nêu các hàm tốn CPU nhất từng lớp dưới `results/profiling/`. Dùng cùng cấu hình Release và seed cố định để chạy lại.
 
 ## I.8. Kiểm thử (NFR-3)
 
@@ -226,68 +222,30 @@ GoogleTest, `ctest` chạy trong `reproduce_all.sh` trước khi chạy thực n
 * `test_tree`: bất biến cost/không chu trình sau một chuỗi `changeParent` ngẫu nhiên.
 * `test_rrt_star`: scene không vật cản → cost hội tụ trong 5% đường thẳng; scene C2 → tìm được lời giải hợp lệ (mọi cạnh `isMotionValid`).
 
-## I.9. Definition of Done của Phần I (cổng sang Phần II)
+## I.9. Nghiệm thu Phần I — 06/12
 
-1. Mọi test trong §I.8 xanh.
-2. `reproduce_all.sh` chạy trên máy của **một thành viên không viết module đó**, tạo lại đúng bảng và hình (SRS 6.1).
-3. Có đủ: cost–time, success–time, log–log, ablation, gap, bảng p-value cho cả 3 lớp.
-4. Có ít nhất 1 video animation cây cho C1 và C2.
-5. Báo cáo có bản nháp đủ 9 phần.
+Phase 1 (18/11–06/12) hoàn tất toàn bộ core và thực nghiệm. Điều kiện nghiệm thu:
 
-## I.10. Chia việc & lộ trình (gợi ý cho 5 người; 4 người thì gộp vai D+E)
+1. Mọi test trong §I.8 đạt; tham số đã chốt trên tuning set ngày 30/11.
+2. Thí nghiệm chính và ablation đủ 50 run/planner/instance hoàn tất ngày 04/12; CSV, metadata và thông tin môi trường đầy đủ.
+3. Có đủ bảng/hình cost–time, success–time, log–log, ablation, gap và p-value theo thiết kế; chốt ngày 05/12.
+4. Có animation cho C1 và C2; có ba profile C1/C2/C3, metadata và nhận xét hàm tốn CPU nhất (AS03, Khiêm, 02–04/12).
+5. Ngày 05–06/12, thành viên không viết pipeline clone sạch, làm theo README và tái lập đầy đủ bảng/hình bằng `reproduce_all.sh`.
 
-| Vai | Module | Phần lý thuyết trong báo cáo |
+Chạy thử pipeline ngày 01/12 là mốc nội bộ. Chỉ sau nghiệm thu ngày 06/12 mới bắt đầu bonus trong Phase 2 (07–13/12); không xếp thí nghiệm core sang Phase 2. Báo cáo thuộc Phase 3 (14–22/12): bản nháp đủ 9 phần ngày 18/12, bản final ngày 22/12. Dự phòng 23–25/12.
+
+## I.10. Phân công và lộ trình
+
+Theo [master plan](../plans/2026-11-18-master-plan.md) và các kế hoạch cá nhân trong cùng thư mục; đây là lịch áp dụng thay cho lộ trình 8 tuần trước đây:
+
+| Phase | Thời gian năm 2026 | Đầu ra |
 | :--- | :--- | :--- |
-| A | `KdTree`, `Tree` + test | Độ phức tạp O(log n), bộ nhớ O(n·d) (5.1.3, 5.2.3) |
-| B | `Scene`, `CollisionChecker`, path metrics, `imp_optimal` + test | Định nghĩa hình thức, PSPACE-hard (5.2.1), gap (5.2.6) |
-| C | Sampler, `RRTStar` + test | Tập informed (5.1.1), hiệu ứng d (5.1.2), tính đúng (5.2.2), PC vs AO (5.1.4) |
-| D | `imp_bench`, baseline OMPL, `run_experiments.py`, `reproduce_all.sh`, profiling | Thiết lập thực nghiệm, phần cứng, ablation (5.2.5) |
-| E | Toàn bộ `analysis/`, animation, gen_scenes | Kết quả & kiểm định, kiểm chứng log–log (5.2.4) |
+| 1 | 18/11–06/12 | Core, kiểm thử, thí nghiệm đầy đủ, phân tích, animation, profiling và tái lập đã nghiệm thu |
+| 2 | 07/12–13/12 | Kết quả mở rộng nếu GO; dàn ý + khung báo cáo, template slide và kịch bản video |
+| 3 | 14/12–22/12 | Báo cáo, slide, video hoàn chỉnh |
+| Dự phòng | 23/12–25/12 | Xử lý lỗi/việc trễ và nộp LMS chậm nhất 25/12 |
 
-Mỗi người tự trình bày phần của mình trong video (≥ 4 phút, hiện tên).
-
-Lộ trình tính theo 8 tuần kể từ ngày bắt đầu; **hạn nộp chưa chốt**. Nếu chỉ còn ≤ 6 tuần: dồn tuần 2–5 lại và bỏ Phần II.
-
-| Tuần | Mốc |
-| :---: | :--- |
-| 1 | Chốt interface trong §I.4 (header rỗng + test đỏ); CMake + CI cục bộ build được |
-| 2–3 | Module A, B, C xong + test xanh; scene sinh xong |
-| 4 | `imp_bench` + baseline chạy end-to-end 1 scene; pipeline Python vẽ được 1 đồ thị |
-| 5 | Tuning; chạy test set đầy đủ; ablation |
-| 6 | **Kiểm tra DoD Phần I** → quyết định có làm Phần II |
-| 6–7 | Báo cáo, animation; (Phần II nếu qua cổng) |
-| 8 | Video, kiểm tra tái lập lần cuối, nộp |
-
-Commit bằng tài khoản Git cá nhân (SRS §2.2); mỗi module 1 branch, merge khi test xanh.
-
----
-
-# PHẦN II — BONUS (TUỲ CHỌN): FCIT\* trên Panda 7-DoF bằng VAMP
-
-**Điều kiện bắt đầu**: Phần I đạt §I.9. **Cách ly**: mọi thứ nằm trong `bonus/`, build bằng `-DBUILD_BONUS=ON` (mặc định OFF). Phần I không include gì từ `bonus/`; `reproduce_all.sh` có cờ `--bonus` riêng.
-
-## II.1. Mục tiêu (FR-8)
-* Chạy FCIT\* trên Panda 7-DoF với các môi trường MotionBenchMaker do VAMP cung cấp (ưu tiên: `table pick`, `bookshelf small`, `cage` — 3 môi trường paper FCIT\* dùng cho hình).
-* So sánh với các planner có sẵn trong VAMP (RRT-Connect chắc chắn có; planner ASAO khác tuỳ kết quả spike II.2), cùng ngân sách thời gian.
-* Đo **tỷ trọng thời gian collision checking** trên tổng thời gian lập kế hoạch (FR-8.2).
-
-**Cách hiểu "tái hiện"**: đề bài chỉ ghi *"Tái hiện EIT\* hoặc FCIT\* trên MotionBenchMaker (Panda 7-DoF); đo tỷ trọng thời gian collision checking"* và liệt kê `github.com/KavrakiLab/vamp` là mã nguồn tham chiếu. Ràng buộc "tự cài" của SRS §2.2 chỉ áp cho phần lõi. Vì vậy spec hiểu "tái hiện" là **tái hiện thực nghiệm** (chạy lại FCIT\* trên benchmark, đối chiếu xu hướng với Tbl. I của paper, tự viết phần đo collision checking), **không** phải tự cài lại FCIT\*. Báo cáo phải ghi rõ cách hiểu này và tách bạch phần lấy từ VAMP với phần nhóm tự viết. Nên hỏi lại giảng viên một câu trước khi bắt đầu Phần II.
-
-## II.2. Bước 0 — spike kiểm chứng (≤ 2 ngày)
-Chưa kiểm chứng được từ repo: (a) bản VAMP hiện tại có sẵn FCIT\* hay không và qua API nào; (b) build VAMP được trên máy nhóm (cần CPU AVX2); (c) VAMP có planner ASAO nào khác (RRT\*, BIT\*) để so sánh — nếu không, tập so sánh là FCIT\* vs VAMP RRT-Connect (+ OMPL RRT\*/BIT\* nếu dựng được scene Panda trong OMPL, không bắt buộc). Spike: clone VAMP, build, chạy 1 bài toán Panda bằng planner có sẵn. Kết quả quyết định nhánh:
-* **Có FCIT\* trong VAMP** → II.3 dùng nó, nhóm viết lớp đo đạc + benchmark.
-* **Không có** → dùng lại nhánh EIT\* của OMPL nếu dựng được scene Panda mà không cần ROS; nếu không được thì **dừng Phần II**. Không tự cài FCIT\* từ đầu: khối lượng gần bằng Phần I, không đáng với +1.0.
-* **VAMP không build được** → dừng Phần II, ghi lại lý do trong báo cáo (mục Extensions).
-
-## II.3. Thiết kế
-* `bonus/fcit_bench.cpp` → exe `imp_bonus_bench`, cùng phong cách 1 process/run như §I.5.
-* **Profiler**: bọc hàm kiểm tra va chạm của VAMP bằng bộ đếm thời gian `std::chrono::steady_clock` cộng dồn (chi phí đo đủ nhỏ so với 1 lần kiểm tra cạnh; kiểm tra bằng cách so tổng thời gian có/không bọc). Xuất `cc_ms`.
-* **CSV**: dùng lại header FR-7 (`dim = 7`, `clearance`/`smoothness` để trống), cộng file `profile.csv`: `planner,problem_id,seed,total_ms,cc_ms,cc_fraction`.
-* **Phân tích**: dùng lại `analysis/` (cost–time, success rate), thêm 1 biểu đồ cột `cc_fraction` theo planner × môi trường.
-* Số lần chạy: theo NFR-2 (≥ 50 run/planner/instance) trên một tập con bài toán (ví dụ 5 bài/môi trường) để vừa thời gian.
-
-## II.4. DoD Phần II
-Chạy lại được bằng `reproduce_all.sh --bonus`; có bảng cost/thời gian/success + p-value và biểu đồ `cc_fraction`; báo cáo mục *Extensions* trình bày rõ phần nào lấy từ VAMP và phần nào nhóm tự viết.
+Mỗi người tự trình bày phần mình phụ trách trong video (≥ 4 phút, hiển thị tên). Commit bằng tài khoản Git cá nhân, tuân thủ quy trình review/merge trong master plan.
 
 ---
 
