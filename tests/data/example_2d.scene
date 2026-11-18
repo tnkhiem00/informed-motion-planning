@@ -1,0 +1,7 @@
+# Example scene from design Part I §I.3
+dim 2
+bounds 0 0 100 100          # lo... hi...
+start 5 5
+goal 95 95
+box 10 10 20 40             # lo... hi...
+box 30 0 35 60

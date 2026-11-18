@@ -1,0 +1,6 @@
+# Small 3D scene for smoke tests
+dim 3
+bounds 0 0 0 10 10 10
+start 1 1 1
+goal 9 9 9
+box 4 4 0 6 6 10
