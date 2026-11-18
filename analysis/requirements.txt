@@ -1,0 +1,5 @@
+# Python 3.10+ — analysis, statistics and plots (design Part I §I.1)
+numpy==2.2.6
+pandas==2.3.3
+scipy==1.15.3       # Wilcoxon / Mann-Whitney
+matplotlib==3.10.9  # plots, animation (ffmpeg for .mp4)

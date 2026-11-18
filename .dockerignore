@@ -1,0 +1,10 @@
+# The image only needs analysis/requirements.txt; keep the build context small.
+.git/
+build/
+build-*/
+results/
+report/
+docs/
+scenes/
+.venv/
+**/__pycache__/

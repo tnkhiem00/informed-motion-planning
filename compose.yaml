@@ -1,0 +1,22 @@
+services:
+  dev:
+    build:
+      context: .
+      dockerfile: env/Dockerfile
+    image: imp-dev:latest
+    working_dir: /workspace
+    volumes:
+      - .:/workspace          # code stays on the host; edits show up immediately
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    stdin_open: true
+    tty: true
+
+  jupyter:
+    image: imp-dev:latest
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    ports:
+      - "127.0.0.1:8888:8888" # reachable from this machine only
+    command: jupyter lab --ip=0.0.0.0 --no-browser
