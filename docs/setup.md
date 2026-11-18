@@ -60,7 +60,8 @@ HOST_GID=<id -g>
 ## Cách 2 — Ubuntu 22.04 cài trực tiếp
 
 ```bash
-sudo apt install build-essential cmake git libeigen3-dev libompl-dev libgtest-dev python3-pip ffmpeg
+sudo apt install build-essential cmake git libeigen3-dev libompl-dev libgtest-dev \
+    libboost-serialization-dev libboost-filesystem-dev libboost-system-dev python3-pip ffmpeg
 pip3 install -r analysis/requirements.txt
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --parallel

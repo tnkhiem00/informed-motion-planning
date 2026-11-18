@@ -15,6 +15,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
 RUN apt-get update && apt-get install -y --no-install-recommends \
         build-essential cmake git ca-certificates \
         libeigen3-dev libompl-dev libgtest-dev \
+        libboost-serialization-dev libboost-filesystem-dev libboost-system-dev \
         python3 python3-pip python-is-python3 \
         ffmpeg \
     && rm -rf /var/lib/apt/lists/*
