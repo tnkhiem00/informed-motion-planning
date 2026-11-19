@@ -21,10 +21,18 @@ cmake --build build-docker --parallel
 ctest --test-dir build-docker --output-on-failure
 ```
 
-Chạy một lệnh mà không cần mở shell:
+**Cài thành công** khi lệnh cuối in ra:
+
+```
+100% tests passed, 0 tests failed out of 16
+```
+
+(Số test tăng dần khi mọi người thêm module.) Lần đầu cấu hình cần mạng để tải GoogleTest.
+
+Chạy một lệnh mà không cần mở shell (cấu hình + build + test):
 
 ```bash
-docker compose run --rm dev bash -c "cmake --build build-docker && ctest --test-dir build-docker"
+docker compose run --rm dev bash -c "cmake -S . -B build-docker && cmake --build build-docker --parallel && ctest --test-dir build-docker"
 ```
 
 Jupyter (xem đồ thị tương tác trong trình duyệt):
@@ -59,6 +67,8 @@ HOST_GID=<id -g>
 
 ## Cách 2 — Ubuntu 22.04 cài trực tiếp
 
+Chỉ dùng cho **Ubuntu 22.04**. Bản Ubuntu khác (20.04, 24.04…) có phiên bản GCC/OMPL khác thiết kế → dùng Docker.
+
 ```bash
 sudo apt install build-essential cmake git libeigen3-dev libompl-dev libgtest-dev \
     libboost-serialization-dev libboost-filesystem-dev libboost-system-dev python3-pip ffmpeg
@@ -76,3 +86,19 @@ ctest --test-dir build --output-on-failure
 4. **Đồ thị**: không mở được cửa sổ đồ thị từ container (`MPLBACKEND=Agg`). Mọi hình và animation lưu ra file (`.png`, `.mp4`) trong `results/`, rồi mở bằng máy thật.
 5. **Khi sửa `analysis/requirements.txt` hoặc `env/Dockerfile`**, mọi người chạy lại `docker compose build`.
 6. **Profiling (`perf`, AS15)**: chạy `perf` trong container cần thêm quyền (`--cap-add PERFMON` hoặc `--privileged`) và bản `perf` khớp kernel máy thật — đơn giản nhất là chạy profiling native trên máy Ubuntu.
+7. **macOS Apple Silicon (M1/M2/M3…)**: image tự build bản arm64, không cần chỉnh gì. Lần build đầu có thể lâu hơn.
+
+## Lỗi thường gặp
+
+| Lỗi | Cách xử lý |
+|---|---|
+| `Cannot connect to the Docker daemon` | Docker Desktop chưa mở (macOS/Windows), hoặc `sudo systemctl start docker` (Linux) |
+| `permission denied ... docker.sock` (Linux) | `sudo usermod -aG docker $USER`, đăng xuất rồi đăng nhập lại |
+| File trong repo bị đổi chủ thành `root` / không ghi được | UID khác 1000 → tạo file `.env` như ở trên |
+| `CMakeCache.txt directory ... is different` | Đang dùng chung thư mục build giữa Docker và máy thật → xoá thư mục đó, xem ghi chú 1 |
+| Tải GoogleTest thất bại (`FetchContent`, lỗi mạng) | Thêm `-DIMP_USE_SYSTEM_GTEST=ON` khi cấu hình |
+| Script `.sh` báo `bad interpreter: /bin/bash^M` (Windows) | Repo bị clone ngoài WSL → clone lại bên trong WSL |
+| `port 8888 ... already allocated` | Jupyter khác đang chạy → `docker compose down` hoặc tắt Jupyter kia |
+| Sửa `Dockerfile`/`requirements.txt` của người khác mà container không thấy | Chạy lại `docker compose build` |
+
+Gặp lỗi khác: gửi nguyên văn output kèm hệ điều hành vào nhóm, hoặc ghi vào PR.
