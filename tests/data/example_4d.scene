@@ -1,0 +1,5 @@
+# Obstacle-free 4D scene for smoke tests
+dim 4
+bounds -1 -1 -1 -1 1 1 1 1
+start -0.5 -0.5 -0.5 -0.5
+goal 0.5 0.5 0.5 0.5
