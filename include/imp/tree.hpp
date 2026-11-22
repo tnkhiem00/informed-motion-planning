@@ -4,6 +4,8 @@
 // (spec: docs/superpowers/specs/2026-11-22-tree-design.md).
 // Node ids are sequential from 0 (root = 0) and match the ids given to KdTree.
 
+#include <algorithm>
+#include <cassert>
 #include <vector>
 
 #include "imp/types.hpp"
@@ -29,6 +31,31 @@ class Tree {
     children_.emplace_back();
     children_[parent].push_back(id);
     return id;
+  }
+
+  // Re-links v under newParent and shifts the cost of v and every descendant
+  // by (newCost - cost[v]). The caller supplies newCost (normally
+  // cost[newParent] + edge length). Iterative DFS: deep trees must not
+  // overflow the stack.
+  void changeParent(int v, int newParent, double newCost) {
+    assert(v > 0 && v < size());
+    // Cycle guard (debug only): newParent must not lie in the subtree of v.
+    // ponytail: O(depth) check in debug only; RRT* guarantees validity in release.
+    for (int u = newParent; u != -1; u = parent_[u]) assert(u != v);
+
+    auto& old = children_[parent_[v]];
+    old.erase(std::find(old.begin(), old.end(), v));
+    parent_[v] = newParent;
+    children_[newParent].push_back(v);
+
+    const double delta = newCost - cost_[v];
+    std::vector<int> stack{v};
+    while (!stack.empty()) {
+      const int u = stack.back();
+      stack.pop_back();
+      cost_[u] += delta;
+      stack.insert(stack.end(), children_[u].begin(), children_[u].end());
+    }
   }
 
   int size() const { return static_cast<int>(state_.size()); }
