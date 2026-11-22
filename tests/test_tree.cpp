@@ -1,3 +1,7 @@
+// Keep assert() live in this TU even in Release builds (the default), so the
+// cycle-guard death test below always runs. Must precede every include.
+#undef NDEBUG
+
 #include "imp/tree.hpp"
 
 #include <algorithm>
@@ -175,11 +179,9 @@ TEST(TreeDeep, ChangeParentNoStackOverflow) {
   EXPECT_DOUBLE_EQ(t.cost(N - 1), last + 5.0);
 }
 
-#ifndef NDEBUG
 TEST(TreeDeathTest, ChangeParentCycleAsserts) {
   imp::Tree<2> t(at<2>(0.0));
   t.add(at<2>(1.0), 0);
   t.add(at<2>(2.0), 1);
   EXPECT_DEATH(t.changeParent(1, 2, 0.0), "");
 }
-#endif
