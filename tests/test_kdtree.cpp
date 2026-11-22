@@ -66,20 +66,20 @@ TYPED_TEST(KdTreeBrute, MatchesBruteForce) {
   }
 }
 
-TEST(EmptyTree, NearestReturnsMinusOne) {
+TEST(KdTreeEmpty, NearestReturnsMinusOne) {
   imp::KdTree<2> t;
   EXPECT_TRUE(t.empty());
   EXPECT_EQ(t.nearest(imp::State<2>(0.0, 0.0)), -1);
 }
 
-TEST(EmptyTree, NearClearsOut) {
+TEST(KdTreeEmpty, NearClearsOut) {
   imp::KdTree<2> t;
   std::vector<int> out{7, 8};
   t.near(imp::State<2>(0.0, 0.0), 1.0, out);
   EXPECT_TRUE(out.empty());
 }
 
-TEST(Basic, SinglePoint) {
+TEST(KdTreeBasic, SinglePoint) {
   imp::KdTree<2> t;
   imp::State<2> p(0.3, 0.4);
   t.insert(p, 5);
@@ -89,7 +89,7 @@ TEST(Basic, SinglePoint) {
   EXPECT_EQ(out, std::vector<int>{5});
 }
 
-TEST(Duplicates, NearZeroReturnsAllIds) {
+TEST(KdTreeDuplicates, NearZeroReturnsAllIds) {
   std::mt19937_64 rng(42);
   auto pts = randomPoints<3>(110, 0.0, 1.0, rng);
   imp::State<3> p(0.5, 0.5, 0.5);
@@ -142,7 +142,7 @@ TYPED_TEST(KdTreeBrute, DepthIsLogarithmicAfterRebuild) {
   EXPECT_LE(tree.depth(), 2u * 14u);
 }
 
-TEST(Basic, NearClearsStaleOut) {
+TEST(KdTreeBasic, NearClearsStaleOut) {
   imp::KdTree<2> t;
   t.insert(imp::State<2>(0.0, 0.0), 1);
   std::vector<int> out{7, 8, 9};
@@ -150,7 +150,7 @@ TEST(Basic, NearClearsStaleOut) {
   EXPECT_TRUE(out.empty());
 }
 
-TEST(Basic, RebuildEmptyAndSingle) {
+TEST(KdTreeBasic, RebuildEmptyAndSingle) {
   imp::KdTree<2> t;
   t.rebuild();
   EXPECT_TRUE(t.empty());
@@ -162,7 +162,7 @@ TEST(Basic, RebuildEmptyAndSingle) {
   EXPECT_EQ(t.nearest(imp::State<2>(9.0, 9.0)), 5);
 }
 
-TEST(Duplicates, NearZeroAfterRebuild) {
+TEST(KdTreeDuplicates, NearZeroAfterRebuild) {
   std::mt19937_64 rng(3);
   auto pts = randomPoints<3>(1000, 0.0, 1.0, rng);
   imp::State<3> p(0.5, 0.5, 0.5);
