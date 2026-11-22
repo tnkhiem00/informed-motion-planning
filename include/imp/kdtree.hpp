@@ -3,8 +3,10 @@
 // Incremental kd-tree over R^D (spec: docs/superpowers/specs/2026-11-22-kdtree-design.md).
 // Points are stored with a caller-supplied integer id. L2 metric.
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <utility>
 #include <vector>
 
 #include "imp/types.hpp"
@@ -28,6 +30,7 @@ class KdTree {
                                                    : nodes_[cur].right;
       if (child < 0) {
         child = idx;
+        if (nodes_.size() >= 2 * last_rebuild_size_) rebuild();
         return;
       }
       cur = child;
@@ -48,6 +51,30 @@ class KdTree {
     nearRec(root_, 0, q, r, out);
   }
 
+  // Rebuild perfectly balanced (median splits); invariant left <= split <= right.
+  void rebuild() {
+    std::vector<Node> tmp;
+    tmp.swap(nodes_);
+    nodes_.reserve(tmp.size());
+    root_ = build(tmp, 0, static_cast<int>(tmp.size()), 0);
+    last_rebuild_size_ = nodes_.size();
+  }
+
+  // Max root-to-leaf node count (0 if empty).
+  std::size_t depth() const {
+    std::size_t best = 0;
+    std::vector<std::pair<int, std::size_t>> st;
+    if (root_ >= 0) st.emplace_back(root_, 1);
+    while (!st.empty()) {
+      auto [n, d] = st.back();
+      st.pop_back();
+      best = std::max(best, d);
+      if (nodes_[n].left >= 0) st.emplace_back(nodes_[n].left, d + 1);
+      if (nodes_[n].right >= 0) st.emplace_back(nodes_[n].right, d + 1);
+    }
+    return best;
+  }
+
   std::size_t size() const { return nodes_.size(); }
   bool empty() const { return nodes_.empty(); }
 
@@ -58,6 +85,23 @@ class KdTree {
     int left = -1;
     int right = -1;
   };
+
+  int build(std::vector<Node>& v, int lo, int hi, int depth) {
+    if (lo >= hi) return -1;
+    const int axis = depth % D;
+    const int mid = lo + (hi - lo) / 2;
+    std::nth_element(v.begin() + lo, v.begin() + mid, v.begin() + hi,
+                     [axis](const Node& a, const Node& b) {
+                       return a.p[axis] < b.p[axis];
+                     });
+    const int idx = static_cast<int>(nodes_.size());
+    nodes_.push_back(Node{v[mid].p, v[mid].id, -1, -1});
+    const int l = build(v, lo, mid, depth + 1);
+    const int r = build(v, mid + 1, hi, depth + 1);
+    nodes_[idx].left = l;
+    nodes_[idx].right = r;
+    return idx;
+  }
 
   void nearestRec(int n, int depth, const State<D>& q, int& best,
                   double& best2) const {
@@ -91,6 +135,7 @@ class KdTree {
 
   std::vector<Node> nodes_;
   int root_ = -1;
+  std::size_t last_rebuild_size_ = 1;
 };
 
 }  // namespace imp
