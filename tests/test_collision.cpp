@@ -13,6 +13,7 @@ static_assert(std::is_constructible_v<imp::CollisionChecker<2>, const imp::Scene
 static_assert(!std::is_constructible_v<imp::CollisionChecker<2>, imp::Scene<2>&&>);
 static_assert(!std::is_constructible_v<imp::CollisionChecker<2>, const imp::Scene<2>&&>);
 
+// Default rest = 5 puts extra axes inside the [4, 6] obstacle so 2D cases also hit in 3D/4D
 template <int D>
 imp::State<D> point(double x, double y, double rest = 5) {
   imp::State<D> p = imp::State<D>::Constant(rest);
@@ -63,7 +64,7 @@ TYPED_TEST(Collision, CrossingContainedFreeAndTangentSegments) {
   EXPECT_FALSE(checker.isMotionValid(point<D>(8, 5), point<D>(2, 5)));
   EXPECT_FALSE(checker.isMotionValid(point<D>(4.5, 5), point<D>(5.5, 5)));
   EXPECT_FALSE(checker.isMotionValid(point<D>(2, 5), point<D>(4, 5)));
-  // x + y = 8 touches the box only at x = y = 4.
+  // x + y = 8 touches the box only at x = y = 4
   EXPECT_FALSE(checker.isMotionValid(point<D>(3, 5), point<D>(5, 3)));
   EXPECT_FALSE(checker.isMotionValid(point<D>(3, 5, 4), point<D>(5, 3, 4)));
 }
@@ -75,7 +76,7 @@ TYPED_TEST(Collision, ParallelAndNearParallelAtFace) {
   const double above = std::nextafter(4.0, 5.0);
   EXPECT_FALSE(checker.isMotionValid(point<D>(2, 4), point<D>(8, 4)));
   EXPECT_TRUE(checker.isMotionValid(point<D>(2, below), point<D>(8, below)));
-  // x reaches 4 at t = 1/3, while y is already inside [4, 6].
+  // x reaches 4 at t = 1/3, while y is already inside [4, 6]
   EXPECT_FALSE(checker.isMotionValid(point<D>(below, 3), point<D>(above, 7)));
 }
 
@@ -121,7 +122,7 @@ TYPED_TEST(Collision, ObstacleOrder) {
     const imp::CollisionChecker<D> checker(this->scene);
     EXPECT_FALSE(checker.isValid(point<D>(5, 5)));
     EXPECT_FALSE(checker.isMotionValid(point<D>(2, 5), point<D>(8, 5)));
-    // The small box is 0.5 away and the original box is farther than that.
+    // The small box is 0.5 away and the original box is farther than that
     EXPECT_EQ(checker.clearance(point<D>(2.5, 1.5, 1.5)), 0.5);
     EXPECT_EQ(checker.motionChecks(), 1u);
     EXPECT_EQ(checker.stateChecks(), 1u);
@@ -182,6 +183,7 @@ TYPED_TEST(Collision, CountsPublicCallsAndResets) {
   checker.resetCounters();
   EXPECT_EQ(checker.stateChecks(), 0u);
   EXPECT_EQ(checker.motionChecks(), 0u);
+  // Motion check should not touch stateChecks()
   EXPECT_FALSE(checker.isMotionValid(point<D>(-1, 2), point<D>(2, 2)));
   EXPECT_EQ(checker.stateChecks(), 0u);
   EXPECT_EQ(checker.motionChecks(), 1u);
@@ -193,7 +195,7 @@ TEST(CollisionNumeric, LargeDiagonalMissesOppositeQuadrant) {
   scene.bounds = {point<2>(-m, -m), point<2>(m, m)};
   scene.boxes = {{point<2>(-m/2, m/4), point<2>(-m/4, m/2)}};
   const imp::CollisionChecker<2> checker(scene);
-  // The first segment has x=y; the box has x<0<y. The other diagonal crosses it.
+  // First segment has x = y while the box has x < 0 < y, other diagonal crosses it
   EXPECT_TRUE(checker.isMotionValid(scene.bounds.lo, scene.bounds.hi));
   EXPECT_FALSE(checker.isMotionValid(point<2>(-m, m), point<2>(m, -m)));
 }
@@ -206,7 +208,7 @@ TEST(CollisionNumeric, NearEndpointMissIsIndependentOfDirection) {
   for (const double tiny : {0x1p-120, std::numeric_limits<double>::denorm_min()}) {
     scene.boxes = {{point<2>(2 * tiny, 0), point<2>(0.5, tiny)}};
     const imp::CollisionChecker<2> checker(scene);
-    // The segment has x = y at every point. The box requires x > y.
+    // Segment has x = y at every point, while the box requires x > y
     EXPECT_TRUE(checker.isMotionValid(origin, end)) << tiny;
     EXPECT_TRUE(checker.isMotionValid(end, origin)) << tiny;
   }
@@ -220,8 +222,8 @@ TEST(CollisionNumeric, NearEndpointCornerContactIsIndependentOfDirection) {
     const auto b = point<2>(0, -tiny);
     scene.boxes = {{point<2>(tiny, -tiny), point<2>(1, tiny * tiny)}};
     const imp::CollisionChecker<2> checker(scene);
-    // y = (1 + tiny) * x - tiny. In the box, x >= tiny and y <= tiny^2.
-    // Both inequalities hold only at the corner (tiny, tiny^2).
+    // y = (1 + tiny) * x - tiny, in the box x >= tiny and y <= tiny^2
+    // Both inequalities hold only at the corner (tiny, tiny^2)
     EXPECT_FALSE(checker.isMotionValid(a, b)) << tiny;
     EXPECT_FALSE(checker.isMotionValid(b, a)) << tiny;
   }

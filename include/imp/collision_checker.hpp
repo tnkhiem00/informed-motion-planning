@@ -1,5 +1,8 @@
 #pragma once
 
+// AABB collision checker for D-dimensional scenes
+// Bounds and obstacles are closed boxes (touching an obstacle is a collision)
+
 #include <algorithm>
 #include <atomic>
 #include <cmath>
@@ -15,7 +18,7 @@ namespace imp {
 template <int D>
 class CollisionChecker {
  public:
-  // The caller keeps the scene alive and its geometry unchanged.
+  // Keeps a reference to scene, caller must keep it alive and unmodified
   explicit CollisionChecker(const Scene<D>& scene) : scene_(scene) {}
   CollisionChecker(const Scene<D>&&) = delete;
 
@@ -28,6 +31,7 @@ class CollisionChecker {
     return true;
   }
 
+  // Segment check using slab test, only increments motionChecks()
   bool isMotionValid(const State<D>& a, const State<D>& b) const {
     motion_checks_.fetch_add(1, std::memory_order_relaxed);
     if (!contains(scene_.bounds, a) || !contains(scene_.bounds, b)) return false;
@@ -37,6 +41,7 @@ class CollisionChecker {
     return true;
   }
 
+  // Distance to nearest obstacle or workspace wall (0 if invalid), doesn't affect counters
   double clearance(const State<D>& q) const {
     if (!contains(scene_.bounds, q)) return 0.0;
     long double best = kInf;
@@ -64,7 +69,7 @@ class CollisionChecker {
     return motion_checks_.load(std::memory_order_relaxed);
   }
 
-  // Reset between runs, when no queries are in progress.
+  // Reset between runs when no queries are in progress
   void resetCounters() noexcept {
     state_checks_.store(0, std::memory_order_relaxed);
     motion_checks_.store(0, std::memory_order_relaxed);
@@ -75,8 +80,8 @@ class CollisionChecker {
     return (q.array() >= box.lo.array()).all() && (q.array() <= box.hi.array()).all();
   }
 
-  // Keep the original coordinates of t = (plane - start) / (end - start).
-  // The plane is between the endpoints and the denominator is positive.
+  // Stores t = (plane - start) / (end - start) without dividing
+  // Normalized so start < end (positive denominator) and plane is between them
   struct Crossing {
     double start;
     double plane;
@@ -90,8 +95,8 @@ class CollisionChecker {
 
   using Integer = boost::multiprecision::cpp_int;
 
-  // Express a binary double as an integer in units of its smallest subnormal.
-  // The common power of two cancels when comparing the cross products.
+  // Scale a double into an exact integer in units of the smallest subnormal
+  // The shared scale factor cancels out when we cross-multiply
   static Integer coordinateUnits(double value) {
     using Format = std::numeric_limits<double>;
     static_assert(Format::radix == 2 && Format::digits <= 63);
@@ -106,14 +111,13 @@ class CollisionChecker {
     return units;
   }
 
+  // True if lhs < rhs without losing precision to floating-point division
   static bool earlier(const Crossing& lhs, const Crossing& rhs) {
     if (lhs.plane == lhs.start) return rhs.plane != rhs.start;
     if (rhs.plane == rhs.end) return lhs.plane != lhs.end;
     if (lhs.plane == lhs.end || rhs.plane == rhs.start) return false;
 
-    // Each finite normal cross product has at most three rounding steps.
-    // Use a conservative error bound for their difference. Ambiguous cases
-    // go to the exact comparison, so the bound never changes box geometry.
+    // Try fast long double check first, fall back to exact cpp_int if too close or out of range
     using Precision = std::numeric_limits<long double>;
     if constexpr (Precision::is_iec559) {
       const long double lhs_num = static_cast<long double>(lhs.plane) - lhs.start;
@@ -144,7 +148,7 @@ class CollisionChecker {
     for (int i = 0; i < D; ++i) {
       const double lo = box.lo[i], hi = box.hi[i];
       if (std::max(a[i], b[i]) < lo || std::min(a[i], b[i]) > hi) return false;
-      // After this check, a parallel axis is inside the slab and adds no bound.
+      // If a[i] == b[i] here, the segment is already inside [lo, hi] on this axis
       if (a[i] < lo || a[i] > hi) {
         const auto entry = crossing(a[i], b[i], a[i] < lo ? lo : hi);
         if (earlier(enter, entry)) enter = entry;
@@ -153,7 +157,7 @@ class CollisionChecker {
         const auto leave = crossing(a[i], b[i], b[i] < lo ? lo : hi);
         if (earlier(leave, exit)) exit = leave;
       }
-      if (earlier(exit, enter)) return false;  // Equality is contact with the closed box.
+      if (earlier(exit, enter)) return false;  // Touching at enter == exit still counts as hit
     }
     return true;
   }
