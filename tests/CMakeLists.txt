@@ -32,3 +32,13 @@ foreach(test_src IN LISTS IMP_TEST_SOURCES)
     WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}
     DISCOVERY_TIMEOUT 60)
 endforeach()
+
+# AS07: kiểm tra CLI với đường dẫn trùng file và khe hẹp hơn ε.
+foreach(case IN ITEMS symlink hardlink same_path narrow_gap)
+  add_test(NAME OptimalCli.${case}
+    COMMAND ${CMAKE_COMMAND}
+      -DOPTIMAL_EXE=$<TARGET_FILE:imp_optimal>
+      -DTEST_DIR=${CMAKE_CURRENT_BINARY_DIR}/optimal-cli-${case}
+      -DCASE=${case}
+      -P ${CMAKE_CURRENT_SOURCE_DIR}/test_optimal_cli.cmake)
+endforeach()

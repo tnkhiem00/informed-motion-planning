@@ -61,7 +61,8 @@ int main(int argc, char* argv[]) {
     csv << "scene_id,c_star\n" << std::setprecision(std::numeric_limits<double>::max_digits10);
     for (const auto& path : paths) {
       if (std::filesystem::absolute(path).lexically_normal() ==
-          std::filesystem::absolute(output).lexically_normal()) {
+              std::filesystem::absolute(output).lexically_normal() ||
+          (std::filesystem::exists(output) && std::filesystem::equivalent(path, output))) {
         throw std::invalid_argument("Output must differ from input scene: " + path);
       }
       const auto scene = imp::Scene<2>::load(path);

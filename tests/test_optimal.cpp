@@ -80,6 +80,38 @@ TEST(Optimal, NarrowPassageRemainsTraversable) {
   EXPECT_NEAR(imp::optimalCost2D(s), exactLimit, 1e-4);
 }
 
+TEST(Optimal, GapBelowDefaultEpsilonUsesShorterDetour) {
+  // Ca review: khe sát trần chỉ rộng 5e-6, nhỏ hơn ε mặc định (1e-5).
+  auto s = scene("box 4 1 6 9.999995\n");
+  s.start = {1, 9};
+  s.goal = {9, 9};
+  const imp::State<2> left{3.999, 9.999997};
+  const imp::State<2> right{6.001, 9.999997};
+  const imp::CollisionChecker<2> checker(s);
+  ASSERT_TRUE(checker.isMotionValid(s.start, left));
+  ASSERT_TRUE(checker.isMotionValid(left, right));
+  ASSERT_TRUE(checker.isMotionValid(right, s.goal));
+  const double witness = imp::distance(s.start, left) + imp::distance(left, right) +
+                         imp::distance(right, s.goal);
+  const double cost = imp::optimalCost2D(s);
+  EXPECT_LE(cost, witness);
+  EXPECT_NEAR(cost, 2 * std::hypot(3.0, 0.999995) + 2, 1e-5);
+}
+
+TEST(Optimal, SubEpsilonGapBetweenBoxesRemainsTraversable) {
+  auto s = scene("box 4 0 6 4.999999\nbox 4 5.000001 6 10\n");
+  s.start = {1, 4};
+  s.goal = {9, 4};
+  EXPECT_NEAR(imp::optimalCost2D(s), 2 * std::hypot(3.0, 0.999999) + 2, 1e-5);
+}
+
+TEST(Optimal, RoundedCornerOffsetStillStaysOutsideObstacle) {
+  auto s = scene("box 4 4 6 6\n");
+  s.start = {std::nextafter(4.0, 0.0), 5};
+  // Start sát mặt trái khiến ε thích nghi nhỏ hơn một ulp tại góc hộp.
+  EXPECT_NEAR(imp::optimalCost2D(s), 3 + std::sqrt(10.0), 1e-12);
+}
+
 TEST(Optimal, StraightPathAlongWorkspaceBoundaryIsAllowed) {
   auto s = scene("box 4 4 6 6\n");
   s.start = {0, 0};
