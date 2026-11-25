@@ -26,6 +26,59 @@ Bài tập lớn môn **Giải thuật Nâng cao** — Đề tài 1: *Informed &
 - Cài môi trường, build và chạy test: [docs/setup.md](docs/setup.md)
 - Cấu trúc file, người phụ trách, quy tắc branch/PR: [CONTRIBUTING.md](CONTRIBUTING.md)
 
+### Tính chi phí tham chiếu 2D — AS07
+
+Sau khi build, chạy một hoặc nhiều scene để tạo bảng dùng cho optimality gap:
+
+```bash
+./build/imp_optimal --scene tests/data/example_2d.scene --out results/optimal.csv
+ctest --test-dir build -R '^Optimal' --output-on-failure
+```
+
+Để chạy hàng loạt trong Bash, lọc theo dòng `dim` trong nội dung scene, vì
+bộ benchmark có cả 2D, 3D và 4D:
+
+```bash
+mapfile -d '' scenes_2d < <(
+  find scenes/tune scenes/test -type f -name '*.scene' -print0 |
+  while IFS= read -r -d '' scene; do
+    if awk '$1 == "dim" { sub(/#.*/, "", $0); if (NF == 2 && $2 == 2) ok = 1; exit }
+            END { exit !ok }' "$scene"; then
+      printf '%s\0' "$scene"
+    fi
+  done
+)
+if ((${#scenes_2d[@]})); then
+  ./build/imp_optimal "${scenes_2d[@]}" --out results/optimal.csv
+fi
+```
+
+Chỉ truyền scene **2D**; nếu dùng Docker thì thay `build` bằng `build-docker`.
+CSV có header `scene_id,c_star`, trong đó `scene_id` là tên file bỏ đuôi `.scene`.
+Không tìm được đường thì ghi `inf`; start/goal nằm trong hoặc trên biên vật cản
+cũng cho `inf`. File sai định dạng, scene khác 2D hoặc trùng ID sẽ báo lỗi và
+thoát với mã khác 0. Đầu ra trỏ tới cùng file với bất kỳ scene đầu vào nào
+(kể cả qua symlink hoặc hard link) cũng bị từ chối. Mỗi lần chạy ghi lại
+toàn bộ bảng, không nối thêm dòng.
+
+Công cụ nối các cặp đỉnh nhìn thấy nhau, dùng `CollisionChecker` của nhóm để
+kiểm tra từng cạnh, rồi chạy Dijkstra tìm tổng độ dài nhỏ nhất. Các đỉnh gồm
+start, goal và bốn góc mỗi hộp dịch ra ngoài theo từng trục một khoảng
+`ε = 1e-6 × cạnh lớn nhất của bounds`, theo thiết kế §I.4.8. Khi có khe hẹp,
+ε được giảm xuống không quá một phần tư khoảng cách dương nhỏ nhất giữa
+các toạ độ bounds, biên hộp và start/goal trên từng trục. Nhờ vậy, góc không
+bị dịch ra ngoài khe chỉ vì ε mặc định quá lớn. Nếu phép cộng làm tròn về
+toạ độ cũ, dùng số thực biểu diễn được liền kề theo hướng ra ngoài.
+Góc không hợp lệ bị loại. Với `n` hộp, đồ thị có tối đa `4n + 2` đỉnh; dựng cạnh tốn O(n³)
+vì mỗi phép kiểm tra đoạn phải xét các hộp, bộ nhớ O(n²).
+
+Do chạm vật cản được tính là va chạm, đường đi qua góc hộp chỉ là giới hạn
+khi ε tiến về 0. Giá trị `c_star` ở đây là chi phí tham chiếu với dung sai ε;
+không phải giá trị tối ưu chính xác tuyệt đối. Khe ở giới hạn độ phân giải
+số thực hoặc hình học chồng lấn phức tạp vẫn cần được kiểm tra riêng:
+`inf` chỉ nói rằng đồ thị không tìm thấy đường. Cần kiểm tra các scene này
+trước khi dùng bảng để kết luận về tính khả thi hoặc optimality gap.
+
 ## Tài liệu
 
 - [Đặc tả yêu cầu (SRS)](docs/requirements/SRS.md)

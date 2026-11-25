@@ -33,6 +33,8 @@ endif()
 # ---------------------------------------------------------------------------
 # Executables (src/) — each owner adds their own target below.
 # ---------------------------------------------------------------------------
+add_executable(imp_optimal src/optimal_main.cpp)
+target_link_libraries(imp_optimal PRIVATE imp)
 
 # ---------------------------------------------------------------------------
 # Tests: every tests/test_*.cpp becomes its own test executable automatically.

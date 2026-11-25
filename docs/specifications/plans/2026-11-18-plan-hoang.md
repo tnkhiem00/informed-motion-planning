@@ -38,6 +38,13 @@
 
 ### AS07 — Công cụ tính c* tối ưu (2D)
 
+- **Tiến độ 25/11**: Đã triển khai trên nhánh `p1/hoang/AS07-optimal` và bổ sung
+  kiểm thử hồi quy theo review PR cho symlink/hard link và khe hẹp hơn ε.
+  Công cụ dùng `CollisionChecker` thật của AS02; 19 test AS07 (gồm CLI) và toàn bộ
+  149 test đang có đều đạt trên bản Release (GCC 13). Đã thử lệnh batch trong
+  README với scene trộn 2D/3D/4D, chỉ scene 2D được truyền vào công cụ.
+  Cách dùng và giới hạn của phép dịch góc ε nằm trong README; chưa có bộ scene
+  AS04 trên nhánh tích hợp để xuất bảng tham chiếu cho toàn bộ thí nghiệm.
 - **Thời gian**: 22/11 – 25/11
 - **Việc cần làm**: Tính chi phí đường đi tối ưu thật c* cho bản đồ 2D bằng đồ thị tầm nhìn + Dijkstra, dùng lại bộ kiểm tra va chạm của nhóm, để tính optimality gap.
 - **Điều kiện hoàn thành**:
