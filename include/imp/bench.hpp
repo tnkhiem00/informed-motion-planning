@@ -124,7 +124,8 @@ struct Backends {
 
 using Now = std::function<std::chrono::steady_clock::time_point()>;
 
-RunResult runBenchmark(const BenchConfig& config, const Backends& backends,
-                       Now now = std::chrono::steady_clock::now);
+// Include imp/bench_run.hpp in translation units that call the runner
+inline RunResult runBenchmark(const BenchConfig& config, const Backends& backends,
+                              Now now = std::chrono::steady_clock::now);
 
 }  // namespace imp::bench
