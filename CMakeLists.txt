@@ -36,6 +36,9 @@ endif()
 add_executable(imp_optimal src/optimal_main.cpp)
 target_link_libraries(imp_optimal PRIVATE imp)
 
+add_executable(imp_bench src/bench_main.cpp)
+target_link_libraries(imp_bench PRIVATE imp)
+
 # ---------------------------------------------------------------------------
 # Tests: every tests/test_*.cpp becomes its own test executable automatically.
 # ---------------------------------------------------------------------------

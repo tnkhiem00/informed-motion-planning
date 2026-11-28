@@ -42,3 +42,13 @@ foreach(case IN ITEMS symlink hardlink same_path narrow_gap)
       -DCASE=${case}
       -P ${CMAKE_CURRENT_SOURCE_DIR}/test_optimal_cli.cmake)
 endforeach()
+
+foreach(case IN ITEMS help required flags integers floats budgets planner_options scenes io unavailable)
+  add_test(NAME BenchCli.${case}
+    COMMAND ${CMAKE_COMMAND}
+      -DBENCH_EXE=$<TARGET_FILE:imp_bench>
+      -DDATA_DIR=${CMAKE_CURRENT_SOURCE_DIR}/data
+      -DTEST_DIR=${CMAKE_CURRENT_BINARY_DIR}/bench-cli-${case}
+      -DCASE=${case}
+      -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bench_cli.cmake)
+endforeach()

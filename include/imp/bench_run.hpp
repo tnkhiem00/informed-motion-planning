@@ -27,6 +27,12 @@ class BackendUnavailable : public std::runtime_error {
   using std::runtime_error::runtime_error;
 };
 
+// Validation at the runner boundary is distinct from an exception raised by an adapter
+class InvalidBenchmarkInput : public std::invalid_argument {
+ public:
+  using std::invalid_argument::invalid_argument;
+};
+
 namespace detail {
 namespace fs = std::filesystem;
 
@@ -36,18 +42,18 @@ inline void validateConfig(const BenchConfig& c) {
   const auto positive = [](double x) { return std::isfinite(x) && x > 0; };
   plannerName(o.planner);
   if (!positive(o.log_interval_ms) || !positive(o.eta) || !positive(o.clearance_step))
-    throw std::invalid_argument("Invalid log interval, eta or clearance step");
+    throw InvalidBenchmarkInput("Invalid log interval, eta or clearance step");
   if ((!b.time_ms && !b.iterations && !b.collision_checks) ||
       (b.time_ms && !positive(*b.time_ms)) || b.iterations == 0 || b.collision_checks == 0)
-    throw std::invalid_argument("Expected at least one active budget and positive limits");
+    throw InvalidBenchmarkInput("Expected at least one active budget and positive limits");
   if (o.planner == PlannerId::ompl_rrtconnect) {
     if (!b.time_ms || b.iterations || b.collision_checks || c.dump_file)
-      throw std::invalid_argument("RRT-Connect requires a time budget and does not support tree dumps");
+      throw InvalidBenchmarkInput("RRT-Connect requires a time budget and does not support tree dumps");
   } else if (!positive(o.gamma_factor) || !std::isfinite(o.goal_bias) ||
              o.goal_bias < 0 || o.goal_bias > 1) {
-    throw std::invalid_argument("Invalid gamma factor or goal bias");
+    throw InvalidBenchmarkInput("Invalid gamma factor or goal bias");
   }
-  if (c.csv_file.extension() != ".csv") throw std::invalid_argument("Expected a .csv output path");
+  if (c.csv_file.extension() != ".csv") throw InvalidBenchmarkInput("Expected a .csv output path");
 }
 
 inline void validatePaths(const BenchConfig& c, const fs::path& meta) {
@@ -55,13 +61,13 @@ inline void validatePaths(const BenchConfig& c, const fs::path& meta) {
   if (c.dump_file) paths.push_back(*c.dump_file);
   std::vector<fs::path> resolved;
   for (const auto& path : paths) {
-    if (path.empty()) throw std::invalid_argument("Empty benchmark path");
+    if (path.empty()) throw InvalidBenchmarkInput("Empty benchmark path");
     const auto canonical = fs::weakly_canonical(fs::absolute(path));
     for (const auto& other : resolved) {
       const auto common = std::mismatch(canonical.begin(), canonical.end(), other.begin(), other.end());
       if (common.first == canonical.end() || common.second == other.end() ||
           (fs::exists(canonical) && fs::exists(other) && fs::equivalent(canonical, other)))
-        throw std::invalid_argument("Conflicting benchmark path: " + path.string());
+        throw InvalidBenchmarkInput("Conflicting benchmark path: " + path.string());
     }
     resolved.push_back(canonical);
   }
@@ -356,8 +362,8 @@ template <int D>
 RunResult executeRun(const BenchConfig& c, SelectPlanner<D> select, const Now& now) {
   const auto scene = Scene<D>::load(c.scene_file.string());
   CollisionChecker<D> checker(scene);
-  if (!checker.isValid(scene.start)) throw std::invalid_argument("Scene start collides with an obstacle");
-  if (!checker.isValid(scene.goal)) throw std::invalid_argument("Scene goal collides with an obstacle");
+  if (!checker.isValid(scene.start)) throw InvalidBenchmarkInput("Scene start collides with an obstacle");
+  if (!checker.isValid(scene.goal)) throw InvalidBenchmarkInput("Scene goal collides with an obstacle");
   const auto execute = select ? select(c.options.planner) : nullptr;
   if (!execute) throw BackendUnavailable(std::string(plannerName(c.options.planner)) +
                                         " unavailable for dimension " + std::to_string(D));
@@ -402,7 +408,7 @@ inline RunResult runBenchmark(const BenchConfig& config, const Backends& backend
     case 2: return detail::executeRun<2>(config, backends.select2, now);
     case 3: return detail::executeRun<3>(config, backends.select3, now);
     case 4: return detail::executeRun<4>(config, backends.select4, now);
-    default: throw std::invalid_argument("Benchmark scene dimension must be 2, 3 or 4");
+    default: throw InvalidBenchmarkInput("Benchmark scene dimension must be 2, 3 or 4");
   }
 }
 

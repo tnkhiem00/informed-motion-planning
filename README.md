@@ -26,6 +26,37 @@ Bài tập lớn môn **Giải thuật Nâng cao** — Đề tài 1: *Informed &
 - Cài môi trường, build và chạy test: [docs/setup.md](docs/setup.md)
 - Cấu trúc file, người phụ trách, quy tắc branch/PR: [CONTRIBUTING.md](CONTRIBUTING.md)
 
+### Chạy một lượt benchmark — AS05
+
+`imp_bench` chạy một planner trên một scene 2D, 3D hoặc 4D với seed và ngân sách
+chỉ định. Sau khi cấu hình theo [hướng dẫn Docker](docs/setup.md#cách-1--docker-linux-macos-windows),
+chạy các lệnh dưới đây từ `/workspace`. Nếu build trực tiếp trên Ubuntu, thay
+`build-docker` bằng `build`.
+
+```bash
+cmake --build build-docker --parallel
+./build-docker/imp_bench --help
+./build-docker/imp_bench \
+  --planner rrt_star --scene tests/data/example_2d.scene \
+  --seed 0 --run-id 0 --time-ms 20 --out results/raw/smoke/rrt_star.csv
+echo $?
+```
+
+CLI nhận ba ID `rrt_star`, `informed_rrt_star` và `ompl_rrtconnect`. Trước khi
+ghép adapter, lệnh chạy thử in `rrt_star unavailable for dimension 2`, trả mã
+`3` và không tạo output. Sau khi ghép, run hoàn tất trả mã `0` và ghi CSV cùng
+file `rrt_star.meta` chứa cấu hình đã dùng. Nếu run hoàn tất mà chưa tìm được
+đường, CSV ghi `best_cost=inf`. Mã `2` báo đầu vào không hợp lệ, kể cả start
+hoặc goal va chạm. Mã `1` báo lỗi I/O, đo lường hoặc thực thi. Dùng đường dẫn CSV
+mới cho mỗi run. Định dạng đầu ra được mô tả trong
+[Core Design §I.5](docs/specifications/design/2026-11-17-part1-core-design.md#i5-chạy-thực-nghiệm).
+
+Kiểm thử CLI và hạ tầng runner bằng CTest.
+
+```bash
+ctest --test-dir build-docker -R '^(BenchCli|BenchRun|CsvLogger|BenchmarkMetadata)\.' --no-tests=error --output-on-failure
+```
+
 ### Tính chi phí tham chiếu 2D — AS07
 
 Sau khi build, chạy một hoặc nhiều scene để tạo bảng dùng cho optimality gap:
