@@ -58,6 +58,8 @@ struct PathQuality {
 
 // Called synchronously by report/finish while the path is live and the clock is paused
 // Return nullopt until there is a path to the exact goal. The callback is never retained
+// Keep the best known path available once found and leave planning counters unchanged
+// Do not call report or finish from inside the callback
 using MeasureBest = std::function<std::optional<PathQuality>()>;
 
 struct RunResult {
@@ -92,6 +94,8 @@ class RunControl {
   // Report a consistent planner state. Snapshot time and checks before measuring the path
   virtual void report(Progress progress, const MeasureBest& measure) = 0;
   // Call exactly once, before returning from the adapter, to freeze the final observation
+  // Supply the planning timestamp of the first exact solution when known
+  // RRT-Connect needs that timestamp when a solution exists to reconstruct its cost trace
   virtual void finish(StopReason reason, Progress progress, const MeasureBest& measure,
                       std::optional<double> first_solution_ms) = 0;
 };

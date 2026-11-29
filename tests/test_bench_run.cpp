@@ -167,6 +167,25 @@ TEST_F(BenchRun, PreservesDifferentStatesAtSameTimestamp) {
   EXPECT_EQ(rows[1][7], "10");
 }
 
+TEST_F(BenchRun, KeepsNextGridPointWhenTheDivisionRoundsUp) {
+  c.options.log_interval_ms = std::nextafter(26.0 / 17, 2.0);
+  scenario<2> = [&](auto& ctx) {
+    time += Ms(26);
+    ctx.control.report({1, 2}, noPath);
+    EXPECT_FALSE(ctx.control.logDue());
+    // Tick 17 is just above 26 ms and must be due at the next clock step
+    time += std::chrono::nanoseconds(1);
+    EXPECT_TRUE(ctx.control.logDue());
+    ctx.control.report({2, 3}, noPath);
+    time += Ms(1);
+    ctx.control.finish(StopReason::planner_finished, {3, 4}, noPath, {});
+  };
+  run();
+  const auto rows = records(c.csv_file);
+  ASSERT_EQ(rows.size(), 3u);
+  EXPECT_EQ(rows[1][5], "2");
+}
+
 TEST_F(BenchRun, CsvWriteLatencyIsExcludedFromTheTimeLimit) {
   struct SlowSink : std::stringbuf {
     explicit SlowSink(std::chrono::steady_clock::time_point& time) : time(time) {}
@@ -362,6 +381,55 @@ TEST_F(BenchRun, FailureMissingOrDuplicateFinishCannotPublishResults) {
   };
   EXPECT_THROW(run(), std::runtime_error);
   EXPECT_TRUE(fs::is_empty(c.csv_file.parent_path()));
+}
+
+TEST_F(BenchRun, RejectsFinishCalledFromInsideMetricCallback) {
+  scenario<2> = [&](auto& ctx) {
+    ctx.control.finish(StopReason::planner_finished, {0, 1}, [&] {
+      try {
+        finishEmpty(ctx);
+      } catch (const std::logic_error&) {
+        // The backend must not be able to hide a nested finish by catching the error
+      }
+      return noPath();
+    }, {});
+  };
+  EXPECT_THROW(run(), std::logic_error);
+  EXPECT_FALSE(fs::exists(c.csv_file));
+}
+
+TEST_F(BenchRun, RejectsFinalResultThatContradictsAnyObservedSolution) {
+  for (const auto first : {std::optional<double>{}, std::optional<double>{39},
+                           std::optional<double>{61}}) {
+    time = {};
+    c.csv_file = fs::path(dir) / (first ? std::to_string(*first) + ".csv" : "lost.csv");
+    scenario<2> = [&](auto& ctx) {
+      time += Ms(40);
+      ctx.control.report({1, 2}, noPath);
+      time += Ms(20);
+      ctx.control.report({2, 3}, solved);
+      time += Ms(20);
+      ctx.control.report({3, 4}, solved);
+      time += Ms(20);
+      ctx.control.finish(StopReason::planner_finished, {4, 5},
+                         first ? solved : noPath, first);
+    };
+    EXPECT_THROW(run(), std::logic_error);
+    EXPECT_FALSE(fs::exists(c.csv_file));
+  }
+}
+
+TEST_F(BenchRun, DetectsChangedCounterCategoriesEvenWhenTotalIsUnchanged) {
+  scenario<2> = [&](auto& ctx) {
+    ctx.checker.isValid(ctx.scene.start);
+    ctx.control.finish(StopReason::planner_finished, {0, 1}, [&] {
+      ctx.checker.resetCounters();
+      ctx.checker.isMotionValid(ctx.scene.start, ctx.scene.start);
+      return noPath();
+    }, {});
+  };
+  EXPECT_THROW(run(), std::logic_error);
+  EXPECT_FALSE(fs::exists(c.csv_file));
 }
 
 TEST_F(BenchRun, RejectsCounterPollutionAndResumesClockAfterCallbackException) {

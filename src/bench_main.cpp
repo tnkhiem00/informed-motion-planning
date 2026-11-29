@@ -139,6 +139,10 @@ int sceneExitCode(const std::filesystem::path& file, const imp::SceneError& erro
 int main(int argc, char* argv[]) {
   if (argc == 2 && std::string_view(argv[1]) == "--help") {
     usage(std::cout);
+    if (!std::cout.flush()) {
+      std::cerr << "imp_bench: unable to write help output\n";
+      return 1;
+    }
     return 0;
   }
 

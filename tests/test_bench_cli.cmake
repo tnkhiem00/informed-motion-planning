@@ -113,6 +113,13 @@ elseif(CASE STREQUAL "scenes")
 elseif(CASE STREQUAL "io")
   expect_cli(1 "cannot open scene" --planner rrt_star --scene "${TEST_DIR}/missing.scene"
     --seed 0 --run-id 0 --out "${out}" --time-ms 2)
+  if(EXISTS "/dev/full")
+    execute_process(COMMAND "${BENCH_EXE}" --help OUTPUT_FILE "/dev/full"
+      RESULT_VARIABLE result ERROR_VARIABLE stderr)
+    if(NOT result STREQUAL "1" OR NOT stderr MATCHES "help")
+      message(FATAL_ERROR "Expected an I/O error for --help on a full device, got ${result}: ${stderr}")
+    endif()
+  endif()
 elseif(CASE STREQUAL "unavailable")
   foreach(id IN ITEMS rrt_star informed_rrt_star ompl_rrtconnect)
     foreach(dim IN ITEMS 2 3 4)

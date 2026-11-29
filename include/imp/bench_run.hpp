@@ -226,16 +226,24 @@ class BenchmarkControl final : public RunControl {
         const double ms = elapsedMs();
         if (ms < next_log_) return;
         auto row = observe(ms, progress, measure);
+        if (row.best) {
+          if (!first_observed_solution_) first_observed_solution_ = ms;
+        } else {
+          if (first_observed_solution_) throw std::logic_error("Planner lost the best known path");
+          last_unsolved_ = ms;
+        }
         if (pending_) csv_.write(*pending_);
         pending_ = std::move(row);
         const double interval = c_.options.log_interval_ms;
-        const double tick = std::floor(ms / interval) + 1;
+        const double tick = std::floor(ms / interval);
+        // The quotient can round up even when the tick time is still ahead
         next_log_ = tick * interval;
         if (next_log_ <= ms) next_log_ = (tick + 1) * interval;
+        if (next_log_ <= ms) next_log_ = (tick + 2) * interval;
         if (next_log_ <= ms) next_log_ = std::nextafter(ms, std::numeric_limits<double>::infinity());
       });
     } catch (...) {
-      failed_ = true;
+      phase_ = Phase::failed;
       throw;
     }
   }
@@ -243,47 +251,61 @@ class BenchmarkControl final : public RunControl {
   void finish(StopReason reason, Progress progress, const MeasureBest& measure,
               std::optional<double> first) override {
     ensureActive();
-    clock_.pause();
     try {
+      clock_.pause();
       auto row = observe(elapsedMs(), progress, measure);
-      if ((first && (!row.best || !std::isfinite(*first) || *first < 0 || *first > row.elapsed_ms)) ||
+      if (first_observed_solution_ && !row.best)
+        throw std::logic_error("Planner lost the best known path at finish");
+      if ((first && (!row.best || !std::isfinite(*first) || *first < last_unsolved_.value_or(0) ||
+                     *first > first_observed_solution_.value_or(row.elapsed_ms))) ||
           (c_.options.planner == PlannerId::ompl_rrtconnect && row.best && !first))
         throw std::logic_error("Inconsistent first exact solution time");
       if (pending_ && !sameObservation(*pending_, row)) csv_.write(*pending_);
       pending_.reset();
       if (c_.options.planner == PlannerId::ompl_rrtconnect) replay(row, first);
+      final_counters_ = readCounters();
       result_ = RunResult{reason, row.elapsed_ms, progress, *row.collision_checks, row.best, first};
       pending_ = std::move(row);
+      phase_ = Phase::finished;
     } catch (...) {
-      failed_ = true;
+      phase_ = Phase::failed;
       throw;
     }
   }
 
   RunResult complete() {
-    if (failed_ || !result_) throw std::logic_error("Backend must finish exactly once successfully");
-    if (checks() != result_->collision_checks) throw std::logic_error("Collision checks after finish");
+    if (phase_ != Phase::finished)
+      throw std::logic_error("Backend must finish exactly once successfully");
+    if (readCounters() != final_counters_) throw std::logic_error("Collision checks after finish");
     pending_->peak_memory_kb = peakMemoryKb();
     csv_.write(*pending_);
     return *result_;
   }
 
  private:
+  enum class Phase { planning, measuring, finished, failed };
+  using Counters = std::pair<std::uint64_t, std::uint64_t>;
+
+  Counters readCounters() const { return {checker_.stateChecks(), checker_.motionChecks()}; }
   std::uint64_t checks() const { return checker_.stateChecks() + checker_.motionChecks(); }
   void ensureActive() {
-    if (failed_ || result_) {
-      failed_ = true;
-      throw std::logic_error("Backend reported after failure or finish");
+    if (phase_ != Phase::planning) {
+      phase_ = Phase::failed;
+      throw std::logic_error("Backend reported during measurement or after failure or finish");
     }
   }
-  CsvRow observe(double ms, Progress p, const MeasureBest& measure) const {
+  CsvRow observe(double ms, Progress p, const MeasureBest& measure) {
     if (c_.options.planner != PlannerId::ompl_rrtconnect && (!p.iterations || !p.tree_size))
       throw std::logic_error("RRT* progress requires iteration and tree size");
-    const auto count = checks();
+    const auto counters = readCounters();
+    phase_ = Phase::measuring;
     auto best = measure();
-    if (checks() != count) throw std::logic_error("Path measurement changed planning counters");
+    if (phase_ != Phase::measuring)
+      throw std::logic_error("Path measurement attempted to report or finish the run");
+    if (readCounters() != counters) throw std::logic_error("Path measurement changed planning counters");
+    phase_ = Phase::planning;
     return {c_.options.planner, scene_.id, D, c_.seed, c_.run_id, p.iterations, ms, best,
-            count, p.tree_size, std::nullopt};
+            counters.first + counters.second, p.tree_size, std::nullopt};
   }
   void replay(const CsvRow& final, std::optional<double> first) {
     CsvRow row = final;
@@ -309,7 +331,10 @@ class BenchmarkControl final : public RunControl {
   PlanningClock& clock_;
   CsvLogger& csv_;
   double next_log_;
-  bool failed_ = false;
+  Phase phase_ = Phase::planning;
+  Counters final_counters_{};
+  std::optional<double> first_observed_solution_;
+  std::optional<double> last_unsolved_;
   std::optional<CsvRow> pending_;
   std::optional<RunResult> result_;
 };
