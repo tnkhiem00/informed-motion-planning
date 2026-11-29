@@ -202,7 +202,12 @@ TEST_F(BenchRun, CsvWriteLatencyIsExcludedFromTheTimeLimit) {
   const auto scene = imp::Scene<2>::load(c.scene_file.string());
   imp::CollisionChecker<2> checker(scene);
   detail::BenchmarkControl<2> control(c, scene, checker, clock, csv);
+  detail::TreeWriter<2> tree(out, clock);
   clock.resume();
+  tree.add(0, 0, -1, scene.start);
+  tree.rewire(1, 1, 0);
+  tree.best(1, 10);
+  EXPECT_EQ(control.elapsedMs(), 0);
   time += Ms(20);
   control.report({1, 2}, noPath);
   time += Ms(20);
@@ -289,46 +294,121 @@ TEST_F(BenchRun, StopPriorityIsTimeThenChecksThenIterations) {
   EXPECT_EQ(run().reason, StopReason::time_limit);
 }
 
-TEST_F(BenchRun, ReplaysOnlyKnownOmplPathAndActualFinalCounters) {
-  c.options.planner = PlannerId::ompl_rrtconnect;
-  scenario<2> = [&](auto& ctx) {
-    ctx.checker.isValid(ctx.scene.start);
-    time += Ms(45);
-    ctx.control.finish(StopReason::planner_finished, {{}, 9}, solved, 37);
+TEST_F(BenchRun, OmplBudgetGridMergesOneMeasuredCompletion) {
+  struct Example {
+    int completion;
+    std::optional<double> first;
+    double budget;
+    std::vector<int> timestamps;
   };
-  run();
-  const auto rows = records(c.csv_file);
-  ASSERT_EQ(rows.size(), 3u);
-  EXPECT_EQ(rows[0], (Fields{"ompl_rrtconnect","example_2d","2","7","13","","20","inf","","","","",""}));
-  EXPECT_EQ(rows[1], (Fields{"ompl_rrtconnect","example_2d","2","7","13","","40","10","1","0","","",""}));
-  EXPECT_EQ(rows[2][6], "45");
-  EXPECT_EQ(rows[2][10], "1");
-  EXPECT_EQ(rows[2][11], "9");
-  EXPECT_EQ(readMeta(meta).count("gamma_factor"), 0u);
+  const std::vector<Example> cases{
+      {12, 12, 100, {12, 20, 40, 60, 80, 100}},
+      {37, 37, 100, {20, 37, 40, 60, 80, 100}},
+      {45, 37, 100, {20, 40, 45, 60, 80, 100}},
+      {40, 40, 100, {20, 40, 60, 80, 100}},
+      {40, {}, 95, {20, 40, 60, 80, 95}},
+      {100, {}, 100, {20, 40, 60, 80, 100}},
+      {125, 115, 100, {20, 40, 60, 80, 100, 125}}};
+  c.options.planner = PlannerId::ompl_rrtconnect;
+  for (const auto& e : cases) {
+    SCOPED_TRACE(e.completion);
+    c.options.limits.time_ms = e.budget;
+    c.csv_file = dir / (std::to_string(e.completion) + (e.first ? "solved.csv" : "empty.csv"));
+    int calls = 0;
+    scenario<2> = [&](auto& ctx) {
+      ++calls;
+      ctx.checker.isValid(ctx.scene.start);
+      time += Ms(e.completion);
+      ctx.control.finish(StopReason::planner_finished, {3, 9}, e.first ? solved : noPath, e.first);
+    };
+    EXPECT_EQ(run().elapsed_ms, e.completion);
+    EXPECT_EQ(calls, 1);
+    auto sidecar = c.csv_file;
+    const auto metadata = readMeta(sidecar.replace_extension(".meta"));
+    EXPECT_EQ(std::stod(metadata.at("elapsed_ms")), e.completion);
+    EXPECT_EQ(metadata.count("gamma_factor"), 0u);
+    const auto rows = records(c.csv_file);
+    ASSERT_EQ(rows.size(), e.timestamps.size());
+    for (std::size_t i = 0; i < rows.size(); ++i) {
+      const auto& row = rows[i];
+      const auto t = e.timestamps[i];
+      const bool observed = t == e.completion;
+      const bool reached = e.first && t >= *e.first;
+      EXPECT_EQ(row[6], std::to_string(t));
+      EXPECT_EQ(row[7], reached ? "10" : "inf");
+      EXPECT_EQ(row[8], reached ? "1" : "");
+      EXPECT_EQ(row[9], reached ? "0" : "");
+      EXPECT_EQ(row[5], observed ? "3" : "");
+      EXPECT_EQ(row[10], observed ? "1" : "");
+      EXPECT_EQ(row[11], observed ? "9" : "");
+      EXPECT_EQ(!row[12].empty(), observed);
+    }
+  }
 }
 
-TEST_F(BenchRun, OmplStopsAtActualSolveReturnIncludingUnsolvedGridBoundary) {
+TEST_F(BenchRun, InvalidDumpFilenameRejectedBeforeOutputSetup) {
+  scenario<2> = [](auto&) { ADD_FAILURE() << "backend called"; };
+  for (const char* leaf : {"new/", "new/.", "new/.."}) {
+    c.dump_file = dir / leaf;
+    EXPECT_THROW(run(), InvalidBenchmarkInput);
+    EXPECT_TRUE(fs::is_empty(dir));
+  }
+}
+
+TEST_F(BenchRun, OverflowingGridRatioStillLogsNextCheckpoint) {
+  c.options.log_interval_ms = std::numeric_limits<double>::denorm_min();
+  scenario<2> = [&](auto& ctx) {
+    time += Ms(1);
+    ctx.control.report({1, 2}, noPath);
+    EXPECT_FALSE(ctx.control.logDue());
+    time += Ms(1);
+    EXPECT_TRUE(ctx.control.logDue());
+    ctx.control.report({2, 3}, noPath);
+    time += Ms(1);
+    finishEmpty(ctx);
+  };
+  run();
+  EXPECT_EQ(records(c.csv_file).size(), 3u);
+}
+
+TEST_F(BenchRun, OmplRejectsOversizedGridBeforeExecution) {
   c.options.planner = PlannerId::ompl_rrtconnect;
-  scenario<2> = [&](auto& ctx) {
-    time += Ms(37);
-    ctx.control.finish(StopReason::planner_finished, {}, solved, 37);
-  };
-  run();
-  auto rows = records(c.csv_file);
-  ASSERT_EQ(rows.size(), 2u);
-  EXPECT_EQ(rows[1][6], "37");
-  c.csv_file = dir / "unsolved.csv";
-  scenario<2> = [&](auto& ctx) {
-    time += Ms(40);
-    ctx.control.finish(StopReason::planner_finished, {}, noPath, {});
-  };
-  run();
-  rows = records(c.csv_file);
-  ASSERT_EQ(rows.size(), 2u);
-  EXPECT_EQ(rows[1][6], "40");
-  EXPECT_EQ(rows[1][7], "inf");
-  EXPECT_TRUE(rows[0][10].empty());
-  EXPECT_EQ(rows[1][10], "0");
+  c.options.log_interval_ms = 0.000001;
+  scenario<2> = [](auto&) { ADD_FAILURE() << "backend called"; };
+  EXPECT_THROW(run(), InvalidBenchmarkInput);
+  EXPECT_TRUE(fs::is_empty(dir));
+}
+
+TEST_F(BenchRun, InvalidMetricsFailInsideReportAndFinish) {
+  for (double value : {-1.0, std::numeric_limits<double>::infinity(),
+                       std::numeric_limits<double>::quiet_NaN()}) {
+    for (bool final : {false, true}) {
+      c.csv_file = dir / (std::to_string(value) + (final ? "-final.csv" : "-report.csv"));
+      scenario<2> = [&](auto& ctx) {
+        time += Ms(20);
+        auto invalid = [&] { return PathQuality{1, value, 0}; };
+        if (final) {
+          EXPECT_THROW(ctx.control.finish(StopReason::planner_finished, {1, 1}, invalid, 0), std::invalid_argument);
+        } else {
+          EXPECT_THROW(ctx.control.report({1, 1}, invalid), std::invalid_argument);
+        }
+      };
+      EXPECT_THROW(run(), std::logic_error);
+      EXPECT_FALSE(fs::exists(c.csv_file));
+    }
+  }
+}
+
+TEST_F(BenchRun, AllSolvedPlannersRequireFirstSolutionTime) {
+  for (auto id : {PlannerId::rrt_star, PlannerId::informed_rrt_star, PlannerId::ompl_rrtconnect}) {
+    c.options.planner = id;
+    c.csv_file = dir / (std::to_string(static_cast<int>(id)) + ".csv");
+    scenario<2> = [](auto& ctx) {
+      ctx.control.finish(StopReason::planner_finished, {1, 2}, solved, {});
+    };
+    EXPECT_THROW(run(), std::logic_error);
+    EXPECT_FALSE(fs::exists(c.csv_file));
+  }
 }
 
 TEST_F(BenchRun, ValidatesSceneBeforeSelectingBackendOrPreparingOutputs) {

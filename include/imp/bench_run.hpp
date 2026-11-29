@@ -46,9 +46,18 @@ inline void validateConfig(const BenchConfig& c) {
   if ((!b.time_ms && !b.iterations && !b.collision_checks) ||
       (b.time_ms && !positive(*b.time_ms)) || b.iterations == 0 || b.collision_checks == 0)
     throw InvalidBenchmarkInput("Expected at least one active budget and positive limits");
+  if (c.dump_file) {
+    const auto leaf = c.dump_file->filename();
+    if (leaf.empty() || leaf == "." || leaf == "..")
+      throw InvalidBenchmarkInput("Expected a file name for tree dump");
+  }
   if (o.planner == PlannerId::ompl_rrtconnect) {
     if (!b.time_ms || b.iterations || b.collision_checks || c.dump_file)
       throw InvalidBenchmarkInput("RRT-Connect requires a time budget and does not support tree dumps");
+    // Bound synthetic rows before a single solve can request an impractical CSV
+    constexpr double max_grid_points = 1'000'000;
+    if (max_grid_points * o.log_interval_ms < *b.time_ms)
+      throw InvalidBenchmarkInput("OMPL replay exceeds 1000000 grid points: increase --log-interval-ms");
   } else if (!positive(o.gamma_factor) || !std::isfinite(o.goal_bias) ||
              o.goal_bias < 0 || o.goal_bias > 1) {
     throw InvalidBenchmarkInput("Invalid gamma factor or goal bias");
@@ -240,7 +249,8 @@ class BenchmarkControl final : public RunControl {
         next_log_ = tick * interval;
         if (next_log_ <= ms) next_log_ = (tick + 1) * interval;
         if (next_log_ <= ms) next_log_ = (tick + 2) * interval;
-        if (next_log_ <= ms) next_log_ = std::nextafter(ms, std::numeric_limits<double>::infinity());
+        if (!std::isfinite(tick) || next_log_ <= ms)
+          next_log_ = std::nextafter(ms, std::numeric_limits<double>::infinity());
       });
     } catch (...) {
       phase_ = Phase::failed;
@@ -258,11 +268,10 @@ class BenchmarkControl final : public RunControl {
         throw std::logic_error("Planner lost the best known path at finish");
       if ((first && (!row.best || !std::isfinite(*first) || *first < last_unsolved_.value_or(0) ||
                      *first > first_observed_solution_.value_or(row.elapsed_ms))) ||
-          (c_.options.planner == PlannerId::ompl_rrtconnect && row.best && !first))
+          (row.best && !first))
         throw std::logic_error("Inconsistent first exact solution time");
       if (pending_ && !sameObservation(*pending_, row)) csv_.write(*pending_);
       pending_.reset();
-      if (c_.options.planner == PlannerId::ompl_rrtconnect) replay(row, first);
       final_counters_ = readCounters();
       result_ = RunResult{reason, row.elapsed_ms, progress, *row.collision_checks, row.best, first};
       pending_ = std::move(row);
@@ -278,7 +287,10 @@ class BenchmarkControl final : public RunControl {
       throw std::logic_error("Backend must finish exactly once successfully");
     if (readCounters() != final_counters_) throw std::logic_error("Collision checks after finish");
     pending_->peak_memory_kb = peakMemoryKb();
-    csv_.write(*pending_);
+    if (c_.options.planner == PlannerId::ompl_rrtconnect)
+      replay(*pending_, result_->first_solution_ms);
+    else
+      csv_.write(*pending_);
     return *result_;
   }
 
@@ -303,6 +315,7 @@ class BenchmarkControl final : public RunControl {
     if (phase_ != Phase::measuring)
       throw std::logic_error("Path measurement attempted to report or finish the run");
     if (readCounters() != counters) throw std::logic_error("Path measurement changed planning counters");
+    validateMeasurements(ms, best);
     phase_ = Phase::planning;
     return {c_.options.planner, scene_.id, D, c_.seed, c_.run_id, p.iterations, ms, best,
             counters.first + counters.second, p.tree_size, std::nullopt};
@@ -312,17 +325,25 @@ class BenchmarkControl final : public RunControl {
     row.iter.reset();
     row.collision_checks.reset();
     row.nodes_expanded.reset();
-    const double interval = c_.options.log_interval_ms;
-    if (final.elapsed_ms / interval > std::ldexp(1.0, std::numeric_limits<double>::digits))
-      throw std::runtime_error("Time grid exceeds double timestamp resolution");
+    row.peak_memory_kb.reset();
+    const auto& options = c_.options;
+    const double budget = *options.limits.time_ms;
+    bool wrote_final = false;
     for (std::uint64_t tick = 1; ; ++tick) {
-      const double ms = tick * interval;
-      if (ms >= final.elapsed_ms) break;
-      if (tick > 1 && ms <= row.elapsed_ms) throw std::runtime_error("Time grid cannot advance");
-      row.elapsed_ms = ms;
-      row.best = first && ms >= *first ? final.best : std::nullopt;
-      csv_.write(row);
+      const double ms = std::min(budget, tick * options.log_interval_ms);
+      // Merge one measured completion with the comparison grid in time order
+      if (!wrote_final && final.elapsed_ms <= ms) {
+        csv_.write(final);
+        wrote_final = true;
+      }
+      if (ms != final.elapsed_ms) {
+        row.elapsed_ms = ms;
+        row.best = first && ms >= *first ? final.best : std::nullopt;
+        csv_.write(row);
+      }
+      if (ms == budget) break;
     }
+    if (!wrote_final) csv_.write(final);
   }
 
   const BenchConfig& c_;

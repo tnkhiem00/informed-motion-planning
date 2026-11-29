@@ -51,6 +51,28 @@ hoặc goal va chạm. Mã `1` báo lỗi I/O, đo lường hoặc thực thi. D
 mới cho mỗi run. Định dạng đầu ra được mô tả trong
 [Core Design §I.5](docs/specifications/design/2026-11-17-part1-core-design.md#i5-chạy-thực-nghiệm).
 
+**Đọc CSV của OMPL RRT-Connect.** AS09 gọi `solve()` một lần với phần ngân sách
+thời gian còn lại, dùng chung đồng hồ và checker của runner. Cả ba adapter lấy
+`first_solution_ms` từ đồng hồ planning ngay khi tìm được đường tới đúng goal
+và đo đường tốt nhất trong callback khi đồng hồ tạm dừng.
+
+AS05 xuất các mốc so sánh từ interval đầu tới hết `--time-ms`, kể cả mốc ngân
+sách khi nó không chia hết cho interval. Trước lời giải đầu, cost là `inf`.
+Sau đó, cost, clearance và smoothness đều thuộc cùng đường cố định. Nếu solver
+kết thúc sớm mà vô nghiệm, cost vẫn là `inf` đến hết ngân sách.
+
+Để lấy **số đo cuối thực tế**, AS11 chọn dòng có `peak_memory_kb` khác trống.
+Dòng này nằm tại thời điểm solver kết thúc, có thể ở giữa CSV hoặc sau budget
+nếu solver dừng trễ. Mốc lưới trùng thời điểm kết thúc chỉ xuất hiện một lần.
+Các dòng tái dựng để trống `iter`, `collision_checks`, `nodes_expanded` và
+`peak_memory_kb`. Ví dụ, solver kết thúc ở 12 ms với budget 100 ms và interval
+20 ms tạo các dòng 12, 20, 40, 60, 80, 100 ms. Chỉ dòng 12 ms chứa số đo cuối.
+`elapsed_ms` trong `.meta` và `RunResult` luôn là thời gian planning thực tế.
+
+Mỗi run OMPL cho phép tối đa 1.000.000 mốc lưới, cộng tối đa một dòng đo riêng.
+Runner báo lỗi cấu hình nếu vượt giới hạn để tránh sinh CSV quá lớn.
+AS13 dùng tên CSV cuối để nhận biết run đã công bố thành công.
+
 Kiểm thử CLI và hạ tầng runner bằng CTest.
 
 ```bash

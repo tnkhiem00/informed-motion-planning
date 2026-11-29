@@ -34,6 +34,13 @@ struct CsvRow {
 
 namespace detail {
 
+inline void validateMeasurements(double elapsed, const std::optional<PathQuality>& best) {
+  const auto valid = [](double x) { return std::isfinite(x) && x >= 0; };
+  if (!valid(elapsed) ||
+      (best && (!valid(best->length) || !valid(best->clearance) || !valid(best->smoothness))))
+    throw std::invalid_argument("Benchmark measurements must be finite and non-negative");
+}
+
 inline const char* plannerName(PlannerId id) {
   switch (id) {
     case PlannerId::rrt_star: return "rrt_star";
@@ -72,11 +79,7 @@ class CsvLogger {
   }
 
   void write(const CsvRow& row) {
-    if (!std::isfinite(row.elapsed_ms) ||
-        (row.best && (!std::isfinite(row.best->length) || !std::isfinite(row.best->clearance) ||
-                      !std::isfinite(row.best->smoothness)))) {
-      throw std::invalid_argument("Non-finite benchmark measurement");
-    }
+    detail::validateMeasurements(row.elapsed_ms, row.best);
 
     // Isolate wire formatting from the caller's locale, flags and precision
     std::ostringstream line;

@@ -129,6 +129,18 @@ TEST(CsvLogger, RejectsInvalidPlannerAndNonFiniteMeasurementsBeforeWritingRow) {
   EXPECT_EQ(out.str(), header);
 }
 
+TEST(CsvLogger, RejectsNegativeMeasurementsInEveryField) {
+  std::ostringstream out;
+  CsvLogger logger(out);
+  auto row = solvedRow();
+  for (double* field : {&row.elapsed_ms, &row.best->length, &row.best->clearance, &row.best->smoothness}) {
+    *field = -1;
+    EXPECT_THROW(logger.write(row), std::invalid_argument);
+    *field = 0;
+  }
+  EXPECT_EQ(out.str(), header);
+}
+
 TEST(BenchmarkMetadata, WritesSortedKeyValueLinesIncludingEmptyAndEqualsValues) {
   std::ostringstream out;
   writeMetadata(out, {{"seed", "0"}, {"iterations", ""}, {"scene_file", "t=a,b.scene"}});

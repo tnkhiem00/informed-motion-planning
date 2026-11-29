@@ -90,6 +90,9 @@ elseif(CASE STREQUAL "planner_options")
     expect_cli(2 "${flag} does not apply" ${ompl} --time-ms 2 "${flag}" 1)
   endforeach()
   expect_cli(2 "--no-rewire does not apply" --no-rewire ${ompl} --time-ms 2)
+  foreach(path IN ITEMS new/ new/. new/..)
+    expect_cli(2 "dump" ${rrt} --time-ms 2 --dump-tree "${path}")
+  endforeach()
   foreach(bias IN ITEMS 0 1)
     expect_cli(3 "rrt_star unavailable" ${rrt} --time-ms 3 --goal-bias "${bias}" --no-rewire
       --gamma-factor 1.1 --dump-tree tree.txt --log-interval-ms 2 --eta 5 --clearance-step 0.5)
@@ -111,8 +114,13 @@ elseif(CASE STREQUAL "scenes")
     expect_cli(2 "Scene ${endpoint} collides" ${args})
   endforeach()
 elseif(CASE STREQUAL "io")
-  expect_cli(1 "cannot open scene" --planner rrt_star --scene "${TEST_DIR}/missing.scene"
+  expect_cli(1 "scene I/O error" --planner rrt_star --scene "${TEST_DIR}/missing.scene"
     --seed 0 --run-id 0 --out "${out}" --time-ms 2)
+  if(EXISTS "/proc/self/mem")
+    # Linux reports a read error at offset zero before any scene token is available
+    expect_cli(1 "scene" --planner rrt_star --scene /proc/self/mem
+      --seed 0 --run-id 0 --out "${out}" --time-ms 2)
+  endif()
   if(EXISTS "/dev/full")
     execute_process(COMMAND "${BENCH_EXE}" --help OUTPUT_FILE "/dev/full"
       RESULT_VARIABLE result ERROR_VARIABLE stderr)

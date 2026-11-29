@@ -3,7 +3,9 @@
 #include <charconv>
 #include <cmath>
 #include <cstdint>
+#include <fstream>
 #include <iostream>
+#include <limits>
 #include <set>
 #include <string>
 #include <string_view>
@@ -132,6 +134,11 @@ int sceneExitCode(const std::filesystem::path& file, const imp::SceneError& erro
     return 1;
   std::error_code ec;
   if (std::filesystem::is_directory(file, ec)) return 1;
+  // AS01 also reports missing dim if the initial scan ended with a read error
+  if (message == path + ": missing 'dim'" && std::filesystem::is_regular_file(file, ec)) {
+    std::ifstream probe(file);
+    if (!probe || probe.ignore(std::numeric_limits<std::streamsize>::max()).bad()) return 1;
+  }
   return 2;
 }
 }  // namespace
@@ -152,8 +159,10 @@ int main(int argc, char* argv[]) {
     try {
       runBenchmark(config, backends);
     } catch (const imp::SceneError& e) {
-      std::cerr << "imp_bench: " << e.what() << '\n';
-      return sceneExitCode(config.scene_file, e);
+      const int code = sceneExitCode(config.scene_file, e);
+      if (code == 1) std::cerr << "imp_bench: scene I/O error: " << config.scene_file << '\n';
+      else std::cerr << "imp_bench: " << e.what() << '\n';
+      return code;
     }
     return 0;
   } catch (const BackendUnavailable& e) {

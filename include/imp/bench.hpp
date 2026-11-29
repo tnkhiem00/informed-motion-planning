@@ -94,8 +94,8 @@ class RunControl {
   // Report a consistent planner state. Snapshot time and checks before measuring the path
   virtual void report(Progress progress, const MeasureBest& measure) = 0;
   // Call exactly once, before returning from the adapter, to freeze the final observation
-  // Supply the planning timestamp of the first exact solution when known
-  // RRT-Connect needs that timestamp when a solution exists to reconstruct its cost trace
+  // Every solved run supplies the first exact solution time from elapsedMs()
+  // AS09 calls solve once with the remaining budget and measures its final path inside measure
   virtual void finish(StopReason reason, Progress progress, const MeasureBest& measure,
                       std::optional<double> first_solution_ms) = 0;
 };
