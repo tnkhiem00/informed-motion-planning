@@ -1,12 +1,12 @@
 dim 2
 bounds 0 0 100 100
-start 1 1
-goal 99 99
+start 15 50
+goal 85 50
+box 43 40 48 60
 box 3 12 13 22
 box 12 33 22 43
 box 4 55 14 65
 box 5 77 15 87
-box 37 6 47 16
 box 36 27 46 37
 box 29 53 39 63
 box 30 81 40 91
