@@ -1,6 +1,7 @@
 #include "imp/path_metrics.hpp"
 
 #include <gtest/gtest.h>
+#include <limits>
 
 TEST(PathMetrics, ComputesPolylineLengthClearanceAndBends) {
   std::vector<imp::State<2>> path{{0.0, 0.0}, {1.0, 0.0}, {1.0, 1.0}};
@@ -22,6 +23,10 @@ TEST(PathMetrics, EmptyAndSinglePointPaths) {
 
 TEST(PathMetrics, RejectsInvalidSamplingStep) {
   EXPECT_THROW(imp::pathMetrics<2>(std::vector<imp::State<2>>{}, [](const auto&) { return 0.0; }, 0.0), std::invalid_argument);
+  EXPECT_THROW(imp::pathMetrics<2>(std::vector<imp::State<2>>{}, [](const auto&) { return 0.0; },
+                                   std::numeric_limits<double>::infinity()), std::invalid_argument);
+  EXPECT_THROW(imp::pathMetrics<2>(std::vector<imp::State<2>>{}, [](const auto&) { return 0.0; },
+                                   std::numeric_limits<double>::quiet_NaN()), std::invalid_argument);
 }
 
 TEST(PathMetrics, RejectsSamplingStepThatWouldOverflowOrExplodeWork) {

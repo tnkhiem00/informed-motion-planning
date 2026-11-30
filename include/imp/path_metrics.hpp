@@ -22,7 +22,7 @@ template <int D, class Clearance>
 PathMetrics<D> pathMetrics(const std::vector<State<D>>& path,
                            Clearance clearance_at,
                            double clearance_step) {
-  if (!(clearance_step > 0.0))
+  if (!std::isfinite(clearance_step) || !(clearance_step > 0.0))
     throw std::invalid_argument("clearance_step must be positive");
   PathMetrics<D> m;
   if (path.empty()) return m;

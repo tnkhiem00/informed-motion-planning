@@ -70,6 +70,12 @@ class RRTStar {
       throw std::invalid_argument("invalid RRTStar options");
     if (!sampler_ || !is_valid_ || !is_motion_valid_)
       throw std::invalid_argument("RRTStar callbacks must be provided");
+    if (!(bounds_.lo.array().isFinite().all()) || !(bounds_.hi.array().isFinite().all()) ||
+        !(bounds_.hi.array() > bounds_.lo.array()).all())
+      throw std::invalid_argument("RRTStar bounds must be finite and have positive extents");
+    const double volume = boxVolume(bounds_);
+    if (!std::isfinite(volume) || !(volume > 0.0))
+      throw std::invalid_argument("RRTStar bounds must have a finite positive volume");
   }
 
   Result solve(std::uint64_t seed, Progress progress = {},
@@ -133,6 +139,8 @@ class RRTStar {
         next_log = elapsed() + options_.log_interval_ms;
       }
     };
+    std::vector<int> near;
+    std::vector<int> descendant_stack;
     if ((start_.array() == goal_.array()).all()) {
       result.solved = true;
       result.best_cost = 0.0;
@@ -166,23 +174,42 @@ class RRTStar {
 
       const int n = tree.size() + 1;
       const double radius = std::min(gamma * std::pow(std::log(static_cast<double>(std::max(2, n))) / n, 1.0 / D), options_.eta);
-      std::vector<int> near;
+      near.clear();
       index.near(q, radius, near);
       if (std::find(near.begin(), near.end(), nearest_id) == near.end()) near.push_back(nearest_id);
-      int parent = -1;
-      double parent_cost = kInf;
+      int parent = nearest_id;
+      double parent_cost = tree.cost(nearest_id) + distance<D>(tree.state(nearest_id), q);
+      bool parent_search_interrupted = false;
       for (int candidate : near) {
-        if (validation_stopped()) break;
+        if (candidate == nearest_id) continue;
         const double cost = tree.cost(candidate) + distance<D>(tree.state(candidate), q);
-        if (cost < parent_cost) {
-          if (check_motion(tree.state(candidate), q)) {
-            parent = candidate;
-            parent_cost = cost;
-          }
+        if (cost >= parent_cost) continue;
+        if (validation_stopped()) {
+          parent_search_interrupted = true;
+          break;
+        }
+        if (check_motion(tree.state(candidate), q)) {
+          parent = candidate;
+          parent_cost = cost;
+        } else if (validation_stopped()) {
+          parent_search_interrupted = true;
+          break;
         }
       }
-      if (validation_stopped()) { finish_iteration(); break; }
-      if (parent < 0) { finish_iteration(); continue; }
+      if (parent_search_interrupted) break;
+      const bool q_is_goal = (q.array() == goal_.array()).all();
+      if (q_is_goal) {
+        const double old_best = result.best_cost;
+        updateBest(tree, parent, result);
+        if (context && result.best_cost < old_best && context->tree_events)
+          context->tree_events->best(result.iterations + 1, result.best_cost);
+        if (context && result.solved && !first_solution_ms)
+          first_solution_ms = elapsed();
+        if (options_.informed && result.best_cost < old_best && informed_update_)
+          informed_update_(result.best_cost);
+        finish_iteration();
+        continue;
+      }
       const int id = tree.add(q, parent);
       index.insert(q, id);
       goal_connected.push_back(false);
@@ -197,13 +224,14 @@ class RRTStar {
           if (cost + 1e-12 < tree.cost(candidate)) {
             if (check_motion(q, tree.state(candidate))) {
               tree.changeParent(candidate, id, cost);
-              std::vector<int> stack{candidate};
-              while (!stack.empty()) {
-                const int changed = stack.back();
-                stack.pop_back();
+              descendant_stack.clear();
+              descendant_stack.push_back(candidate);
+              while (!descendant_stack.empty()) {
+                const int changed = descendant_stack.back();
+                descendant_stack.pop_back();
                 if (goal_connected[changed]) updateBest(tree, changed, result);
                 const auto& children = tree.children(changed);
-                stack.insert(stack.end(), children.begin(), children.end());
+                descendant_stack.insert(descendant_stack.end(), children.begin(), children.end());
               }
               if (context && context->tree_events)
                 context->tree_events->rewire(result.iterations + 1, candidate, id);

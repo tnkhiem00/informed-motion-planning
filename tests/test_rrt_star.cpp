@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <limits>
 #include <sstream>
 #include <thread>
 #include <type_traits>
@@ -58,6 +59,24 @@ TEST(RRTStar, StraightPathInTwoThreeFourDimensions) {
   run(std::integral_constant<int, 4>{});
 }
 
+TEST(RRTStar, RandomSamplingConvergesWithinFivePercentForBothModes) {
+  auto scene = openScene<2>();
+  imp::CollisionChecker<2> checker(scene);
+  for (bool informed : {false, true}) {
+    imp::HyperellipsoidSampler<2> sampler(scene.bounds, scene.start, scene.goal, 0.0);
+    imp::RRTStar<2>::Options options;
+    options.informed = informed;
+    options.eta = 1.5;
+    options.goal_bias = 0.05;
+    options.max_time_ms = 0.0;
+    options.max_iterations = 5000;
+    const auto result = plannerFor(scene, checker, options, sampler).solve(20261130);
+    ASSERT_TRUE(result.solved) << "informed=" << informed;
+    EXPECT_LE(result.best_cost, 1.05 * (scene.goal - scene.start).norm())
+        << "informed=" << informed;
+  }
+}
+
 TEST(RRTStar, CollisionBudgetMatchesChecker) {
   auto scene = openScene<2>();
   imp::CollisionChecker<2> checker(scene);
@@ -69,6 +88,7 @@ TEST(RRTStar, CollisionBudgetMatchesChecker) {
   const auto result = plannerFor(scene, checker, options, sampler).solve(1);
   EXPECT_EQ(result.collision_checks, 1u);
   EXPECT_EQ(checker.motionChecks(), 1u);
+  EXPECT_EQ(result.nodes_expanded, 2);
 }
 
 TEST(RRTStar, SameSeedReproducesPath) {
@@ -96,7 +116,7 @@ TEST(RRTStar, FindsValidPathThroughNarrowCorridor) {
                            "box 4 0 6 7\n");
   auto scene = imp::Scene<2>::parse(input);
   imp::CollisionChecker<2> checker(scene);
-  imp::HyperellipsoidSampler<2> sampler(scene.bounds, scene.start, scene.goal, 0.05);
+  imp::HyperellipsoidSampler<2> sampler(scene.bounds, scene.start, scene.goal, 0.0);
   imp::RRTStar<2>::Options options;
   options.eta = 1.0;
   options.goal_bias = 0.05;
@@ -181,15 +201,61 @@ TEST(RRTStar, DistinctNearbyGoalIsNotCollapsedIntoStart) {
   options.eta = 1.0;
   options.goal_bias = 1.0;
   options.max_time_ms = 0.0;
-  options.max_iterations = 2;
+  options.max_iterations = 1;
   const auto result = plannerFor(scene, checker, options, sampler).solve(7);
   ASSERT_TRUE(result.solved);
   EXPECT_GT(result.best_cost, 0.0);
-  ASSERT_GE(result.path.size(), 2u);
+  ASSERT_EQ(result.path.size(), 2u);
   EXPECT_NEAR((result.path.front() - scene.start).norm(), 0.0, 0.0);
   EXPECT_NEAR((result.path.back() - scene.goal).norm(), 0.0, 0.0);
-  EXPECT_GE(result.collision_checks, 2u);
+  EXPECT_EQ(result.collision_checks, 1u);
   EXPECT_EQ(result.collision_checks, checker.motionChecks());
+}
+
+TEST(RRTStar, DoesNotCountIterationInterruptedDuringParentSearch) {
+  auto scene = openScene<2>();
+  scene.goal = imp::State<2>(10.0, 0.0);
+  imp::CollisionChecker<2> checker(scene);
+  imp::RRTStar<2>::Options options;
+  options.eta = 3.0;
+  options.goal_bias = 0.0;
+  options.max_time_ms = 0.0;
+  options.max_iterations = 10;
+  options.max_collision_checks = 2;
+  const std::vector<imp::State<2>> samples{{2.0, 0.0}, {2.5, 1.0}};
+  std::size_t sample_index = 0;
+  imp::RRTStar<2> planner(scene.bounds, scene.start, scene.goal,
+      [&](double, std::mt19937_64&) { return samples.at(sample_index++); },
+      [&checker](const auto& q) { return checker.isValid(q); },
+      [&checker](const auto& a, const auto& b) { return checker.isMotionValid(a, b); },
+      options);
+  const auto result = planner.solve(7);
+  EXPECT_EQ(result.collision_checks, 2u);
+  EXPECT_EQ(result.iterations, 1);
+  EXPECT_EQ(result.nodes_expanded, 2);
+}
+
+TEST(RRTStar, RejectsInvalidBounds) {
+  auto scene = openScene<2>();
+  imp::CollisionChecker<2> checker(scene);
+  imp::HyperellipsoidSampler<2> sampler(scene.bounds, scene.start, scene.goal, 0.0);
+  imp::RRTStar<2>::Options options;
+  options.max_time_ms = 0.0;
+  options.max_iterations = 1;
+  auto invalid_bounds = scene.bounds;
+  invalid_bounds.hi[0] = invalid_bounds.lo[0];
+  EXPECT_THROW((imp::RRTStar<2>(invalid_bounds, scene.start, scene.goal,
+      [&sampler](double, std::mt19937_64& rng) { return sampler.sample(rng); },
+      [&checker](const auto& q) { return checker.isValid(q); },
+      [&checker](const auto& a, const auto& b) { return checker.isMotionValid(a, b); }, options)),
+      std::invalid_argument);
+  invalid_bounds = scene.bounds;
+  invalid_bounds.hi[0] = std::numeric_limits<double>::infinity();
+  EXPECT_THROW((imp::RRTStar<2>(invalid_bounds, scene.start, scene.goal,
+      [&sampler](double, std::mt19937_64& rng) { return sampler.sample(rng); },
+      [&checker](const auto& q) { return checker.isValid(q); },
+      [&checker](const auto& a, const auto& b) { return checker.isMotionValid(a, b); }, options)),
+      std::invalid_argument);
 }
 
 TEST(RRTStar, ExcludesInitialPathMetricTimeFromElapsed) {
