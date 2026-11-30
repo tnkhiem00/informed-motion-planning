@@ -26,6 +26,59 @@ Bài tập lớn môn **Giải thuật Nâng cao** — Đề tài 1: *Informed &
 - Cài môi trường, build và chạy test: [docs/setup.md](docs/setup.md)
 - Cấu trúc file, người phụ trách, quy tắc branch/PR: [CONTRIBUTING.md](CONTRIBUTING.md)
 
+### Chạy một lượt benchmark — AS05
+
+`imp_bench` chạy một planner trên một scene 2D, 3D hoặc 4D với seed và ngân sách
+chỉ định. Sau khi cấu hình theo [hướng dẫn Docker](docs/setup.md#cách-1--docker-linux-macos-windows),
+chạy các lệnh dưới đây từ `/workspace`. Nếu build trực tiếp trên Ubuntu, thay
+`build-docker` bằng `build`.
+
+```bash
+cmake --build build-docker --parallel
+./build-docker/imp_bench --help
+./build-docker/imp_bench \
+  --planner rrt_star --scene tests/data/example_2d.scene \
+  --seed 0 --run-id 0 --time-ms 20 --out results/raw/smoke/rrt_star.csv
+echo $?
+```
+
+CLI nhận ba ID `rrt_star`, `informed_rrt_star` và `ompl_rrtconnect`. Trước khi
+ghép adapter, lệnh chạy thử in `rrt_star unavailable for dimension 2`, trả mã
+`3` và không tạo output. Sau khi ghép, run hoàn tất trả mã `0` và ghi CSV cùng
+file `rrt_star.meta` chứa cấu hình đã dùng. Nếu run hoàn tất mà chưa tìm được
+đường, CSV ghi `best_cost=inf`. Mã `2` báo đầu vào không hợp lệ, kể cả start
+hoặc goal va chạm. Mã `1` báo lỗi I/O, đo lường hoặc thực thi. Dùng đường dẫn CSV
+mới cho mỗi run. Định dạng đầu ra được mô tả trong
+[Core Design §I.5](docs/specifications/design/2026-11-17-part1-core-design.md#i5-chạy-thực-nghiệm).
+
+**Đọc CSV của OMPL RRT-Connect.** AS09 gọi `solve()` một lần với phần ngân sách
+thời gian còn lại, dùng chung đồng hồ và checker của runner. Cả ba adapter lấy
+`first_solution_ms` từ đồng hồ planning ngay khi tìm được đường tới đúng goal
+và đo đường tốt nhất trong callback khi đồng hồ tạm dừng.
+
+AS05 xuất các mốc so sánh từ interval đầu tới hết `--time-ms`, kể cả mốc ngân
+sách khi nó không chia hết cho interval. Trước lời giải đầu, cost là `inf`.
+Sau đó, cost, clearance và smoothness đều thuộc cùng đường cố định. Nếu solver
+kết thúc sớm mà vô nghiệm, cost vẫn là `inf` đến hết ngân sách.
+
+Để lấy **số đo cuối thực tế**, AS11 chọn dòng có `peak_memory_kb` khác trống.
+Dòng này nằm tại thời điểm solver kết thúc, có thể ở giữa CSV hoặc sau budget
+nếu solver dừng trễ. Mốc lưới trùng thời điểm kết thúc chỉ xuất hiện một lần.
+Các dòng tái dựng để trống `iter`, `collision_checks`, `nodes_expanded` và
+`peak_memory_kb`. Ví dụ, solver kết thúc ở 12 ms với budget 100 ms và interval
+20 ms tạo các dòng 12, 20, 40, 60, 80, 100 ms. Chỉ dòng 12 ms chứa số đo cuối.
+`elapsed_ms` trong `.meta` và `RunResult` luôn là thời gian planning thực tế.
+
+Mỗi run OMPL cho phép tối đa 1.000.000 mốc lưới, cộng tối đa một dòng đo riêng.
+Runner báo lỗi cấu hình nếu vượt giới hạn để tránh sinh CSV quá lớn.
+AS13 dùng tên CSV cuối để nhận biết run đã công bố thành công.
+
+Kiểm thử CLI và hạ tầng runner bằng CTest.
+
+```bash
+ctest --test-dir build-docker -R '^(BenchCli|BenchRun|CsvLogger|BenchmarkMetadata)\.' --no-tests=error --output-on-failure
+```
+
 ### Tính chi phí tham chiếu 2D — AS07
 
 Sau khi build, chạy một hoặc nhiều scene để tạo bảng dùng cho optimality gap:
