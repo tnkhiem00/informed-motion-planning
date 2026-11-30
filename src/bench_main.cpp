@@ -1,4 +1,5 @@
 #include "imp/bench_run.hpp"
+#include "imp/rrt_star_bench.hpp"
 
 #include <charconv>
 #include <cmath>
@@ -121,8 +122,9 @@ BenchConfig parseArguments(int argc, char* argv[]) {
 }
 
 template <int D>
-ExecutePlanner<D> selectBackend(PlannerId) {
-  // Register compiled adapters here as they become available
+ExecutePlanner<D> selectBackend(PlannerId id) {
+  if (id == PlannerId::rrt_star || id == PlannerId::informed_rrt_star)
+    return imp::bench::executeRRTStar<D>;
   return nullptr;
 }
 

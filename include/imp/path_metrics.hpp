@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <limits>
 #include <stdexcept>
 #include <vector>
 
@@ -28,9 +30,14 @@ PathMetrics<D> pathMetrics(const std::vector<State<D>>& path,
   for (std::size_t i = 1; i < path.size(); ++i) {
     const double len = distance<D>(path[i - 1], path[i]);
     m.length += len;
-    const int steps = std::max(1, static_cast<int>(std::ceil(len / clearance_step)));
-    for (int j = 1; j < steps; ++j) {
-      const double t = static_cast<double>(j) / steps;
+    const double required_steps = std::ceil(len / clearance_step);
+    constexpr std::size_t kMaxSamplesPerSegment = 10'000'000;
+    if (!std::isfinite(required_steps) ||
+        required_steps > static_cast<double>(kMaxSamplesPerSegment))
+      throw std::invalid_argument("clearance_step requires too many samples for a path segment");
+    const auto steps = std::max<std::size_t>(1, static_cast<std::size_t>(required_steps));
+    for (std::size_t j = 1; j < steps; ++j) {
+      const double t = static_cast<double>(j) / static_cast<double>(steps);
       m.clearance = std::min(m.clearance, clearance_at(path[i - 1] + t * (path[i] - path[i - 1])));
     }
   }
