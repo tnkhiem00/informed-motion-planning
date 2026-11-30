@@ -14,7 +14,7 @@
 
 Mỗi người có thể bắt đầu phần mình theo interface đã thống nhất, rồi ghép module qua PR.
 
-1. **Code theo tài liệu thiết kế.** Dùng tên file (§I.2), interface (§I.4) và định dạng scene/CSV/dump cây (§I.3, §I.5) của Phần I. AS01 của Bảo là **PR đầu tiên, merge vào `phase1-core` ngày 19/11**, gồm CMake, GoogleTest, `types.hpp` và đọc scene. Khung build tự nhận `tests/test_*.cpp`. Nếu khung trễ, vẫn viết header/test theo interface và build trực tiếp bằng `g++`.
+1. **Code theo tài liệu thiết kế.** Dùng tên file (§I.2), interface (§I.4) và định dạng scene/CSV/dump cây (§I.3, §I.5) của Phần I. AS01 của Vương là **PR đầu tiên, merge vào `phase1-core` ngày 19/11**, gồm CMake, GoogleTest, `types.hpp` và đọc scene. Khung build tự nhận `tests/test_*.cpp`. Nếu khung trễ, vẫn viết header/test theo interface và build trực tiếp bằng `g++`.
 2. **Dùng bản tạm để bắt đầu sớm.** Module chưa có thì viết bản tối giản cùng interface, hoặc dùng dữ liệu giả đúng định dạng để kiểm thử. Bản tạm chỉ dùng để phát triển và test riêng; không đưa bản tạm của module khác vào PR. Khi ghép module thật hoặc xử lý conflict, giữ bản của chủ module.
 3. **Phân biệt kiểm thử riêng và hoàn thành task.** Đạt trên bản tạm là tiến độ kiểm thử riêng. Chỉ đánh dấu hoàn thành khi đạt toàn bộ điều kiện trong task, kể cả chạy trên dữ liệu/module thật nếu task yêu cầu. Thiếu đầu vào thì ghi rõ đầu vào còn thiếu, người phụ trách và mốc cần nhận trong tracking.
 4. **Ghép chạy thật tại mốc chung** (mục 6). Chủ module sửa lỗi phần mình. AS14 (tinh chỉnh), AS13 (chạy thí nghiệm), AS15 (profiling/nghiệm thu), AS11 (phân tích dữ liệu thật) và các task mở rộng cần đầu vào tích hợp; người làm chuẩn bị script/test trước và chạy lại khi đầu vào sẵn sàng.
@@ -48,41 +48,64 @@ Giai đoạn 1 bàn giao trọn phần core: code, kiểm thử, tinh chỉnh th
 
 Các mốc chốt tham số, chạy thử, chạy đầy đủ và nghiệm thu nằm ở mục 6. Profiling chạy trên máy riêng hoặc khác thời điểm benchmark để tránh ảnh hưởng phép đo.
 
+### Phân công theo thành viên
+
 | Người | Việc | Mã |
 | :--- | :--- | :---: |
 | **Khiêm** | kd-tree; Cây tìm đường; Profiling core & kiểm tra tái lập, nghiệm thu Phần I | AS03, AS10, AS15 |
-| **Vương** | Bộ kiểm tra va chạm; Bộ lấy mẫu đều & lấy mẫu informed; Animation cây mở rộng & elip informed | AS02, AS08, AS12 |
+| **Vương** | Khung dự án & đọc bài toán; Bộ lấy mẫu đều & lấy mẫu informed; Animation cây mở rộng & elip informed | AS01, AS08, AS12 |
 | **Long** | RRT* & Informed RRT*; Tinh chỉnh tham số | AS06, AS14 |
-| **Bảo** | Khung dự án & đọc bài toán; Chương trình chạy thí nghiệm & CSV; Baseline OMPL RRT-Connect; Chạy hàng loạt, tái lập 1 lệnh, README, chạy thí nghiệm | AS01, AS05, AS09, AS13 |
+| **Bảo** | Bộ kiểm tra va chạm; Chương trình chạy thí nghiệm & CSV; Baseline OMPL RRT-Connect; Chạy hàng loạt, tái lập 1 lệnh, README, chạy thí nghiệm | AS02, AS05, AS09, AS13 |
 | **Hoàng** | Bộ bài toán 3 lớp; Công cụ tính c* tối ưu (2D); Thống kê & đồ thị | AS04, AS07, AS11 |
+
+### Thứ tự thực hiện & phụ thuộc (Phase 1)
+
+| Mã | Việc | Phụ trách | Thời gian | Phụ thuộc |
+| :---: | :--- | :---: | :---: | :--- |
+| AS01 | Khung dự án & đọc bài toán | Vương | 18/11 – 19/11 | — |
+| AS02 | Bộ kiểm tra va chạm | Bảo | 20/11 – 23/11 | AS01 |
+| AS03 | kd-tree | Khiêm | 20/11 – 23/11 | AS01 |
+| AS08 | Bộ lấy mẫu đều & lấy mẫu informed | Vương | 20/11 – 23/11 | AS01 |
+| AS10 | Cây tìm đường | Khiêm | 20/11 – 22/11 | AS01 |
+| AS07 | Công cụ tính c* tối ưu (2D) | Hoàng | 23/11 – 25/11 | AS02 |
+| AS05 | Chương trình chạy thí nghiệm & CSV | Bảo | 27/11 – 29/11 | AS01, AS02 |
+| AS04 | Bộ bài toán 3 lớp | Hoàng | 25/11 – 26/11 | AS07 |
+| AS06 | RRT* & Informed RRT* | Long | 29/11 – 01/12 | AS02, AS03, AS05, AS08, AS10 |
+| AS09 | Baseline OMPL RRT-Connect | Bảo | 29/11 – 01/12 | AS02, AS05 |
+| AS14 | Tinh chỉnh tham số | Long | 01/12 – 02/12 | AS04, AS05, AS06 |
+| AS12 | Animation cây mở rộng & elip informed | Vương | 01/12 – 03/12 | AS04, AS05, AS06 |
+| AS13 | Chạy hàng loạt, tái lập 1 lệnh, README, chạy thí nghiệm | Bảo | 02/12 – 04/12 | AS04, AS05, AS06, AS09, AS14 |
+| AS11 | Thống kê & đồ thị | Hoàng | 04/12 – 05/12 | AS07, AS13 |
+| AS15 | Profiling core & kiểm tra tái lập, nghiệm thu Phần I | Khiêm | 04/12 – 06/12 | AS11, AS12, AS13 |
 
 ## 4. Giai đoạn 2 — Mở rộng + chuẩn bị tài liệu (07/12 – 13/12)
 
-Áp dụng quy tắc *Làm độc lập*: có thể chuẩn bị trước, ưu tiên việc core còn trễ và chỉ tạo nhánh mở rộng sau khi core đã nghiệm thu/merge. Nếu core chưa đạt ngày 06/12, Khiêm ghi nhận việc trễ và chốt kế hoạch khắc phục cùng người phụ trách.
+Áp dụng quy tắc *Làm độc lập*: có thể chuẩn bị trước, ưu tiên việc core còn trễ và chỉ tạo nhánh mở rộng sau khi core đã nghiệm thu/merge. Nếu core chưa đạt ngày 06/12, Khiêm ghi nhận việc trễ và chốt kế hoạch khắc phục cùng người phụ trách. Các task Giai đoạn 2 giới hạn tối đa 3 ngày (task nhẹ 2 ngày):
 
-* **08/12**: chốt GO/NO-GO VAMP. NO-GO thì dừng phần mở rộng và ghi lý do; giữ lịch báo cáo, video.
-* **09/12**: bàn giao bài toán Panda; **10/12**: hoàn tất tích hợp VAMP và bộ đo.
-* **12/12**: chạy xong thí nghiệm mở rộng và đo overhead; **13/12**: phân tích, nghiệm thu kết quả nếu GO.
+* **07–08/12**: hoàn tất dàn ý báo cáo (AS17), mẫu slide & kịch bản video (AS18); đồng thời chốt mốc GO/NO-GO VAMP (08/12). NO-GO thì dừng phần mở rộng và ghi lý do; giữ lịch báo cáo, video.
+* **08–10/12**: hoàn tất tích hợp VAMP và bộ đo (AS19, không chờ GO; Hoàng bàn giao bài toán Panda 09/12).
+* **10–12/12**: chạy xong thí nghiệm mở rộng Panda và đo overhead (AS16).
+* **12–13/12**: phân tích, nghiệm thu kết quả mở rộng nếu GO (AS20).
 
-| Người | Việc | Mã |
-| :--- | :--- | :---: |
-| **Khiêm** | Dàn ý báo cáo | AS17 |
-| **Vương** | Mẫu slide & kịch bản video | AS18 |
-| **Long** | Mở rộng: tích hợp VAMP & bộ đo va chạm | AS19 |
-| **Bảo** | Mở rộng: kiểm tra khả thi VAMP & chạy thí nghiệm Panda | AS16 |
-| **Hoàng** | Mở rộng: bài toán Panda & phân tích | AS20 |
+| Mã | Việc | Phụ trách | Thời gian | Phụ thuộc |
+| :---: | :--- | :---: | :---: | :--- |
+| AS17 | Dàn ý báo cáo | Khiêm | 07/12 – 08/12 | — |
+| AS18 | Mẫu slide & kịch bản video | Vương | 07/12 – 08/12 | AS12 |
+| AS19 | Mở rộng: tích hợp VAMP & bộ đo va chạm | Long | 08/12 – 10/12 | AS15 |
+| AS16 | Mở rộng: kiểm tra khả thi VAMP & chạy thí nghiệm Panda | Bảo | 10/12 – 12/12 | AS19 |
+| AS20 | Mở rộng: bài toán Panda & phân tích | Hoàng | 12/12 – 13/12 | AS16 |
 
 ## 5. Giai đoạn 3 — Báo cáo, slide, quay video (14/12 – 22/12)
 
 Mỗi người viết mục báo cáo + slide + trình bày theo chủ đề ở mục 2, bám dàn ý và kịch bản từ Giai đoạn 2. Hạn chung: bản nháp đủ 9 phần và slide ngày **18/12**, quay chung **19/12**, hoàn tất bản cuối **22/12**.
 
-| Người | Việc | Mã |
-| :--- | :--- | :---: |
-| **Khiêm** | Báo cáo + slide + trình bày: Bài toán, cấu trúc dữ liệu & độ phức tạp | AS21 |
-| **Vương** | Báo cáo + slide + trình bày: Informed sampling | AS22 |
-| **Long** | Báo cáo + slide + trình bày: RRT* & Informed RRT* | AS23 |
-| **Bảo** | Báo cáo + slide + trình bày: Thiết kế thực nghiệm, baseline & phần mở rộng | AS24 |
-| **Hoàng** | Báo cáo + slide + trình bày: Kết quả & thống kê | AS25 |
+| Mã | Việc | Phụ trách | Thời gian | Phụ thuộc |
+| :---: | :--- | :---: | :---: | :--- |
+| AS21 | Báo cáo + slide + trình bày: Bài toán, cấu trúc dữ liệu & độ phức tạp | Khiêm | 14/12 – 22/12 | AS15, AS17, AS18 |
+| AS22 | Báo cáo + slide + trình bày: Informed sampling | Vương | 14/12 – 22/12 | AS08, AS12, AS17, AS18 |
+| AS23 | Báo cáo + slide + trình bày: RRT* & Informed RRT* | Long | 14/12 – 22/12 | AS06, AS14, AS17, AS18 |
+| AS24 | Báo cáo + slide + trình bày: Thiết kế thực nghiệm, baseline & phần mở rộng | Bảo | 14/12 – 22/12 | AS13, AS16, AS17, AS18 |
+| AS25 | Báo cáo + slide + trình bày: Kết quả & thống kê | Hoàng | 14/12 – 22/12 | AS11, AS17, AS18, AS20 |
 
 ## 6. Mốc kiểm tra và bàn giao
 
@@ -90,19 +113,19 @@ Người điều phối theo dõi đầu vào và xác nhận đầu ra tại m�
 
 | Ngày | Đầu ra cần có | Người điều phối / phụ trách |
 | :---: | :--- | :--- |
-| 19/11 | Khung build AS01 đã merge vào `phase1-core` | Bảo; Khiêm merge |
-| 28/11 | Ghép module thật: `imp_bench` chạy đủ 3 planner trên scene thật | Khiêm điều phối; chủ module sửa lỗi |
-| 30/11 | Chốt tham số trên tập tinh chỉnh, lưu cấu hình và các giá trị đã thử | Long |
-| 01/12 | Chạy thử pipeline đầu–cuối trước đợt thực nghiệm đầy đủ | Bảo; Hoàng kiểm tra phân tích |
-| 03/12 | Có animation C1/C2 từ dump thật | Vương |
-| 04/12 | Đủ thí nghiệm core + ablation; có profile C1/C2/C3 | Bảo (thí nghiệm), Khiêm (profiling) |
-| 05/12 | Chốt bảng/hình, p-value, optimality gap; kiểm tra đủ animation | Hoàng (bảng/hình), Vương (animation) |
-| 06/12 | Nghiệm thu Phần I theo thiết kế §I.9; tái lập đầy đủ trên máy thành viên khác | Khiêm; thành viên không viết pipeline chạy tái lập |
-| 08/12 | Kết luận GO/NO-GO VAMP kèm lý do trong `bonus/SPIKE.md` | Bảo |
+| 19/11 | Khung build AS01 đã merge vào `phase1-core` | Vương; Khiêm merge |
+| 29/11 | Khung chạy thí nghiệm & CSV (AS05) sẵn sàng cho tích hợp planner | Bảo |
+| 01/12 | Ghép module thật: `imp_bench` chạy đủ 3 planner (AS06, AS09) trên scene thật | Khiêm điều phối; Long, Bảo tích hợp |
+| 02/12 | Chốt tham số trên tập tinh chỉnh (AS14), lưu cấu hình và bảng giá trị đã thử; bắt đầu chạy thí nghiệm chính (AS13) | Long (AS14); Bảo (AS13) |
+| 03/12 | Có animation C1/C2 từ dump thật (AS12) | Vương |
+| 04/12 | Đủ thí nghiệm core + ablation (AS13); bắt đầu phân tích (AS11) và profiling C1/C2/C3 (AS15) | Bảo (thí nghiệm), Khiêm (profiling) |
+| 05/12 | Chốt bảng/hình, p-value, optimality gap (AS11); kiểm tra đủ animation | Hoàng (bảng/hình), Vương (animation) |
+| 06/12 | Nghiệm thu Phần I theo thiết kế §I.9; tái lập đầy đủ trên máy thành viên khác (AS15) | Khiêm; thành viên không viết pipeline chạy tái lập |
+| 08/12 | Có dàn ý/khung báo cáo (AS17), mẫu slide & kịch bản (AS18); kết luận GO/NO-GO VAMP kèm lý do trong `bonus/SPIKE.md` | Khiêm (AS17), Vương (AS18), Bảo (GO/NO-GO) |
 | 09/12 | Bài toán Panda đã chuyển đổi và đối chiếu C++/Python (nếu GO) | Hoàng |
-| 10/12 | Hoàn tất tích hợp VAMP và bộ đo (nếu GO) | Long |
-| 12/12 | Đủ thí nghiệm mở rộng và số đo overhead (nếu GO) | Bảo |
-| 13/12 | Nghiệm thu mở rộng nếu GO; có dàn ý/khung báo cáo, mẫu slide, kịch bản; chốt người làm các việc chung | Khiêm điều phối; Hoàng (phân tích), Vương (slide/kịch bản) |
+| 10/12 | Hoàn tất tích hợp VAMP và bộ đo (AS19, nếu GO) | Long |
+| 12/12 | Đủ thí nghiệm mở rộng và số đo overhead (AS16, nếu GO) | Bảo |
+| 13/12 | Nghiệm thu mở rộng & phân tích Panda (AS20, nếu GO); chốt người làm các việc chung | Khiêm điều phối; Hoàng (AS20) |
 | 18/12 | Bản nháp báo cáo đủ 9 phần + slide đầy đủ | Người ghép: chốt trước hoặc trong 13/12 |
 | 19/12 | Quay video chung cả nhóm | Người điều phối buổi quay: chốt trước hoặc trong 13/12 |
 | 22/12 | Video dựng xong và đăng công khai; báo cáo bản cuối; tag repo | Người ghép/dựng: chốt trước hoặc trong 13/12; Khiêm tag repo |
@@ -138,7 +161,7 @@ main ─────────────────────────
 
 ## 8. Theo dõi tiến độ
 
-* **Bảng tracking dự kiến**: `docs/Tracking_task.xlsm` (hiện chưa có trong repo; Khiêm bổ sung file hoặc link dùng chung). Trong lúc chờ, ghi tiến độ theo mã `ASxx` trong mô tả PR; việc chưa có PR thì ghi trong ghi chú cuộc họp.
+* **Bảng tracking**: `Tracking_task.xlsm` ở thư mục gốc repo (xếp theo Phase 1, 2, 3 và thứ tự phụ thuộc). Khi cập nhật tiến độ, đồng bộ mã `ASxx` giữa PR và bảng tracking.
 * **Khi bắt đầu/xong**: cập nhật Status; khi xong kèm link PR và đầu ra hoặc lệnh kiểm tra. Kiểm thử đạt với bản tạm chưa thay thế điều kiện hoàn thành cần dữ liệu/module thật.
 * **Khi thiếu đầu vào hoặc trễ hạn**: ghi vào Notes: còn thiếu gì, cần ai, mốc cần nhận và ảnh hưởng tới mốc chung; báo người điều phối mốc đó.
 * **Task mở rộng khi NO-GO**: ghi “Dừng do NO-GO” cùng lý do và link `bonus/SPIKE.md`; không đánh dấu như đã chạy đủ thí nghiệm.
