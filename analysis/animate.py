@@ -93,7 +93,8 @@ class Frame:
 
 def render(scene: Scene, events: list[Event], out: Path, *, title: str = "", fps: int = 30,
            duration: float = 20.0, hold: float = 2.0, size_px: int = 720,
-           show_ellipse: bool = True, png: Path | None = None) -> int:
+           show_ellipse: bool = True, png: Path | None = None,
+           progress: bool = False) -> int:
     """Writes the video; returns the number of frames."""
     if scene.dim != 2:
         raise ValueError(f"animation supports 2D scenes only, got dim {scene.dim}")
@@ -103,7 +104,17 @@ def render(scene: Scene, events: list[Event], out: Path, *, title: str = "", fps
     out.parent.mkdir(parents=True, exist_ok=True)
     writer = FFMpegWriter(fps=fps, codec="libx264", extra_args=["-pix_fmt", "yuv420p"],
                           metadata={"title": title})
+    total = math.ceil(max(len(events), 1) / batch) + round(hold * fps)
     frames = 0
+
+    def grab() -> None:
+        nonlocal frames
+        writer.grab_frame()
+        frames += 1
+        if progress and (frames % fps == 0 or frames == total):
+            print(f"\r{out.name}: frame {frames}/{total}", end="" if frames < total else "\n",
+                  file=sys.stderr, flush=True)
+
     with writer.saving(frame.fig, str(out), dpi=100):
         for k in range(0, max(len(events), 1), batch):
             rewired, added = [], []
@@ -114,12 +125,10 @@ def render(scene: Scene, events: list[Event], out: Path, *, title: str = "", fps
                 elif e.kind == "add" and e.id > 0:
                     added.append(e.id)
             frame.update(replay, rewired, added)
-            writer.grab_frame()
-            frames += 1
+            grab()
         frame.update(replay, [], [])  # final state without highlights
         for _ in range(round(hold * fps)):
-            writer.grab_frame()
-            frames += 1
+            grab()
     if png:
         png.parent.mkdir(parents=True, exist_ok=True)
         frame.fig.savefig(png, dpi=150)
@@ -143,8 +152,19 @@ def main(argv: list[str] | None = None) -> int:
 
     scene = load_scene(a.scene)
     events = parse_dump(a.dump, scene.dim)
-    n = render(scene, events, a.out, title=a.title, fps=a.fps, duration=a.duration, hold=a.hold,
-               size_px=a.size, show_ellipse=not a.no_ellipse, png=a.png)
+    # Write to a side file first: an interrupted run must not leave a broken .mp4 behind.
+    part = a.out.with_name(a.out.stem + ".part" + a.out.suffix)
+    try:
+        n = render(scene, events, part, title=a.title, fps=a.fps, duration=a.duration, hold=a.hold,
+                   size_px=a.size, show_ellipse=not a.no_ellipse, png=a.png, progress=True)
+    except BaseException as e:
+        part.unlink(missing_ok=True)
+        # Ctrl+C also stops ffmpeg, so matplotlib raises CalledProcessError on top of it.
+        if isinstance(e, KeyboardInterrupt) or isinstance(e.__context__, KeyboardInterrupt):
+            print("\ninterrupted, no video written", file=sys.stderr)
+            return 130
+        raise
+    part.replace(a.out)
     print(f"{a.out}: {n} frames, {len(events)} events")
     return 0
 
