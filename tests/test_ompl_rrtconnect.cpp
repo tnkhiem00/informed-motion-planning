@@ -15,6 +15,7 @@
 #include <iterator>
 #include <limits>
 #include <set>
+#include <type_traits>
 
 namespace {
 using namespace imp::bench;
@@ -293,7 +294,25 @@ TEST(OmplSeedMapping, MapsZeroToPrimeAndKeepsPositiveSeedsDistinct) {
   EXPECT_EQ(experiment_seeds.size(), 50u);
 }
 
-TEST(OmplEntryPoint, RunsThroughBenchmarkRunnerAndWritesEffectiveSeedMetadata) {
+static_assert(std::is_same_v<decltype(&executeOmplRRTConnect<2>), ExecutePlanner<2>>);
+static_assert(std::is_same_v<decltype(&executeOmplRRTConnect<3>), ExecutePlanner<3>>);
+static_assert(std::is_same_v<decltype(&executeOmplRRTConnect<4>), ExecutePlanner<4>>);
+
+template <int D>
+void executeWithoutReseed(PlannerContext<D>& ctx) {
+  auto si = imp::ompl_adapters::makeSpaceInformation(ctx.scene, ctx.checker);
+  detail::BenchmarkRRTConnect planner(si);
+  planner.execute(ctx);
+}
+
+TEST_F(OmplRRTConnect, RunsThroughBenchmarkRunnerAndWritesEffectiveSeedMetadata) {
+  const ExecutePlanner<2> entry2 = executeOmplRRTConnect<2>;
+  const ExecutePlanner<3> entry3 = executeOmplRRTConnect<3>;
+  const ExecutePlanner<4> entry4 = executeOmplRRTConnect<4>;
+  EXPECT_NE(entry2, nullptr);
+  EXPECT_NE(entry3, nullptr);
+  EXPECT_NE(entry4, nullptr);
+
   namespace fs = std::filesystem;
   auto pattern = (fs::temp_directory_path() / "imp-ompl-entry-XXXXXX").string();
   ASSERT_NE(::mkdtemp(pattern.data()), nullptr);
@@ -303,15 +322,16 @@ TEST(OmplEntryPoint, RunsThroughBenchmarkRunnerAndWritesEffectiveSeedMetadata) {
     ~Cleanup() { std::error_code ec; fs::remove_all(path, ec); }
   } cleanup{dir};
 
+  // Avoid calling ompl::RNG::setSeed again in this process, CLI tests cover per-process seeding
   const Backends backends{
       [](PlannerId id) -> ExecutePlanner<2> {
-        return id == PlannerId::ompl_rrtconnect ? executeOmplRRTConnect<2> : nullptr;
+        return id == PlannerId::ompl_rrtconnect ? executeWithoutReseed<2> : nullptr;
       },
       [](PlannerId id) -> ExecutePlanner<3> {
-        return id == PlannerId::ompl_rrtconnect ? executeOmplRRTConnect<3> : nullptr;
+        return id == PlannerId::ompl_rrtconnect ? executeWithoutReseed<3> : nullptr;
       },
       [](PlannerId id) -> ExecutePlanner<4> {
-        return id == PlannerId::ompl_rrtconnect ? executeOmplRRTConnect<4> : nullptr;
+        return id == PlannerId::ompl_rrtconnect ? executeWithoutReseed<4> : nullptr;
       }};
 
   const std::pair<const char*, double> cases[] = {
