@@ -40,7 +40,11 @@ inline void validateConfig(const BenchConfig& c) {
   const auto& o = c.options;
   const auto& b = o.limits;
   const auto positive = [](double x) { return std::isfinite(x) && x > 0; };
-  plannerName(o.planner);
+  try {
+    plannerName(o.planner);
+  } catch (const std::invalid_argument& error) {
+    throw InvalidBenchmarkInput(error.what());
+  }
   if (!positive(o.log_interval_ms) || !positive(o.eta) || !positive(o.clearance_step))
     throw InvalidBenchmarkInput("Invalid log interval, eta or clearance step");
   if ((!b.time_ms && !b.iterations && !b.collision_checks) ||
@@ -234,7 +238,7 @@ class BenchmarkControl final : public RunControl {
       clock_.whilePaused([&] {
         const double ms = elapsedMs();
         if (ms < next_log_) return;
-        auto row = observe(ms, progress, measure);
+        auto row = observe(ms, progress, readCounters(), measure);
         if (row.best) {
           if (!first_observed_solution_) first_observed_solution_ = ms;
         } else {
@@ -260,10 +264,18 @@ class BenchmarkControl final : public RunControl {
 
   void finish(StopReason reason, Progress progress, const MeasureBest& measure,
               std::optional<double> first) override {
+    finishMeasured(reason, [&progress] { return progress; }, measure, first);
+  }
+
+  void finishMeasured(StopReason reason, const MeasureProgress& measure_progress,
+                      const MeasureBest& measure_best, std::optional<double> first) override {
     ensureActive();
     try {
       clock_.pause();
-      auto row = observe(elapsedMs(), progress, measure);
+      const double ms = elapsedMs();
+      const auto counters = readCounters();
+      const auto progress = measureChecked(counters, measure_progress);
+      auto row = observe(ms, progress, counters, measure_best);
       if (first_observed_solution_ && !row.best)
         throw std::logic_error("Planner lost the best known path at finish");
       if ((first && (!row.best || !std::isfinite(*first) || *first < last_unsolved_.value_or(0) ||
@@ -272,8 +284,8 @@ class BenchmarkControl final : public RunControl {
         throw std::logic_error("Inconsistent first exact solution time");
       if (pending_ && !sameObservation(*pending_, row)) csv_.write(*pending_);
       pending_.reset();
-      final_counters_ = readCounters();
-      result_ = RunResult{reason, row.elapsed_ms, progress, *row.collision_checks, row.best, first};
+      final_counters_ = counters;
+      result_ = RunResult{reason, ms, progress, *row.collision_checks, row.best, first};
       pending_ = std::move(row);
       phase_ = Phase::finished;
     } catch (...) {
@@ -306,17 +318,21 @@ class BenchmarkControl final : public RunControl {
       throw std::logic_error("Backend reported during measurement or after failure or finish");
     }
   }
-  CsvRow observe(double ms, Progress p, const MeasureBest& measure) {
+  template <class Callback>
+  auto measureChecked(const Counters& counters, const Callback& callback) {
+    phase_ = Phase::measuring;
+    auto value = callback();
+    if (phase_ != Phase::measuring)
+      throw std::logic_error("Measurement attempted to report or finish the run");
+    if (readCounters() != counters) throw std::logic_error("Measurement changed planning counters");
+    phase_ = Phase::planning;
+    return value;
+  }
+  CsvRow observe(double ms, Progress p, const Counters& counters, const MeasureBest& measure_best) {
     if (c_.options.planner != PlannerId::ompl_rrtconnect && (!p.iterations || !p.tree_size))
       throw std::logic_error("RRT* progress requires iteration and tree size");
-    const auto counters = readCounters();
-    phase_ = Phase::measuring;
-    auto best = measure();
-    if (phase_ != Phase::measuring)
-      throw std::logic_error("Path measurement attempted to report or finish the run");
-    if (readCounters() != counters) throw std::logic_error("Path measurement changed planning counters");
+    auto best = measureChecked(counters, measure_best);
     validateMeasurements(ms, best);
-    phase_ = Phase::planning;
     return {c_.options.planner, scene_.id, D, c_.seed, c_.run_id, p.iterations, ms, best,
             counters.first + counters.second, p.tree_size, std::nullopt};
   }
@@ -448,7 +464,8 @@ RunResult executeRun(const BenchConfig& c, SelectPlanner<D> select, const Now& n
 
 }  // namespace detail
 
-inline RunResult runBenchmark(const BenchConfig& config, const Backends& backends, Now now) {
+inline RunResult runBenchmark(const BenchConfig& config, const Backends& backends,
+                              Now now = std::chrono::steady_clock::now) {
   detail::validateConfig(config);
   switch (readSceneDim(config.scene_file.string())) {
     case 2: return detail::executeRun<2>(config, backends.select2, now);

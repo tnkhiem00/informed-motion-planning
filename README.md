@@ -42,19 +42,20 @@ cmake --build build-docker --parallel
 echo $?
 ```
 
-CLI nhận ba ID `rrt_star`, `informed_rrt_star` và `ompl_rrtconnect`. Trước khi
-ghép adapter, lệnh chạy thử in `rrt_star unavailable for dimension 2`, trả mã
-`3` và không tạo output. Sau khi ghép, run hoàn tất trả mã `0` và ghi CSV cùng
-file `rrt_star.meta` chứa cấu hình đã dùng. Nếu run hoàn tất mà chưa tìm được
+Hai planner `rrt_star` và `informed_rrt_star` của AS06 đã chạy được qua CLI.
+ID `ompl_rrtconnect` hiện trả mã `3` cho đến khi AS09 ghép backend.
+Lệnh chạy thử ở trên trả mã `0` và ghi CSV cùng file `rrt_star.meta`
+chứa cấu hình đã dùng. Nếu run hoàn tất mà chưa tìm được
 đường, CSV ghi `best_cost=inf`. Mã `2` báo đầu vào không hợp lệ, kể cả start
 hoặc goal va chạm. Mã `1` báo lỗi I/O, đo lường hoặc thực thi. Dùng đường dẫn CSV
 mới cho mỗi run. Định dạng đầu ra được mô tả trong
 [Core Design §I.5](docs/specifications/design/2026-11-17-part1-core-design.md#i5-chạy-thực-nghiệm).
 
-**Đọc CSV của OMPL RRT-Connect.** AS09 gọi `solve()` một lần với phần ngân sách
-thời gian còn lại, dùng chung đồng hồ và checker của runner. Cả ba adapter lấy
-`first_solution_ms` từ đồng hồ planning ngay khi tìm được đường tới đúng goal
-và đo đường tốt nhất trong callback khi đồng hồ tạm dừng.
+**Đọc CSV của OMPL RRT-Connect (AS11).** Contract dành cho AS09 dùng một lần
+gọi `solve()` với phần ngân sách còn lại trên đồng hồ planning của runner.
+`max_time_ms` trong file `.meta` là ngân sách cấu hình. `first_solution_ms`
+trong cùng file là thời điểm đầu tiên tìm được đường tới đúng goal, để trống
+nếu run kết thúc mà chưa có lời giải exact.
 
 AS05 xuất các mốc so sánh từ interval đầu tới hết `--time-ms`, kể cả mốc ngân
 sách khi nó không chia hết cho interval. Trước lời giải đầu, cost là `inf`.
@@ -69,9 +70,45 @@ Các dòng tái dựng để trống `iter`, `collision_checks`, `nodes_expanded
 20 ms tạo các dòng 12, 20, 40, 60, 80, 100 ms. Chỉ dòng 12 ms chứa số đo cuối.
 `elapsed_ms` trong `.meta` và `RunResult` luôn là thời gian planning thực tế.
 
+Ví dụ khi budget là 100 ms, interval 20 ms, lời giải exact đầu tiên ở 115 ms
+và solver hoàn tất ở 125 ms, các dòng 20, 40, 60, 80 và 100 ms đều có
+`best_cost=inf`. Tại budget 100 ms, `success=false`. Dòng 125 ms có
+chi phí hữu hạn và `peak_memory_kb`, dùng để đọc thời điểm hoàn tất và số đo
+tài nguyên cuối. File `.meta` ghi `first_solution_ms=115` và `elapsed_ms=125`.
+
+Khi đọc cost/success tại mốc T trên lưới hoặc tại budget, chỉ dùng các quan sát
+hoặc dòng replay có `elapsed_ms <= T`. Với T tùy ý giữa hai dòng, tái dựng
+theo `first_solution_ms`. Trước mốc này (hoặc nếu trường trống), cost là `inf`
+và success là false. Từ đúng mốc này, success là true và cost bằng độ dài của
+đường exact duy nhất mà RRT-Connect trả về. Chẳng hạn, một run có interval
+20 ms và `first_solution_ms=35` đã có lời giải tại T = 37 ms, dù CSV chỉ có
+dòng replay tại 20 và 40 ms quanh mốc đó.
+
 Mỗi run OMPL cho phép tối đa 1.000.000 mốc lưới, cộng tối đa một dòng đo riêng.
 Runner báo lỗi cấu hình nếu vượt giới hạn để tránh sinh CSV quá lớn.
 AS13 dùng tên CSV cuối để nhận biết run đã công bố thành công.
+
+**Đọc tree dump của AS06 (AS12).** Dùng `--dump-tree FILE` cho run demo của
+`rrt_star` hoặc `informed_rrt_star`. File không có header. Mỗi dòng là một
+sự kiện, các trường cách nhau bằng dấu cách. Tọa độ và chi phí dùng dấu chấm
+thập phân với độ chính xác `max_digits10` của `double`.
+
+```text
+<iter> add <id> <parent> <x0> ... <x_{D-1}>
+<iter> rewire <id> <new_parent>
+<iter> best <cost>
+```
+
+- Dòng đầu là `0 add 0 -1 <tọa độ start>`: node gốc có ID 0 và parent -1.
+  Các lần `add` tiếp theo cấp ID tăng liên tiếp và nối node mới với một parent
+  đã tồn tại. D lấy từ scene, tọa độ viết theo thứ tự các trục của scene.
+- Replay theo thứ tự dòng. Từ iteration 1, một iteration có thể không phát
+  sự kiện hoặc phát nhiều sự kiện. Giữ nguyên thứ tự của các dòng có cùng iter.
+- `rewire` đổi cha của node có ID đã cho. Thay cạnh nối tới cha cũ bằng cạnh
+  nối tới cha mới và giữ các hậu duệ trong cùng cây con.
+- `best` ghi chi phí đường tốt nhất mỗi khi chi phí giảm. Sự kiện này có thể
+  xuất hiện ở iteration không có `add`. Lấy tọa độ goal từ scene vì goal không
+  nhất thiết có node ID. Khi start trùng goal, sau dòng gốc là `0 best 0`.
 
 Kiểm thử CLI và hạ tầng runner bằng CTest.
 

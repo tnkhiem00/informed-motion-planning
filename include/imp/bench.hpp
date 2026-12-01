@@ -56,10 +56,10 @@ struct PathQuality {
   double smoothness;
 };
 
-// Called synchronously by report/finish while the path is live and the clock is paused
-// Return nullopt until there is a path to the exact goal. The callback is never retained
-// Keep the best known path available once found and leave planning counters unchanged
-// Do not call report or finish from inside the callback
+// Measurement callbacks run synchronously with the planning clock paused and are never retained
+// Leave planning counters unchanged and do not call report, finish or finishMeasured from them
+using MeasureProgress = std::function<Progress()>;
+// Return nullopt until there is a path to the exact goal, then measure the best known path
 using MeasureBest = std::function<std::optional<PathQuality>()>;
 
 struct RunResult {
@@ -93,11 +93,14 @@ class RunControl {
   virtual bool logDue() const = 0;
   // Report a consistent planner state. Snapshot time and checks before measuring the path
   virtual void report(Progress progress, const MeasureBest& measure) = 0;
-  // Call exactly once, before returning from the adapter, to freeze the final observation
+  // Call one of the two finish methods exactly once before returning from the adapter
   // Every solved run supplies the first exact solution time from elapsedMs()
-  // AS09 calls solve once with the remaining budget and measures its final path inside measure
   virtual void finish(StopReason reason, Progress progress, const MeasureBest& measure,
                       std::optional<double> first_solution_ms) = 0;
+  // Freeze elapsed time and counters, then call measure_progress once followed by measure_best
+  virtual void finishMeasured(StopReason reason, const MeasureProgress& measure_progress,
+                              const MeasureBest& measure_best,
+                              std::optional<double> first_solution_ms) = 0;
 };
 
 // The runner owns the referenced objects for the duration of one synchronous run
@@ -127,9 +130,5 @@ struct Backends {
 };
 
 using Now = std::function<std::chrono::steady_clock::time_point()>;
-
-// Include imp/bench_run.hpp in translation units that call the runner
-inline RunResult runBenchmark(const BenchConfig& config, const Backends& backends,
-                              Now now = std::chrono::steady_clock::now);
 
 }  // namespace imp::bench
