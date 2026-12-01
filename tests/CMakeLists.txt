@@ -33,6 +33,8 @@ foreach(test_src IN LISTS IMP_TEST_SOURCES)
     DISCOVERY_TIMEOUT 60)
 endforeach()
 
+target_link_libraries(test_ompl_adapters PRIVATE imp_ompl_adapters)
+
 # AS07: kiểm tra CLI với đường dẫn trùng file và khe hẹp hơn ε.
 foreach(case IN ITEMS symlink hardlink same_path narrow_gap)
   add_test(NAME OptimalCli.${case}

@@ -18,6 +18,7 @@ option(BUILD_BONUS "Build Part II (bonus/)" OFF)
 # Dependencies
 # ---------------------------------------------------------------------------
 find_package(Eigen3 3.3 REQUIRED NO_MODULE)
+find_package(ompl CONFIG REQUIRED)
 
 # ---------------------------------------------------------------------------
 # Core library: header-only, templated on dimension D (include/imp/)
@@ -29,6 +30,11 @@ target_compile_features(imp INTERFACE cxx_std_17)
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
   target_compile_options(imp INTERFACE -Wall -Wextra -Wpedantic)
 endif()
+
+add_library(imp_ompl_adapters INTERFACE)
+target_include_directories(imp_ompl_adapters INTERFACE ${PROJECT_SOURCE_DIR}/src)
+target_include_directories(imp_ompl_adapters SYSTEM INTERFACE ${OMPL_INCLUDE_DIRS})
+target_link_libraries(imp_ompl_adapters INTERFACE imp ${OMPL_LIBRARIES})
 
 # ---------------------------------------------------------------------------
 # Executables (src/) — each owner adds their own target below.
