@@ -1,4 +1,5 @@
 #include "imp/bench_run.hpp"
+#include "imp/ompl_rrtconnect.hpp"
 #include "imp/rrt_star_bench.hpp"
 
 #include <charconv>
@@ -125,6 +126,7 @@ template <int D>
 ExecutePlanner<D> selectBackend(PlannerId id) {
   if (id == PlannerId::rrt_star || id == PlannerId::informed_rrt_star)
     return imp::bench::executeRRTStar<D>;
+  if (id == PlannerId::ompl_rrtconnect) return executeOmplRRTConnect<D>;
   return nullptr;
 }
 

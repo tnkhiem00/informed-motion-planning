@@ -4,12 +4,16 @@
 
 #include <iterator>
 #include <string>
+#include <type_traits>
 #include <vector>
 
 namespace {
 using namespace imp::bench;
 namespace fs = std::filesystem;
 using Ms = std::chrono::milliseconds;
+
+static_assert(std::is_same_v<decltype(&runBenchmark),
+                             RunResult (*)(const BenchConfig&, const Backends&, Now)>);
 
 template <int D>
 thread_local std::function<void(PlannerContext<D>&)> scenario;
@@ -127,6 +131,8 @@ TEST_F(BenchRun, LogsActualObservationsAndMeasuresOutsidePlanningTime) {
   EXPECT_EQ(result.best->length, 10);
   EXPECT_EQ(result.first_solution_ms, 59);
   EXPECT_EQ(result.elapsed_ms, 60);
+  EXPECT_EQ(result.progress.iterations, 3u);
+  EXPECT_EQ(result.progress.tree_size, 4u);
   EXPECT_EQ(result.collision_checks, 2u);
   const auto rows = records(c.csv_file);
   ASSERT_EQ(rows.size(), 2u);
@@ -151,6 +157,109 @@ TEST_F(BenchRun, LogsActualObservationsAndMeasuresOutsidePlanningTime) {
   EXPECT_EQ(std::stod(m.at("gamma_factor")), c.options.gamma_factor);
   EXPECT_EQ(m.at("rewire"), "true");
   EXPECT_EQ(contents(*c.dump_file), "0 add 0 -1 5 5\n3 rewire 2 0\n3 best 10\n");
+}
+
+TEST_F(BenchRun, MeasuresFinalProgressThenPathOutsidePlanningTime) {
+  c.options.planner = PlannerId::ompl_rrtconnect;
+  std::vector<std::string> calls;
+  scenario<2> = [&](auto& ctx) {
+    ctx.checker.isValid(ctx.scene.start);
+    time += Ms(35);
+    const auto first = ctx.control.elapsedMs();
+    time += Ms(7);
+    ctx.control.finishMeasured(StopReason::planner_finished, [&] {
+      calls.push_back("progress");
+      time += Ms(200);
+      EXPECT_EQ(ctx.control.elapsedMs(), 42);
+      return Progress{std::nullopt, 17};
+    }, [&] {
+      calls.push_back("path");
+      time += Ms(300);
+      EXPECT_EQ(ctx.control.elapsedMs(), 42);
+      return solved();
+    }, first);
+    EXPECT_EQ(calls, (std::vector<std::string>{"progress", "path"}));
+  };
+  const auto result = run();
+  EXPECT_EQ(calls.size(), 2u);
+  EXPECT_EQ(result.elapsed_ms, 42);
+  EXPECT_EQ(result.first_solution_ms, 35);
+  EXPECT_FALSE(result.progress.iterations);
+  EXPECT_EQ(result.progress.tree_size, 17u);
+  EXPECT_EQ(result.collision_checks, 1u);
+  const auto rows = records(c.csv_file);
+  ASSERT_EQ(rows.size(), 6u);
+  EXPECT_EQ(rows[1][6], "40");
+  EXPECT_EQ(rows[1][7], "10");
+  EXPECT_TRUE(rows[1][11].empty());
+  const auto& final = rows[2];
+  EXPECT_EQ(final[5], "");
+  EXPECT_EQ(final[6], "42");
+  EXPECT_EQ(final[7], "10");
+  EXPECT_EQ(final[10], "1");
+  EXPECT_EQ(final[11], "17");
+  EXPECT_FALSE(final[12].empty());
+  EXPECT_EQ(readMeta(meta).at("first_solution_ms"), "35");
+}
+
+TEST_F(BenchRun, RejectsCounterChangesInEitherFinalMeasurement) {
+  for (bool pollute_progress : {true, false}) {
+    SCOPED_TRACE(pollute_progress);
+    scenario<2> = [&](auto& ctx) {
+      ctx.control.finishMeasured(StopReason::planner_finished, [&] {
+        if (pollute_progress) ctx.checker.isValid(ctx.scene.start);
+        return Progress{0, 1};
+      }, [&] {
+        if (!pollute_progress) ctx.checker.isMotionValid(ctx.scene.start, ctx.scene.goal);
+        return noPath();
+      }, {});
+    };
+    EXPECT_THROW(run(), std::logic_error);
+    EXPECT_TRUE(fs::is_empty(c.csv_file.parent_path()));
+  }
+}
+
+TEST_F(BenchRun, RejectsReentryFromEitherFinalMeasurementEvenIfCaught) {
+  const auto progress = [] { return Progress{0, 1}; };
+  const std::vector<std::function<void(RunControl&)>> reentries{
+      [](RunControl& control) { control.report({0, 1}, noPath); },
+      [](RunControl& control) { control.finish(StopReason::planner_finished, {0, 1}, noPath, {}); },
+      [&](RunControl& control) { control.finishMeasured(StopReason::planner_finished, progress, noPath, {}); }};
+  for (const auto& reenter : reentries) {
+    for (bool from_progress : {true, false}) {
+      scenario<2> = [&](auto& ctx) {
+        ctx.control.finishMeasured(StopReason::planner_finished, [&] {
+          if (from_progress) { EXPECT_THROW(reenter(ctx.control), std::logic_error); }
+          return progress();
+        }, [&] {
+          if (!from_progress) { EXPECT_THROW(reenter(ctx.control), std::logic_error); }
+          return noPath();
+        }, {});
+      };
+      EXPECT_THROW(run(), std::logic_error);
+      EXPECT_TRUE(fs::is_empty(c.csv_file.parent_path()));
+    }
+  }
+}
+
+TEST_F(BenchRun, FailedFinalMeasurementCannotPublishEvenIfBackendCatchesException) {
+  for (bool fail_progress : {true, false}) {
+    SCOPED_TRACE(fail_progress);
+    scenario<2> = [&](auto& ctx) {
+      const auto progress = [&] {
+        if (fail_progress) throw std::runtime_error("progress failed");
+        return Progress{0, 1};
+      };
+      const auto path = [&]() -> std::optional<PathQuality> {
+        EXPECT_FALSE(fail_progress);
+        throw std::runtime_error("path failed");
+      };
+      EXPECT_THROW(ctx.control.finishMeasured(StopReason::planner_finished, progress, path, {}),
+                   std::runtime_error);
+    };
+    EXPECT_THROW(run(), std::logic_error);
+    EXPECT_TRUE(fs::is_empty(c.csv_file.parent_path()));
+  }
 }
 
 TEST_F(BenchRun, PreservesDifferentStatesAtSameTimestamp) {
@@ -571,6 +680,16 @@ TEST_F(BenchRun, LatePublicationErrorLeavesRetryableSidecarAndNoCsv) {
   EXPECT_EQ(readMeta(meta).at("seed"), "7");
   EXPECT_TRUE(fs::exists(c.csv_file));
   EXPECT_TRUE(fs::exists(*c.dump_file));
+}
+
+TEST_F(BenchRun, InvalidPlannerIsRejectedBeforeBackendSelectionOrOutput) {
+  c.options.planner = static_cast<PlannerId>(-1);
+  backends.select2 = [](PlannerId) -> ExecutePlanner<2> {
+    ADD_FAILURE() << "Backend selector called for invalid planner ID";
+    return nullptr;
+  };
+  EXPECT_THROW(runBenchmark(c, backends), InvalidBenchmarkInput);
+  EXPECT_TRUE(fs::is_empty(dir));
 }
 
 TEST_F(BenchRun, RejectsUnwritableOutputDirectoryAndInvalidOptions) {

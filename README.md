@@ -42,19 +42,47 @@ cmake --build build-docker --parallel
 echo $?
 ```
 
-CLI nhận ba ID `rrt_star`, `informed_rrt_star` và `ompl_rrtconnect`. Trước khi
-ghép adapter, lệnh chạy thử in `rrt_star unavailable for dimension 2`, trả mã
-`3` và không tạo output. Sau khi ghép, run hoàn tất trả mã `0` và ghi CSV cùng
-file `rrt_star.meta` chứa cấu hình đã dùng. Nếu run hoàn tất mà chưa tìm được
+Cả ba planner `rrt_star`, `informed_rrt_star` và `ompl_rrtconnect` đều chạy
+được qua CLI cho scene 2D, 3D và 4D.
+Lệnh chạy thử ở trên trả mã `0` và ghi CSV cùng file `rrt_star.meta`
+chứa cấu hình đã dùng. Nếu run hoàn tất mà chưa tìm được
 đường, CSV ghi `best_cost=inf`. Mã `2` báo đầu vào không hợp lệ, kể cả start
 hoặc goal va chạm. Mã `1` báo lỗi I/O, đo lường hoặc thực thi. Dùng đường dẫn CSV
 mới cho mỗi run. Định dạng đầu ra được mô tả trong
 [Core Design §I.5](docs/specifications/design/2026-11-17-part1-core-design.md#i5-chạy-thực-nghiệm).
 
-**Đọc CSV của OMPL RRT-Connect.** AS09 gọi `solve()` một lần với phần ngân sách
-thời gian còn lại, dùng chung đồng hồ và checker của runner. Cả ba adapter lấy
-`first_solution_ms` từ đồng hồ planning ngay khi tìm được đường tới đúng goal
-và đo đường tốt nhất trong callback khi đồng hồ tạm dừng.
+**Chạy OMPL RRT-Connect trên hành lang AS04.** Ví dụ trong Docker:
+
+```bash
+./build-docker/imp_bench --planner ompl_rrtconnect --scene scenes/tune/c2_w06_tune.scene \
+  --seed 7 --run-id 1 --time-ms 300 --eta 3 --log-interval-ms 20 \
+  --out results/raw/smoke/ompl_rrtconnect.csv
+```
+
+Baseline dùng `--time-ms` làm ngân sách duy nhất, `--eta` làm range, nhận
+`--log-interval-ms` và `--clearance-step`. Các tùy chọn iteration/check limit,
+goal bias, gamma, rewire và tree dump dành riêng cho hai planner AS06.
+Mỗi lệnh chạy một process. CSV và `.meta` ghi `seed` gốc, còn `ompl_seed`
+trong `.meta` là seed thực sự truyền vào OMPL trước khi dựng state space.
+Seed 0 ánh xạ thành 1000003, mọi seed dương giữ nguyên. Hai seed gốc 0 và
+1000003 cho cùng chuỗi OMPL; dải thí nghiệm 0–49 có 50 seed hiệu lực riêng.
+
+**Đọc CSV của OMPL RRT-Connect (AS11).** Adapter gọi `solve()` một lần
+với phần ngân sách còn lại sau setup trên đồng hồ planning của runner.
+Trong OMPL 1.5.2, RRT-Connect gọi `isStartGoalPairValid()` khi hai cây đã nối
+và trước khi dựng đường trả về. Adapter chụp thời gian tại lần chấp nhận đầu
+tiên và chỉ ghi nhận lời giải khi cả status và problem definition xác nhận exact.
+Timeout hoặc đường approximate cho `best_cost=inf`. Khi start trùng goal,
+adapter vẫn giữ đường gốc của solver, có thể đi ra rồi trở về cùng điểm.
+
+Runner dừng đồng hồ trước khi đo đường và đọc số node. Ba metric dùng chung
+implementation với AS06 trên toàn bộ waypoint gốc. `nodes_expanded` ở dòng
+hoàn tất là tổng số node đang lưu trong cây start và cây goal, gồm các gốc đã tạo.
+OMPL để trống `iter` ở mọi dòng. `collision_checks` ở dòng hoàn tất là tổng
+state checks và motion checks của cùng checker AS02.
+`max_time_ms` trong file `.meta` là ngân sách cấu hình. `first_solution_ms`
+trong cùng file là thời điểm đầu tiên tìm được đường tới đúng goal, để trống
+nếu run kết thúc mà chưa có lời giải exact.
 
 AS05 xuất các mốc so sánh từ interval đầu tới hết `--time-ms`, kể cả mốc ngân
 sách khi nó không chia hết cho interval. Trước lời giải đầu, cost là `inf`.
@@ -69,9 +97,45 @@ Các dòng tái dựng để trống `iter`, `collision_checks`, `nodes_expanded
 20 ms tạo các dòng 12, 20, 40, 60, 80, 100 ms. Chỉ dòng 12 ms chứa số đo cuối.
 `elapsed_ms` trong `.meta` và `RunResult` luôn là thời gian planning thực tế.
 
+Ví dụ khi budget là 100 ms, interval 20 ms, lời giải exact đầu tiên ở 115 ms
+và solver hoàn tất ở 125 ms, các dòng 20, 40, 60, 80 và 100 ms đều có
+`best_cost=inf`. Tại budget 100 ms, `success=false`. Dòng 125 ms có
+chi phí hữu hạn và `peak_memory_kb`, dùng để đọc thời điểm hoàn tất và số đo
+tài nguyên cuối. File `.meta` ghi `first_solution_ms=115` và `elapsed_ms=125`.
+
+Khi đọc cost/success tại mốc T trên lưới hoặc tại budget, chỉ dùng các quan sát
+hoặc dòng replay có `elapsed_ms <= T`. Với T tùy ý giữa hai dòng, tái dựng
+theo `first_solution_ms`. Trước mốc này (hoặc nếu trường trống), cost là `inf`
+và success là false. Từ đúng mốc này, success là true và cost bằng độ dài của
+đường exact duy nhất mà RRT-Connect trả về. Chẳng hạn, một run có interval
+20 ms và `first_solution_ms=35` đã có lời giải tại T = 37 ms, dù CSV chỉ có
+dòng replay tại 20 và 40 ms quanh mốc đó.
+
 Mỗi run OMPL cho phép tối đa 1.000.000 mốc lưới, cộng tối đa một dòng đo riêng.
 Runner báo lỗi cấu hình nếu vượt giới hạn để tránh sinh CSV quá lớn.
 AS13 dùng tên CSV cuối để nhận biết run đã công bố thành công.
+
+**Đọc tree dump của AS06 (AS12).** Dùng `--dump-tree FILE` cho run demo của
+`rrt_star` hoặc `informed_rrt_star`. File không có header. Mỗi dòng là một
+sự kiện, các trường cách nhau bằng dấu cách. Tọa độ và chi phí dùng dấu chấm
+thập phân với độ chính xác `max_digits10` của `double`.
+
+```text
+<iter> add <id> <parent> <x0> ... <x_{D-1}>
+<iter> rewire <id> <new_parent>
+<iter> best <cost>
+```
+
+- Dòng đầu là `0 add 0 -1 <tọa độ start>`: node gốc có ID 0 và parent -1.
+  Các lần `add` tiếp theo cấp ID tăng liên tiếp và nối node mới với một parent
+  đã tồn tại. D lấy từ scene, tọa độ viết theo thứ tự các trục của scene.
+- Replay theo thứ tự dòng. Từ iteration 1, một iteration có thể không phát
+  sự kiện hoặc phát nhiều sự kiện. Giữ nguyên thứ tự của các dòng có cùng iter.
+- `rewire` đổi cha của node có ID đã cho. Thay cạnh nối tới cha cũ bằng cạnh
+  nối tới cha mới và giữ các hậu duệ trong cùng cây con.
+- `best` ghi chi phí đường tốt nhất mỗi khi chi phí giảm. Sự kiện này có thể
+  xuất hiện ở iteration không có `add`. Lấy tọa độ goal từ scene vì goal không
+  nhất thiết có node ID. Khi start trùng goal, sau dòng gốc là `0 best 0`.
 
 Kiểm thử CLI và hạ tầng runner bằng CTest.
 

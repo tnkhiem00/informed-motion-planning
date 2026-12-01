@@ -33,6 +33,9 @@ foreach(test_src IN LISTS IMP_TEST_SOURCES)
     DISCOVERY_TIMEOUT 60)
 endforeach()
 
+target_link_libraries(test_ompl_adapters PRIVATE imp_ompl_adapters)
+target_link_libraries(test_ompl_rrtconnect PRIVATE imp_ompl_adapters imp_ompl_rrtconnect)
+
 # AS07: kiểm tra CLI với đường dẫn trùng file và khe hẹp hơn ε.
 foreach(case IN ITEMS symlink hardlink same_path narrow_gap)
   add_test(NAME OptimalCli.${case}
@@ -43,7 +46,7 @@ foreach(case IN ITEMS symlink hardlink same_path narrow_gap)
       -P ${CMAKE_CURRENT_SOURCE_DIR}/test_optimal_cli.cmake)
 endforeach()
 
-foreach(case IN ITEMS help required flags integers floats budgets planner_options scenes io unavailable progress_csv same_goal)
+foreach(case IN ITEMS help required flags integers floats budgets planner_options scenes io ompl_exact ompl_blocked progress_csv same_goal)
   add_test(NAME BenchCli.${case}
     COMMAND ${CMAKE_COMMAND}
       -DBENCH_EXE=$<TARGET_FILE:imp_bench>

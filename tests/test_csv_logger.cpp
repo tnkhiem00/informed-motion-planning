@@ -15,8 +15,6 @@ namespace {
 using namespace imp::bench;
 
 // Verify the hand-off signatures without requiring a linked runner or planner
-static_assert(std::is_same_v<decltype(&runBenchmark),
-                             RunResult (*)(const BenchConfig&, const Backends&, Now)>);
 static_assert(std::is_same_v<decltype(Backends::select4), ExecutePlanner<4> (*)(PlannerId)>);
 static_assert(std::is_same_v<ExecutePlanner<3>, void (*)(PlannerContext<3>&)>);
 static_assert(std::is_same_v<decltype(PlannerContext<2>::checker), imp::CollisionChecker<2>&>);
