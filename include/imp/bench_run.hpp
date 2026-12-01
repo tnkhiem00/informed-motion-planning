@@ -2,6 +2,7 @@
 
 #include "imp/bench.hpp"
 #include "imp/csv_logger.hpp"
+#include "imp/ompl_rrtconnect.hpp"
 
 #include <algorithm>
 #include <cerrno>
@@ -412,7 +413,9 @@ inline Metadata runMetadata(const BenchConfig& c, const std::string& scene, int 
       {"stop_reason", stopName(r.reason)},
       {"elapsed_ms", decimal(r.elapsed_ms)},
       {"first_solution_ms", r.first_solution_ms ? decimal(*r.first_solution_ms) : ""}};
-  if (o.planner != PlannerId::ompl_rrtconnect) {
+  if (o.planner == PlannerId::ompl_rrtconnect) {
+    meta["ompl_seed"] = std::to_string(effectiveOmplSeed(c.seed));
+  } else {
     meta["gamma_factor"] = decimal(o.gamma_factor);
     meta["goal_bias"] = decimal(o.goal_bias);
     meta["rewire"] = o.rewire ? "true" : "false";

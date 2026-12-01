@@ -43,7 +43,9 @@ add_executable(imp_optimal src/optimal_main.cpp)
 target_link_libraries(imp_optimal PRIVATE imp)
 
 add_executable(imp_bench src/bench_main.cpp)
-target_link_libraries(imp_bench PRIVATE imp)
+add_library(imp_ompl_rrtconnect STATIC src/ompl_rrtconnect.cpp)
+target_link_libraries(imp_ompl_rrtconnect PRIVATE imp_ompl_adapters)
+target_link_libraries(imp_bench PRIVATE imp imp_ompl_rrtconnect)
 
 # ---------------------------------------------------------------------------
 # Tests: every tests/test_*.cpp becomes its own test executable automatically.

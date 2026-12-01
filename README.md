@@ -42,8 +42,8 @@ cmake --build build-docker --parallel
 echo $?
 ```
 
-Hai planner `rrt_star` và `informed_rrt_star` của AS06 đã chạy được qua CLI.
-ID `ompl_rrtconnect` hiện trả mã `3` cho đến khi AS09 ghép backend.
+Cả ba planner `rrt_star`, `informed_rrt_star` và `ompl_rrtconnect` đều chạy
+được qua CLI cho scene 2D, 3D và 4D.
 Lệnh chạy thử ở trên trả mã `0` và ghi CSV cùng file `rrt_star.meta`
 chứa cấu hình đã dùng. Nếu run hoàn tất mà chưa tìm được
 đường, CSV ghi `best_cost=inf`. Mã `2` báo đầu vào không hợp lệ, kể cả start
@@ -51,8 +51,35 @@ hoặc goal va chạm. Mã `1` báo lỗi I/O, đo lường hoặc thực thi. D
 mới cho mỗi run. Định dạng đầu ra được mô tả trong
 [Core Design §I.5](docs/specifications/design/2026-11-17-part1-core-design.md#i5-chạy-thực-nghiệm).
 
-**Đọc CSV của OMPL RRT-Connect (AS11).** Contract dành cho AS09 dùng một lần
-gọi `solve()` với phần ngân sách còn lại trên đồng hồ planning của runner.
+**Chạy OMPL RRT-Connect trên hành lang AS04.** Ví dụ trong Docker:
+
+```bash
+./build-docker/imp_bench --planner ompl_rrtconnect --scene scenes/tune/c2_w06_tune.scene \
+  --seed 7 --run-id 1 --time-ms 300 --eta 3 --log-interval-ms 20 \
+  --out results/raw/smoke/ompl_rrtconnect.csv
+```
+
+Baseline dùng `--time-ms` làm ngân sách duy nhất, `--eta` làm range, nhận
+`--log-interval-ms` và `--clearance-step`. Các tùy chọn iteration/check limit,
+goal bias, gamma, rewire và tree dump dành riêng cho hai planner AS06.
+Mỗi lệnh chạy một process. CSV và `.meta` ghi `seed` gốc, còn `ompl_seed`
+trong `.meta` là seed thực sự truyền vào OMPL trước khi dựng state space.
+Seed 0 ánh xạ thành 1000003, mọi seed dương giữ nguyên. Hai seed gốc 0 và
+1000003 cho cùng chuỗi OMPL; dải thí nghiệm 0–49 có 50 seed hiệu lực riêng.
+
+**Đọc CSV của OMPL RRT-Connect (AS11).** Adapter gọi `solve()` một lần
+với phần ngân sách còn lại sau setup trên đồng hồ planning của runner.
+Trong OMPL 1.5.2, RRT-Connect gọi `isStartGoalPairValid()` khi hai cây đã nối
+và trước khi dựng đường trả về. Adapter chụp thời gian tại lần chấp nhận đầu
+tiên và chỉ ghi nhận lời giải khi cả status và problem definition xác nhận exact.
+Timeout hoặc đường approximate cho `best_cost=inf`. Khi start trùng goal,
+adapter vẫn giữ đường gốc của solver, có thể đi ra rồi trở về cùng điểm.
+
+Runner dừng đồng hồ trước khi đo đường và đọc số node. Ba metric dùng chung
+implementation với AS06 trên toàn bộ waypoint gốc. `nodes_expanded` ở dòng
+hoàn tất là tổng số node đang lưu trong cây start và cây goal, gồm các gốc đã tạo.
+OMPL để trống `iter` ở mọi dòng. `collision_checks` ở dòng hoàn tất là tổng
+state checks và motion checks của cùng checker AS02.
 `max_time_ms` trong file `.meta` là ngân sách cấu hình. `first_solution_ms`
 trong cùng file là thời điểm đầu tiên tìm được đường tới đúng goal, để trống
 nếu run kết thúc mà chưa có lời giải exact.
