@@ -23,7 +23,13 @@ namespace ob = ompl::base;
 
 class OmplRRTConnect : public ::testing::Test {
  protected:
-  static void SetUpTestSuite() { ompl::RNG::setSeed(7); }
+  static void SetUpTestSuite() {
+    static const bool seeded = [] {
+      ompl::RNG::setSeed(7);
+      return true;
+    }();
+    (void)seeded;
+  }
 
   // Each clock read advances one millisecond, independently of machine speed
   Now now = [this] {
@@ -305,7 +311,7 @@ void executeWithoutReseed(PlannerContext<D>& ctx) {
   planner.execute(ctx);
 }
 
-TEST_F(OmplRRTConnect, RunsThroughBenchmarkRunnerAndWritesEffectiveSeedMetadata) {
+TEST_F(OmplRRTConnect, SerializesEffectiveSeedMetadataThroughRunnerWithoutReseeding) {
   const ExecutePlanner<2> entry2 = executeOmplRRTConnect<2>;
   const ExecutePlanner<3> entry3 = executeOmplRRTConnect<3>;
   const ExecutePlanner<4> entry4 = executeOmplRRTConnect<4>;
@@ -322,7 +328,7 @@ TEST_F(OmplRRTConnect, RunsThroughBenchmarkRunnerAndWritesEffectiveSeedMetadata)
     ~Cleanup() { std::error_code ec; fs::remove_all(path, ec); }
   } cleanup{dir};
 
-  // Avoid calling ompl::RNG::setSeed again in this process, CLI tests cover per-process seeding
+  // Verifies runner integration and metadata only, BenchCli.ompl_exact covers per-process seeding
   const Backends backends{
       [](PlannerId id) -> ExecutePlanner<2> {
         return id == PlannerId::ompl_rrtconnect ? executeWithoutReseed<2> : nullptr;
