@@ -1,7 +1,7 @@
 """AS14 selection measured with Docker Desktop Linux on Windows/WSL2."""
 
 STATUS = "selected"
-SOURCE = "docs/specifications/plans/2026-12-01-AS14-tuning/decision.md"
+SOURCE = "results/tables/as14_summary.csv"
 MEASUREMENT_ENVIRONMENT = "Docker Desktop Linux on Windows/WSL2"
 
 RRT_STAR_OPTIONS = {
