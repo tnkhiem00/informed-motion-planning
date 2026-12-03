@@ -3,11 +3,13 @@
     python3 -m unittest discover -s analysis/tests -v
 """
 
+import io
 import math
 import shutil
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 ANALYSIS = Path(__file__).resolve().parents[1]
@@ -64,7 +66,9 @@ class DumpTest(TempDir):
         cases = {"1 add 1 0 5\n": r"d\.tree:1: 'add' expects 4 values",
                  "1 add 1 0 5 5\n2 jump 1\n": r"d\.tree:2: unknown event 'jump'",
                  "x add 1 0 5 5\n": r"d\.tree:1: cannot parse",
-                 "1 best\n": r"d\.tree:1: 'best' expects 1 value"}
+                 "1 best\n": r"d\.tree:1: 'best' expects 1 value",
+                 "1 add 1 0 5 nan\n": r"d\.tree:1: 'add' needs finite coordinates",
+                 "1 add 1 0 inf 5\n": r"d\.tree:1: 'add' needs finite coordinates"}
         for text, msg in cases.items():
             with self.subTest(text=text), self.assertRaisesRegex(FormatError, msg):
                 parse_dump(self.write("d.tree", text), 2)
@@ -112,6 +116,8 @@ class ReplayTest(TempDir):
                  one + "2 rewire 0 1\n": r":2: .* creates a cycle",
                  one + "2 add 2 1 2 2\n3 rewire 1 2\n": r":3: .* creates a cycle",
                  "0 add 0 -1 3 3\n": r":1: root must .* equal the scene start",
+                 "0 add 0 -1 0 0\n0 add 0 -1 0 0\n": r":2: root must come first",
+                 one + "2 add 0 -1 0 0\n": r":2: root must come first",
                  "1 best nan\n": r":1: 'best' needs a finite cost"}
         for text, msg in cases.items():
             with self.subTest(text=text), self.assertRaisesRegex(FormatError, msg):
@@ -149,6 +155,35 @@ class FakeDumpTest(TempDir):
     def test_same_seed_same_dump(self):
         s = load_scene(EXAMPLE_2D)
         self.assertEqual(fake_tree_dump.run(s, True, 5, 200, 10.0), fake_tree_dump.run(s, True, 5, 200, 10.0))
+
+    def test_degenerate_ellipse_terminates(self):
+        # start == goal: once a path is found the informed set has zero area.
+        s = self.scene("dim 2\nbounds 0 0 10 10\nstart 5 5\ngoal 5 5\n")
+        lines = fake_tree_dump.run(s, informed=True, seed=1, iters=50, eta=2.0)
+        self.assertTrue(any(" best " in ln for ln in lines))
+
+
+class OptionsTest(unittest.TestCase):
+    def test_rejects_bad_render_options(self):
+        import animate
+
+        ok = dict(fps=30, duration=20.0, hold=2.0, size_px=720)
+        animate.check_options(**ok)
+        bad = {"fps": [0, -1], "duration": [0.0, -1.0, math.nan, math.inf],
+               "hold": [-0.5, math.nan, math.inf], "size_px": [1, 0, -4]}
+        for key, values in bad.items():
+            for v in values:
+                with self.subTest(**{key: v}), self.assertRaisesRegex(ValueError, key.split("_")[0]):
+                    animate.check_options(**{**ok, key: v})
+
+    def test_cli_reports_bad_option(self):
+        import animate
+
+        with self.assertRaises(SystemExit) as cm, \
+                unittest.mock.patch("sys.stderr", new_callable=io.StringIO) as err:
+            animate.main(["--scene", str(EXAMPLE_2D), "--dump", "x", "--out", "x.mp4", "--fps", "0"])
+        self.assertEqual(cm.exception.code, 2)
+        self.assertIn("fps must be >= 1", err.getvalue())
 
 
 @unittest.skipUnless(shutil.which("ffmpeg"), "ffmpeg not installed")

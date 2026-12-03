@@ -15,7 +15,8 @@ GOAL_BIAS=${GOAL_BIAS:-0.2}
 RAW=results/raw/as12
 OUT=results/videos
 
-cmake -S . -B "$BUILD" -DCMAKE_BUILD_TYPE=Release
+# System GoogleTest (libgtest-dev in the image): no network needed, tests stay enabled.
+cmake -S . -B "$BUILD" -DCMAKE_BUILD_TYPE=Release -DIMP_USE_SYSTEM_GTEST=ON
 cmake --build "$BUILD" --parallel --target imp_bench
 mkdir -p "$RAW" "$OUT"
 

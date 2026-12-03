@@ -109,8 +109,10 @@ def parse_dump(path: str | Path, dim: int) -> list[Event]:
                 if kind == "add":
                     if len(args) != 2 + dim:
                         raise FormatError(f"{where} 'add' expects {2 + dim} values, got {len(args)}")
-                    events.append(Event(it, kind, int(args[0]), int(args[1]),
-                                        tuple(float(a) for a in args[2:]), where=where))
+                    state = tuple(float(a) for a in args[2:])
+                    if not all(math.isfinite(v) for v in state):
+                        raise FormatError(f"{where} 'add' needs finite coordinates")
+                    events.append(Event(it, kind, int(args[0]), int(args[1]), state, where=where))
                 elif kind == "rewire":
                     if len(args) != 2:
                         raise FormatError(f"{where} 'rewire' expects 2 values, got {len(args)}")
@@ -144,6 +146,7 @@ class TreeReplay:
         self.c_best = math.inf
         self.best_path: list[tuple[float, ...]] = []  # start ... goal, empty if none
         self.iter = 0
+        self._started = False  # an explicit root is only valid as the very first event
 
     @property
     def size(self) -> int:
@@ -151,9 +154,10 @@ class TreeReplay:
 
     def apply(self, e: Event) -> None:
         self.iter = e.iter
+        first, self._started = not self._started, True
         if e.kind == "add":
             if e.id == 0 and e.parent == -1:  # explicit root
-                if self.size > 1 or e.state != self.scene.start:
+                if not first or e.state != self.scene.start:
                     raise FormatError(f"{e.where} root must come first and equal the scene start "
                                       "(dump and scene do not match?)")
                 return

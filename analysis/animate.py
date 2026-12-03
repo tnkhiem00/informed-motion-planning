@@ -91,13 +91,27 @@ class Frame:
                            f"c_best {c}   c_min {self.scene.c_min:.2f}")
 
 
+def check_options(fps: int, duration: float, hold: float, size_px: int) -> None:
+    """Raises ValueError for settings that would crash or miscount frames."""
+    if fps < 1:
+        raise ValueError(f"fps must be >= 1, got {fps}")
+    if not (math.isfinite(duration) and duration > 0):
+        raise ValueError(f"duration must be a finite number > 0, got {duration}")
+    if not (math.isfinite(hold) and hold >= 0):
+        raise ValueError(f"hold must be a finite number >= 0, got {hold}")
+    if size_px < 2:
+        raise ValueError(f"size must be >= 2 pixels, got {size_px}")
+
+
 def render(scene: Scene, events: list[Event], out: Path, *, title: str = "", fps: int = 30,
            duration: float = 20.0, hold: float = 2.0, size_px: int = 720,
            show_ellipse: bool = True, png: Path | None = None,
-           progress: bool = False) -> int:
-    """Writes the video; returns the number of frames."""
+           progress: bool = False, label: str | None = None) -> int:
+    """Writes the video; returns the number of frames. `label` names the video in progress output."""
+    check_options(fps, duration, hold, size_px)
     if scene.dim != 2:
         raise ValueError(f"animation supports 2D scenes only, got dim {scene.dim}")
+    label = label or out.name
     frame = Frame(scene, title, size_px, show_ellipse)
     replay = TreeReplay(scene)
     batch = max(1, math.ceil(len(events) / max(1, round(fps * duration))))
@@ -112,7 +126,7 @@ def render(scene: Scene, events: list[Event], out: Path, *, title: str = "", fps
         writer.grab_frame()
         frames += 1
         if progress and (frames % fps == 0 or frames == total):
-            print(f"\r{out.name}: frame {frames}/{total}", end="" if frames < total else "\n",
+            print(f"\r{label}: frame {frames}/{total}", end="" if frames < total else "\n",
                   file=sys.stderr, flush=True)
 
     with writer.saving(frame.fig, str(out), dpi=100):
@@ -149,6 +163,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--no-ellipse", action="store_true", help="hide the informed ellipse")
     p.add_argument("--png", type=Path, help="also save the last frame as an image")
     a = p.parse_args(argv)
+    try:
+        check_options(a.fps, a.duration, a.hold, a.size)
+    except ValueError as e:
+        p.error(str(e))
 
     scene = load_scene(a.scene)
     events = parse_dump(a.dump, scene.dim)
@@ -156,7 +174,7 @@ def main(argv: list[str] | None = None) -> int:
     part = a.out.with_name(a.out.stem + ".part" + a.out.suffix)
     try:
         n = render(scene, events, part, title=a.title, fps=a.fps, duration=a.duration, hold=a.hold,
-                   size_px=a.size, show_ellipse=not a.no_ellipse, png=a.png, progress=True)
+                   size_px=a.size, show_ellipse=not a.no_ellipse, png=a.png, progress=True, label=a.out.name)
     except BaseException as e:
         part.unlink(missing_ok=True)
         # Ctrl+C also stops ffmpeg, so matplotlib raises CalledProcessError on top of it.

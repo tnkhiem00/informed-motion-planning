@@ -62,10 +62,13 @@ def run(s: Scene, informed: bool, seed: int, iters: int, eta: float,
     def sample():
         if rng.random() < goal_bias:
             return s.goal
-        while True:
+        # Rejection sampling in the bounds; the ellipse can get too thin to hit
+        # (c_best -> c_min, start == goal), so give up after a bounded number of tries.
+        for _ in range(10_000):
             x = tuple(rng.uniform(l, h) for l, h in zip(s.lo, s.hi))
             if not informed or math.dist(x, s.start) + math.dist(s.goal, x) <= c_best:
                 return x
+        return s.goal
 
     for it in range(1, iters + 1):
         x = sample()
