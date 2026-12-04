@@ -12,8 +12,8 @@ RRT_STAR_OPTIONS = {
     "log_interval_ms": 20,
 }
 
-# OMPL's eta is its range, not the RRT* steering step. Keep the CLI default.
-OMPL_OPTIONS = {"eta": 1.0}
+# OMPL's eta is its range. Match the RRT* eta per Core Design I.4.6.
+OMPL_OPTIONS = {"eta": 2.0}
 
 # Apply the same time budget to both RRT* planners and OMPL RRT-Connect.
 TIME_MS_BY_DIM = {2: 2000, 3: 5000, 4: 5000}
