@@ -93,6 +93,21 @@ def provenance(binary, root, host_record):
                 configuration_sha256=config, environment=env, cwd=str(ROOT))
 
 
+def validate_environment(env, official):
+    flags = (env["compile_flags"] or "").split()
+    optimizations = [flag for flag in flags if flag.startswith("-O")]
+    require("CMAKE_BUILD_TYPE:STRING=Release" in env["build"] and
+            optimizations[-1:] == ["-O3"] and "-DNDEBUG" in flags,
+            "expected Release -O3 -DNDEBUG build")
+    if official:
+        fields = ("machine_id", "model", "chip", "ram_bytes", "docker_cpus",
+                  "docker_memory_bytes", "image_id")
+        require(all(env.get("host_record", {}).get(k) for k in fields),
+                "official --host-record requires " + ", ".join(fields))
+        require(env["in_docker"] and 'VERSION_ID="22.04"' in (env["os_release"] or ""),
+                "official runs require the Ubuntu 22.04 Docker environment")
+
+
 @contextmanager
 def locked(root):
     # The benchmark inherits this lock if it outlives the batch runner
@@ -234,18 +249,7 @@ def main(argv=None):
             return 0
         info = provenance(binary, root, args.host_record)
         if not args.pilot:
-            env = info["environment"]
-            fields = ("machine_id", "model", "chip", "ram_bytes", "docker_cpus",
-                      "docker_memory_bytes", "image_id")
-            require(all(env.get("host_record", {}).get(k) for k in fields),
-                    "official --host-record requires " + ", ".join(fields))
-            flags = (env["compile_flags"] or "").split()
-            optimizations = [flag for flag in flags if flag.startswith("-O")]
-            require("CMAKE_BUILD_TYPE:STRING=Release" in env["build"] and
-                    optimizations[-1:] == ["-O3"] and "-DNDEBUG" in flags,
-                    "expected Release -O3 -DNDEBUG build")
-            require(env["in_docker"] and 'VERSION_ID="22.04"' in (env["os_release"] or ""),
-                    "official runs require the Ubuntu 22.04 Docker environment")
+            validate_environment(info["environment"], official=True)
         manifest = dict(schema_version=1, mode="pilot" if args.pilot else "full",
                         provenance=info, runs=all_runs)
         if not args.verify:

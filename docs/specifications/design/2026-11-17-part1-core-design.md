@@ -43,8 +43,8 @@
 
 | Hạng mục | Lựa chọn |
 | :--- | :--- |
-| OS tham chiếu | Ubuntu 22.04 (native hoặc WSL2) |
-| C++ | C++17, GCC ≥ 11, CMake ≥ 3.16, build `Release` (`-O2`) cho thực nghiệm |
+| OS tham chiếu | Ubuntu 22.04. AS13 đo trong container Ubuntu 22.04 trên cùng một MacBook dùng Docker Desktop |
+| C++ | C++17, GCC ≥ 11, CMake ≥ 3.16, build `Release` (`-O3 -DNDEBUG`) cho thực nghiệm |
 | Thư viện C++ | `Eigen3` (apt), `OMPL` (apt `libompl-dev`), `GoogleTest` (CMake `FetchContent`, không cần cài) |
 | Python | 3.10+, `numpy`, `pandas`, `scipy`, `matplotlib` (ghi trong `analysis/requirements.txt`); `ffmpeg` cho video |
 | Không dùng | thư viện parse JSON/YAML — định dạng file tự đơn giản (§I.3) để tránh thêm phụ thuộc |
@@ -193,15 +193,15 @@ Scene sinh bằng `scripts/gen_scenes.py` với seed cố định rồi **commit
 | C2 Narrow passage | tường chắn giữa, 1 khe độ rộng `w` | 2 | `w` trung bình | 3 mức `w` (rộng → hẹp) |
 | C3 High-dim | hộp ngẫu nhiên cùng mật độ thể tích | 2, 3, 4 | 1 instance/d | 2 instance/d |
 
-* Tuning set dùng để chọn `η`, `gamma_factor`, `goal_bias`, `time_ms`; **cấm** chạy tuning trên test set. Tham số chốt được ghi vào `experiments.py` và báo cáo.
+* Tuning set dùng để chọn `η`, `gamma_factor`, `goal_bias`, `time_ms`; **cấm** chạy tuning trên test set. `experiments.py` import tham số đã chốt từ `scripts/as14_selected.py`.
 * Test set: 50 run/planner/instance, seed 0–49. Ba planner: `rrt_star`, `informed_rrt_star`, `ompl_rrtconnect`.
 * C3 với d = 2, 3, 4 cùng generator cho phép đối chiếu thực nghiệm với phân tích P = λ(X_f̂)/λ(X) (SRS 5.1.2).
-* Ablation (SRS 5.2.5), trên 1 instance C1 test: `gamma_factor ∈ {0.5, 1.1, 2, 4}`, `goal_bias ∈ {0, 0.05, 0.2}`, `rewire on/off`.
-* Ngân sách ban đầu (chỉnh lại trên tuning set): 2 s cho d = 2, 5 s cho d = 3–4.
+* Ablation (SRS 5.2.5) dùng OFAT với `informed_rrt_star` trên `c1_b`. Reference dùng gamma 1.1, goal bias 0.2 và bật rewire. Sáu biến thể lần lượt đổi gamma thành 0.5, 2 hoặc 4, goal bias thành 0 hoặc 0.05, hoặc tắt rewire. Chạy riêng từng cấu hình, kể cả reference, với seed 0–49 và 2 s/run.
+* Ngân sách đã chốt là 2 s cho d = 2 và 5 s cho d = 3–4. Mỗi run dùng eta/range 2.0, clearance step 0.2 và log interval 20 ms.
 
 ## I.7. Phân tích Python (Tầng 2)
 
-* `load.py`: gộp mọi CSV → 1 DataFrame; join `optimal.csv`.
+* `load.py`: đọc cặp CSV/meta trong `results/raw/as13_manifest.json`, giữ khóa experiment, planner, scene và seed, rồi join `results/optimal.csv` theo `scene_id`.
 * `stats.py` cho mỗi `(scene, planner)`:
   * success rate theo thời gian (+ Clopper–Pearson 95%);
   * thời gian tới lời giải đầu;

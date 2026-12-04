@@ -82,10 +82,10 @@ ctest --test-dir build --output-on-failure
 
 1. **Thư mục build**: trong Docker dùng `build-docker/`, trên máy thật dùng `build/`. Không dùng chung một thư mục vì đường dẫn trong `CMakeCache.txt` khác nhau (`/workspace` và đường dẫn thật), CMake sẽ báo lỗi.
 2. **Không có mạng**: GoogleTest mặc định tải qua `FetchContent`. Khi offline, thêm `-DIMP_USE_SYSTEM_GTEST=ON` (image đã cài sẵn `libgtest-dev`).
-3. **Benchmark chính thức** chỉ chạy trên một máy Ubuntu (native hoặc Docker trên Linux). Trên macOS/Windows, Docker chạy qua máy ảo nên thời gian đo bị lệch. Báo cáo ghi rõ cấu hình máy benchmark.
+3. **Benchmark AS13**: chạy toàn bộ main và ablation tuần tự trên cùng một MacBook, trong container Ubuntu 22.04 của Docker Desktop. Cắm sạc MacBook, hạn chế tải nặng và không chạy profiling trong lúc đo. Giữ nguyên Docker image, cấu hình CPU/RAM cấp cho Docker và binary Release trong suốt 2.150 run. Số đo phản ánh môi trường Docker trên macOS này (không đồng nhất hiệu năng với Ubuntu native). Thông tin phần cứng host và môi trường container được `scripts/env_info.sh` thu thập tự động cho từng đợt chạy và lưu trong `results/env.txt` cùng `results/raw/as13_host.json` để bàn giao.
 4. **Đồ thị**: không mở được cửa sổ đồ thị từ container (`MPLBACKEND=Agg`). Mọi hình và animation lưu ra file (`.png`, `.mp4`) trong `results/`, rồi mở bằng máy thật.
 5. **Khi sửa `analysis/requirements.txt` hoặc `env/Dockerfile`**, mọi người chạy lại `docker compose build`.
-6. **Profiling (`perf`, AS15)**: chạy `perf` trong container cần thêm quyền (`--cap-add PERFMON` hoặc `--privileged`) và bản `perf` khớp kernel máy thật — đơn giản nhất là chạy profiling native trên máy Ubuntu.
+6. **Profiling (`perf`, AS15)**: thực hiện trên môi trường Linux phù hợp, ở máy riêng hoặc thời điểm khác với benchmark AS13. Chạy `perf` trong container cần thêm quyền (`--cap-add PERFMON` hoặc `--privileged`) và bản `perf` khớp kernel máy thật — đơn giản nhất là chạy profiling native trên máy Ubuntu.
 7. **macOS Apple Silicon (M1/M2/M3…)**: image tự build bản arm64, không cần chỉnh gì. Lần build đầu có thể lâu hơn.
 
 ## Lỗi thường gặp
