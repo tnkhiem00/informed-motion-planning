@@ -87,6 +87,15 @@ Workflow kiểm tra `analysis/run_analysis.py` trước khi chạy full. Sau bư
 )
 ```
 
+**Bộ dữ liệu AS13 chính thức**
+
+Bộ dữ liệu thực nghiệm AS13 đã xác minh cho revision `ff25a8e` (1.800 run main và 350 run ablation; tổng 2.150 run) được phân phối qua GitHub Release thay vì lưu trực tiếp trong Git history:
+
+- Archive trên GitHub Release (`as13-official-data-ff25a8e.tar.gz`): [as13-data-ff25a8e](https://github.com/tnkhiem00/informed-motion-planning/releases/tag/as13-data-ff25a8e)
+- File SHA-256 checksum trong repository: `results/datasets/SHA256SUMS`
+
+Sau khi tải về và đối chiếu checksum với `results/datasets/SHA256SUMS`, giải nén `as13-official-data-ff25a8e.tar.gz` tại thư mục gốc repository để khôi phục `results/raw/`, `results/env.txt` và `results/optimal.csv`.
+
 ### Chạy một lượt benchmark — AS05
 
 `imp_bench` chạy một planner trên một scene 2D, 3D hoặc 4D với seed và ngân sách
