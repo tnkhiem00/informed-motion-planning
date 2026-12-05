@@ -3,6 +3,7 @@ import argparse
 from pathlib import Path
 import sqlite3
 
+import numpy as np
 import pandas as pd
 
 from load import KEY, load
@@ -48,8 +49,8 @@ def main():
         tables, figures = args.output / "tables", args.output / "figures"
         runs, points, timing = load(args.raw, args.optimal)
         summary, tests, curves = analyze(runs, points)
-        gap_columns = KEY + ["time_ms", "c_star", "runs", "gap_median", "gap_q25", "gap_q75"]
-        final_gap = curves.loc[curves.gap_median.notna(), gap_columns].groupby(KEY).tail(1)
+        gap_columns = KEY + ["time_ms", "c_star", "runs", "cost_missing", "gap_median", "gap_q25", "gap_q75"]
+        final_gap = curves.loc[np.isfinite(curves.c_star) & curves.c_star.gt(0) & curves.dim.eq(2), gap_columns].groupby(KEY).tail(1)
         tables.mkdir(parents=True, exist_ok=True)
         figures.mkdir(parents=True, exist_ok=True)
         for name, frame in (("summary", summary), ("mann_whitney", tests),
@@ -58,7 +59,7 @@ def main():
             frame.to_csv(tables / f"as11_{name}.csv", index=False, float_format="%.10g")
             if name in {"summary", "mann_whitney", "optimality_gap"}:
                 write_latex(tables / f"as11_{name}.tex", frame)
-        plot(curves, timing, figures)
+        plot(curves, runs, timing, figures)
         planner_arena.export(args.output / "planner_arena.db", runs, points)
     except (KeyError, OSError, ValueError, sqlite3.Error) as error:
         parser.exit(1, f"AS11: {error}\n")

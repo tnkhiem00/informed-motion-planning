@@ -17,6 +17,7 @@ __pycache__/
 results/raw/
 /results/env.txt
 /results/optimal.csv
+/results/planner_arena.db
 # Demo videos: rebuilt by scripts/make_demo_videos.sh, shared via the PR (AS12)
 results/videos/
 

@@ -72,7 +72,8 @@ Workflow kiểm tra `analysis/run_analysis.py` trước khi chạy full. Sau bư
 - AS05 ghi `results/raw/<experiment>/<planner>/<scene>_<seed>.csv` và file `.meta` cùng tên.
 - AS13 quản lý `results/raw/as13_manifest.json` và `results/raw/as13_host.json`. Đường dẫn CSV/meta trong manifest tính từ `results/raw/`. AS11 nhóm theo experiment và planner để giữ riêng reference ablation. AS12 dùng workflow animation riêng qua `bash scripts/make_demo_videos.sh`.
 - `results/env.txt` là JSON đọc được bằng trình soạn thảo. Trường `provenance` dùng cùng contract với manifest, gồm Git revision, source state, hash executable/config và môi trường. Phần quan sát bổ sung ghi toolchain, linker, phiên bản thư viện và RAM khả dụng ở lần ghi đầu. CPU/RAM của Docker là tài nguyên engine báo về. Thông tin tùy chọn thiếu có giá trị `null`. Flags được ghi cho target của project. Flags dùng để build thư viện OMPL hệ thống chưa được xác minh.
-- `results/optimal.csv` do AS07 sinh, nối với kết quả 2D qua `scene_id`. AS11 lấy success theo `first_solution_ms` trong budget và tài nguyên thực từ dòng có `peak_memory_kb`. Khi lấy cost tại budget, chỉ dùng quan sát tại hoặc trước mốc đó.
+- `results/optimal.csv` do AS07 sinh, nối với kết quả 2D qua `scene_id`. AS11 lấy success theo `first_solution_ms` trong budget và tài nguyên thực từ dòng có `peak_memory_kb`. Khi lấy cost tại budget, AS11 dùng quan sát tại hoặc trước mốc đó sau khi
+  hiệu chỉnh jitter của timestamp RRT*. Xem [hướng dẫn phân tích AS11](analysis/README.md).
 
 Để **chỉ verify** raw sau khi chạy, dùng lại binary, image và host record của đợt đo. Lệnh dưới chạy trên host, thu lại host record và đối chiếu với bản đã bàn giao trước khi xác minh:
 

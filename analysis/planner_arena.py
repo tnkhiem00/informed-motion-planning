@@ -74,6 +74,7 @@ def populate(db, runs, points):
 
 
 def export(destination, runs, points):
+    destination.parent.mkdir(parents=True, exist_ok=True)
     with NamedTemporaryFile(dir=destination.parent, delete=False) as stream:
         temporary = stream.name
     try:

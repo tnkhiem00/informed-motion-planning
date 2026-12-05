@@ -7,6 +7,20 @@ import pandas as pd
 
 KEY = ["experiment", "scene_id", "dim", "planner"]
 IDENTITY = ["planner", "scene_id", "dim", "seed", "run_id"]
+PATH_QUALITY = ["clearance", "smoothness"]
+RESOURCES = ["peak_memory_kb", "collision_checks", "nodes_expanded"]
+# Allow at most 50 microseconds of clock jitter at scheduled log boundaries.
+MAX_LOG_JITTER_MS = .05
+
+
+def observation_times(time, completion, budget, interval):
+    nominal = np.where(completion, budget, np.floor(time / interval) * interval)
+    tolerance = min(MAX_LOG_JITTER_MS, interval / 100)
+    eligible = completion | (time <= budget)
+    snap = eligible & (nominal > 0) & (nominal <= time) & (time <= nominal + tolerance)
+    # A late periodic observation immediately before completion can have a
+    # later timestamp than the snapped completion. Keep selection ordered.
+    return np.maximum.accumulate(np.where(snap, nominal, time))
 
 
 def manifest_path(root, name):
@@ -31,9 +45,12 @@ def read_run(root, entry):
     if len(actual) != 1 or not rows.elapsed_ms.is_monotonic_increasing:
         raise ValueError(f"{path}: expected ordered rows and one completion")
     final = actual.iloc[0]
-    budget = int(meta["max_time_ms"])
+    budget = float(meta["max_time_ms"])
+    interval = float(meta["log_interval_ms"])
     first = float(meta["first_solution_ms"] or "inf")
-    if (budget <= 0 or budget != entry["options"]["max_time_ms"]
+    if (not np.isfinite(interval) or interval <= 0 or not np.isfinite(budget) or budget <= 0
+            or budget != entry["options"]["max_time_ms"]
+            or interval != entry["options"]["log_interval_ms"]
             or final.elapsed_ms != float(meta["elapsed_ms"])
             or np.isnan(first) or first < 0 or (np.isfinite(first) and first > final.elapsed_ms)):
         raise ValueError(f"{path}: invalid time metadata")
@@ -41,19 +58,28 @@ def read_run(root, entry):
     # Use a common per-scene time grid, including the budget. OMPL has one
     # fixed path, whose cost becomes available at the exact solution time.
     grid = np.linspace(0, budget, 101)
-    index = np.searchsorted(time, grid, side="right")
-    sampled_cost = np.r_[np.inf, rows.best_cost.to_numpy()][index]
     solved = first <= grid
     if entry["planner"] == "ompl_rrtconnect":
         sampled_cost = np.where(solved, final.best_cost, np.inf)
+        quality = final[PATH_QUALITY] if solved[-1] else dict.fromkeys(PATH_QUALITY, np.nan)
+    else:
+        observed = observation_times(time, rows.peak_memory_kb.notna(), budget, interval)
+        index = np.searchsorted(observed, np.nextafter(grid, np.inf), side="right") - 1
+        cost = rows.best_cost.to_numpy()[index]
+        available = (index >= 0) & np.isfinite(cost)
+        # A solution event may precede the first recorded finite cost. Leave
+        # cost missing until an eligible observation contains the path.
+        sampled_cost = np.where(solved, np.where(available, cost, np.nan), np.inf)
+        quality = (rows.iloc[index[-1]][PATH_QUALITY] if solved[-1] and available[-1]
+                   else dict.fromkeys(PATH_QUALITY, np.nan))
 
     info = {key: entry[key] for key in (*KEY, "seed", "run_id")}
     samples = pd.DataFrame(dict(info, time_ms=grid, cost=sampled_cost, solved=solved))
     summary = dict(info, budget_ms=budget, elapsed_ms=final.elapsed_ms,
                    cost=sampled_cost[-1], solved=bool(solved[-1]),
                    first_solution_ms=first if solved[-1] else np.inf,
-                   iter=final["iter"], nodes_expanded=final.nodes_expanded,
-                   collision_checks=final.collision_checks, peak_memory_kb=final.peak_memory_kb)
+                   iter=final["iter"], **{name: quality[name] for name in PATH_QUALITY},
+                   **{name: final[name] for name in RESOURCES})
 
     # Use increments between actual RRT* observations. OMPL exposes no
     # iteration counter, and its replay rows contain no timing for iterations.

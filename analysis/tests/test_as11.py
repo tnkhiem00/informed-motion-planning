@@ -10,7 +10,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from load import load
+from load import load, read_run
 from planner_arena import export
 from stats import analyze, quartiles, success_interval
 
@@ -46,10 +46,10 @@ class AS11Test(unittest.TestCase):
                 csv_path.write_text(header + "".join(f"{prefix},{row}\n" for row in observations))
                 actual = next(row for row in observations if not row.endswith(","))
                 meta = dict(identity, max_time_ms=100, first_solution_ms=first,
-                            elapsed_ms=actual.split(",")[1])
+                            elapsed_ms=actual.split(",")[1], log_interval_ms=20)
                 meta_path.write_text("".join(f"{key}={value}\n" for key, value in meta.items()))
                 entries.append(dict(identity, csv=csv_path.name, meta=meta_path.name,
-                                    experiment="main", options={"max_time_ms": 100}))
+                                    experiment="main", options={"max_time_ms": 100, "log_interval_ms": 20}))
 
             (root / "as13_manifest.json").write_text(json.dumps(dict(schema_version=1, runs=entries)))
             optimal = root / "optimal.csv"
@@ -69,7 +69,7 @@ class AS11Test(unittest.TestCase):
             self.assertTrue(tests.p_value.eq(1).all())
             self.assertEqual(len(curves), 202)
 
-            database = root / "test.db"
+            database = root / "nested" / "test.db"
             for _ in range(2):
                 export(database, runs, points)
             with sqlite3.connect(database) as db:
@@ -77,3 +77,37 @@ class AS11Test(unittest.TestCase):
                 self.assertEqual(db.execute("SELECT solved, solution_length, time FROM runs ORDER BY id")
                                  .fetchall(), [(1, 8, .11), (0, None, .125), (1, 6, .036)])
                 self.assertEqual(db.execute("SELECT COUNT(*) FROM progress").fetchone(), (303,))
+
+
+    def test_clock_jitter_and_unobserved_budget_cost(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            identity = dict(planner="rrt_star", scene_id="c3_4d_a", dim=4, seed=0, run_id=0)
+            entry = dict(identity, csv="run.csv", meta="run.meta", experiment="main",
+                         options={"max_time_ms": 100.5, "log_interval_ms": 20.1})
+            header = ("planner,scene_id,dim,seed,run_id,iter,elapsed_ms,best_cost,clearance,"
+                      "smoothness,collision_checks,nodes_expanded,peak_memory_kb\n")
+            prefix = ",".join(map(str, identity.values()))
+            for first, completion, expected, expected_clearance in [
+                (10, 100.501, 6, .3),       # Completion jitter
+                (10, 101, 8, .2),           # Completion outside tolerance
+                (95, 101, np.nan, np.nan),  # Solution known, cost unobserved at budget
+                (100.501, 100.502, np.inf, np.nan),  # Exact solution is late
+            ]:
+                with self.subTest(first=first, completion=completion):
+                    early = "8,.2,.4" if first < 20.1 else "inf,,"
+                    observations = [f"2,20.101,{early},8,3,",
+                                    f"3,{completion},6,.3,.5,12,4,123"]
+                    (root / "run.csv").write_text(
+                        header + "".join(f"{prefix},{row}\n" for row in observations)
+                    )
+                    meta = dict(identity, max_time_ms=100.5, first_solution_ms=first,
+                                elapsed_ms=completion, log_interval_ms=20.1)
+                    (root / "run.meta").write_text("".join(f"{k}={v}\n" for k, v in meta.items()))
+                    run, samples, _ = read_run(root, entry)
+                    np.testing.assert_equal(run["cost"], expected)
+                    np.testing.assert_equal(run["clearance"], expected_clearance)
+                    self.assertEqual(run["solved"], first <= 100.5)
+                    self.assertEqual(run["elapsed_ms"], completion)
+                    if first < 20.1:
+                        self.assertEqual(samples.iloc[20].cost, 8)
