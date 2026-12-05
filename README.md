@@ -26,6 +26,76 @@ Bài tập lớn môn **Giải thuật Nâng cao** — Đề tài 1: *Informed &
 - Cài môi trường, build và chạy test: [docs/setup.md](docs/setup.md)
 - Cấu trúc file, người phụ trách, quy tắc branch/PR: [CONTRIBUTING.md](CONTRIBUTING.md)
 
+### Tái lập thực nghiệm AS13
+
+Chạy từ thư mục gốc trên **macOS host** (Docker Desktop) hoặc **Linux host** (Docker Engine rootful local; không hỗ trợ rootless Docker ở chế độ chạy chính thức), với Python 3.9+ và Bash. Sau khi clone, chạy `docker compose build dev` để có image Ubuntu 22.04. Workflow lấy image ID của service `dev`, mount repository tại `/workspace` và dùng chính image đó cho cả đợt chạy. Điều kiện đo chính thức và hướng dẫn cài đặt nằm trong [docs/setup.md](docs/setup.md).
+
+| Experiment | Planner, scene và seed | Số run | CSV + meta |
+|---|---|---:|---:|
+| Main | `rrt_star`, `informed_rrt_star`, `ompl_rrtconnect` × 12 scene ở `scenes/test` × seed 0–49 | 1.800 | 3.600 |
+| Ablation OFAT | `informed_rrt_star` trên `c1_b` × 7 cấu hình × seed 0–49 | 350 | 700 |
+| Tổng | Một process mỗi run, chạy tuần tự | 2.150 | 4.300 |
+
+Hai planner RRT* của nhóm dùng gamma 1.1, goal bias 0.2 và bật rewire ở cấu hình chuẩn. Baseline OMPL RRT-Connect dùng đường exact gốc. Cả ba dùng eta/range 2.0, clearance step 0.2, log interval 20 ms và run ID bằng seed. Budget theo thời gian là 2.000 ms cho 2D và 5.000 ms cho 3D/4D. Tổng planning budget danh nghĩa là 6.100.000 ms.
+
+Reference ablation chạy riêng 50 lần. Mỗi biến thể chỉ đổi một tham số từ reference. Các ID là `ablation_reference`, `ablation_gamma_05`, `ablation_gamma_2`, `ablation_gamma_4`, `ablation_bias_0`, `ablation_bias_005` và `ablation_no_rewire`. Tham số chuẩn lấy từ `scripts/as14_selected.py`. Ma trận và argv nằm trong `scripts/experiments.py`.
+
+**Preflight trên host**
+
+```bash
+python3 -B scripts/run_experiments.py --dry-run --experiment main
+python3 -B scripts/run_experiments.py --dry-run --experiment ablation
+bash scripts/env_info.sh --host
+bash scripts/reproduce_all.sh --quick
+```
+
+Dry-run in từng lệnh cùng đường dẫn dự kiến. Quick build Release, chạy CTest và các bộ test Python, sau đó chạy ba planner và cả bảy cấu hình ablation trên `c1_b`, seed 0. Kết quả gồm 10 cặp CSV/meta, manifest, host record, `env.txt` và một dòng chi phí tham chiếu. Mỗi revision có một thư mục `build-as13-quick/<12-ký-tự-đầu-của-HEAD>/`, trong đó `build/` chứa executable quick và `results/` chứa dữ liệu quick. AS11 cần thống nhất cách đọc manifest quick và ghi bảng/hình vào root riêng trước khi nghiệm thu phân tích quick.
+
+**Chạy thực nghiệm chính thức**
+
+```bash
+bash scripts/reproduce_all.sh --full --raw-only
+```
+
+Lệnh trên build, test, ghi môi trường, chạy main rồi ablation bằng cùng executable, sinh chi phí tham chiếu cho tám scene test 2D bằng `imp_optimal`, và verify toàn bộ manifest. Mọi đợt chạy tái lập mới trên macOS (Docker Desktop) hoặc Linux (Docker Engine rootful local) đều phải chạy từ trạng thái sạch và giữ nguyên Git revision, binary, cấu hình máy host và Docker trong suốt toàn bộ đợt đo. Để tiếp tục một lần chạy bị ngắt, chạy lại cùng lệnh trên cùng checkout, máy và image. Khi đã có manifest, workflow dùng lại binary trong thư mục build ban đầu. Runner kiểm tra provenance và từng cặp CSV/meta trước khi skip. Nếu một cặp thiếu file hoặc khác cấu hình, lỗi chỉ rõ đường dẫn cần kiểm tra. Run vô nghiệm hoàn tất hợp lệ vẫn được tính.
+
+Khi đã có entry point thật của AS11 trên revision dùng cho thí nghiệm, chạy toàn bộ pipeline bằng:
+
+```bash
+bash scripts/reproduce_all.sh --full
+```
+
+Workflow kiểm tra `analysis/run_analysis.py` trước khi chạy full. Sau bước verify, workflow gọi `python3 analysis/run_analysis.py` tại `/workspace`, với input raw chỉ đọc gồm manifest và các cặp được liệt kê trong đó. Trạng thái hoàn tất end-to-end yêu cầu AS11 trả mã 0. Trên revision chưa tích hợp AS11, dùng `--full --raw-only` để bàn giao dữ liệu cho Hoàng.
+
+**Bàn giao và kiểm tra lại**
+
+- AS05 ghi `results/raw/<experiment>/<planner>/<scene>_<seed>.csv` và file `.meta` cùng tên.
+- AS13 quản lý `results/raw/as13_manifest.json` và `results/raw/as13_host.json`. Đường dẫn CSV/meta trong manifest tính từ `results/raw/`. AS11 nhóm theo experiment và planner để giữ riêng reference ablation. AS12 dùng workflow animation riêng qua `bash scripts/make_demo_videos.sh`.
+- `results/env.txt` là JSON đọc được bằng trình soạn thảo. Trường `provenance` dùng cùng contract với manifest, gồm Git revision, source state, hash executable/config và môi trường. Phần quan sát bổ sung ghi toolchain, linker, phiên bản thư viện và RAM khả dụng ở lần ghi đầu. CPU/RAM của Docker là tài nguyên engine báo về. Thông tin tùy chọn thiếu có giá trị `null`. Flags được ghi cho target của project. Flags dùng để build thư viện OMPL hệ thống chưa được xác minh.
+- `results/optimal.csv` do AS07 sinh, nối với kết quả 2D qua `scene_id`. AS11 lấy success theo `first_solution_ms` trong budget và tài nguyên thực từ dòng có `peak_memory_kb`. Khi lấy cost tại budget, chỉ dùng quan sát tại hoặc trước mốc đó.
+
+Để **chỉ verify** raw sau khi chạy, dùng lại binary, image và host record của đợt đo. Lệnh dưới chạy trên host, thu lại host record và đối chiếu với bản đã bàn giao trước khi xác minh:
+
+```bash
+(
+  set -euo pipefail
+  bash scripts/env_info.sh --host | python3 -c 'import json,sys; sys.exit(0 if json.load(sys.stdin) == json.load(open("results/raw/as13_host.json")) else "host record changed")'
+  image=$(python3 -c 'import json; print(json.load(open("results/raw/as13_host.json"))["image_id"])')
+  docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/workspace" -w /workspace "$image" \
+    python3 -B scripts/run_experiments.py --verify --binary build-as13-repro/imp_bench \
+    --host-record results/raw/as13_host.json
+)
+```
+
+**Bộ dữ liệu AS13 chính thức**
+
+Bộ dữ liệu thực nghiệm AS13 chính thức cho revision `ff25a8e` (1.800 run main và 350 run ablation; tổng 2.150 run) được đo trên một máy Apple M4 MacBook trong container Ubuntu 22.04 (Docker Desktop) và phân phối qua GitHub Release thay vì lưu trực tiếp trong Git history:
+
+- Archive trên GitHub Release (`as13-official-data-ff25a8e.tar.gz`): [as13-data-ff25a8e](https://github.com/tnkhiem00/informed-motion-planning/releases/tag/as13-data-ff25a8e)
+- File SHA-256 checksum trong repository: `results/datasets/SHA256SUMS`
+
+Sau khi tải về và đối chiếu checksum với `results/datasets/SHA256SUMS`, giải nén `as13-official-data-ff25a8e.tar.gz` tại thư mục gốc repository để khôi phục `results/raw/`, `results/env.txt` và `results/optimal.csv`.
+
 ### Chạy một lượt benchmark — AS05
 
 `imp_bench` chạy một planner trên một scene 2D, 3D hoặc 4D với seed và ngân sách
@@ -148,7 +218,7 @@ ctest --test-dir build-docker -R '^(BenchCli|BenchRun|CsvLogger|BenchmarkMetadat
 Sau khi build, chạy một hoặc nhiều scene để tạo bảng dùng cho optimality gap:
 
 ```bash
-./build/imp_optimal --scene tests/data/example_2d.scene --out results/optimal.csv
+./build/imp_optimal --scene tests/data/example_2d.scene --out build/example-optimal.csv
 ctest --test-dir build -R '^Optimal' --output-on-failure
 ```
 
@@ -166,7 +236,7 @@ mapfile -d '' scenes_2d < <(
   done
 )
 if ((${#scenes_2d[@]})); then
-  ./build/imp_optimal "${scenes_2d[@]}" --out results/optimal.csv
+  ./build/imp_optimal "${scenes_2d[@]}" --out build/example-optimal.csv
 fi
 ```
 
