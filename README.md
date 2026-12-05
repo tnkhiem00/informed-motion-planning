@@ -28,7 +28,7 @@ Bài tập lớn môn **Giải thuật Nâng cao** — Đề tài 1: *Informed &
 
 ### Tái lập thực nghiệm AS13
 
-Chạy từ thư mục gốc trên **macOS host**, với Python 3.9+, Bash và Docker Desktop. Sau khi clone, chạy `docker compose build dev` để có image Ubuntu 22.04. Workflow lấy image ID của service `dev`, mount repository tại `/workspace` và dùng chính image đó cho cả đợt chạy. Điều kiện đo chính thức và hướng dẫn cài đặt nằm trong [docs/setup.md](docs/setup.md).
+Chạy từ thư mục gốc trên **macOS host** (Docker Desktop) hoặc **Linux host** (Docker Engine rootful local; không hỗ trợ rootless Docker ở chế độ chạy chính thức), với Python 3.9+ và Bash. Sau khi clone, chạy `docker compose build dev` để có image Ubuntu 22.04. Workflow lấy image ID của service `dev`, mount repository tại `/workspace` và dùng chính image đó cho cả đợt chạy. Điều kiện đo chính thức và hướng dẫn cài đặt nằm trong [docs/setup.md](docs/setup.md).
 
 | Experiment | Planner, scene và seed | Số run | CSV + meta |
 |---|---|---:|---:|
@@ -51,13 +51,13 @@ bash scripts/reproduce_all.sh --quick
 
 Dry-run in từng lệnh cùng đường dẫn dự kiến. Quick build Release, chạy CTest và các bộ test Python, sau đó chạy ba planner và cả bảy cấu hình ablation trên `c1_b`, seed 0. Kết quả gồm 10 cặp CSV/meta, manifest, host record, `env.txt` và một dòng chi phí tham chiếu. Mỗi revision có một thư mục `build-as13-quick/<12-ký-tự-đầu-của-HEAD>/`, trong đó `build/` chứa executable quick và `results/` chứa dữ liệu quick. AS11 cần thống nhất cách đọc manifest quick và ghi bảng/hình vào root riêng trước khi nghiệm thu phân tích quick.
 
-**Chạy chính thức trên MacBook đã chọn**
+**Chạy thực nghiệm chính thức**
 
 ```bash
 bash scripts/reproduce_all.sh --full --raw-only
 ```
 
-Lệnh trên build, test, ghi môi trường, chạy main rồi ablation bằng cùng executable, sinh chi phí tham chiếu cho tám scene test 2D bằng `imp_optimal`, và verify toàn bộ manifest. Để tiếp tục một lần chạy bị ngắt, chạy lại cùng lệnh trên cùng checkout, máy và image. Khi đã có manifest, workflow dùng lại binary trong thư mục build ban đầu. Runner kiểm tra provenance và từng cặp CSV/meta trước khi skip. Nếu một cặp thiếu file hoặc khác cấu hình, lỗi chỉ rõ đường dẫn cần kiểm tra. Run vô nghiệm hoàn tất hợp lệ vẫn được tính.
+Lệnh trên build, test, ghi môi trường, chạy main rồi ablation bằng cùng executable, sinh chi phí tham chiếu cho tám scene test 2D bằng `imp_optimal`, và verify toàn bộ manifest. Mọi đợt chạy tái lập mới trên macOS (Docker Desktop) hoặc Linux (Docker Engine rootful local) đều phải chạy từ trạng thái sạch và giữ nguyên Git revision, binary, cấu hình máy host và Docker trong suốt toàn bộ đợt đo. Để tiếp tục một lần chạy bị ngắt, chạy lại cùng lệnh trên cùng checkout, máy và image. Khi đã có manifest, workflow dùng lại binary trong thư mục build ban đầu. Runner kiểm tra provenance và từng cặp CSV/meta trước khi skip. Nếu một cặp thiếu file hoặc khác cấu hình, lỗi chỉ rõ đường dẫn cần kiểm tra. Run vô nghiệm hoàn tất hợp lệ vẫn được tính.
 
 Khi đã có entry point thật của AS11 trên revision dùng cho thí nghiệm, chạy toàn bộ pipeline bằng:
 
@@ -89,7 +89,7 @@ Workflow kiểm tra `analysis/run_analysis.py` trước khi chạy full. Sau bư
 
 **Bộ dữ liệu AS13 chính thức**
 
-Bộ dữ liệu thực nghiệm AS13 đã xác minh cho revision `ff25a8e` (1.800 run main và 350 run ablation; tổng 2.150 run) được phân phối qua GitHub Release thay vì lưu trực tiếp trong Git history:
+Bộ dữ liệu thực nghiệm AS13 chính thức cho revision `ff25a8e` (1.800 run main và 350 run ablation; tổng 2.150 run) được đo trên một máy Apple M4 MacBook trong container Ubuntu 22.04 (Docker Desktop) và phân phối qua GitHub Release thay vì lưu trực tiếp trong Git history:
 
 - Archive trên GitHub Release (`as13-official-data-ff25a8e.tar.gz`): [as13-data-ff25a8e](https://github.com/tnkhiem00/informed-motion-planning/releases/tag/as13-data-ff25a8e)
 - File SHA-256 checksum trong repository: `results/datasets/SHA256SUMS`

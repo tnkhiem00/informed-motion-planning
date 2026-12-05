@@ -74,7 +74,9 @@ main() {
         echo 'AS11 unavailable: analysis/run_analysis.py is missing. Use --full --raw-only for validated data.' >&2
         return 1
     fi
-    host=$(bash scripts/env_info.sh --host)
+    local host_args=(--host)
+    if [[ "$mode" == full ]]; then host_args+=(--official); fi
+    host=$(bash scripts/env_info.sh "${host_args[@]}")
     image=$(python3 -c 'import json, sys; print(json.load(sys.stdin)["image_id"])' <<< "$host")
     local container=(docker run --rm --init -i --hostname as13-bench --user "$(id -u):$(id -g)"
         -v "$PWD:/workspace" -w /workspace)

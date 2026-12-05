@@ -14,7 +14,7 @@ import tempfile
 
 from as13_validation import require
 from experiments import OFFICIAL
-from run_experiments import digest, provenance, read_if_present, validate_environment
+from run_experiments import digest, provenance, read_if_present, validate_environment, validate_host_record
 
 
 def output(*argv, optional=False):
@@ -31,8 +31,46 @@ def first_line(*argv):
     return text.splitlines()[0] if text else None
 
 
-def host_record(image):
+def linux_machine_id():
+    for path in ("/etc/machine-id", "/var/lib/dbus/machine-id"):
+        try:
+            value = read_if_present(path)
+        except OSError:
+            continue
+        if value and re.fullmatch(r"[0-9a-fA-F]{32}", value) and any(ch != "0" for ch in value):
+            return value
+    return ""
+
+
+def docker_endpoint():
+    # Match Docker CLI precedence: DOCKER_HOST overrides DOCKER_CONTEXT and the configured context
+    host = (os.environ.get("DOCKER_HOST") or "").strip()
+    if host:
+        return host
+    context = (os.environ.get("DOCKER_CONTEXT") or "").strip()
+    argv = ["docker", "context", "inspect"]
+    if context:
+        argv.append(context)
+    argv.extend(["--format", "{{.Endpoints.docker.Host}}"])
+    return output(*argv)
+
+
+def is_rootless_security(raw):
+    options = json.loads(raw) if raw else []
+    return isinstance(options, list) and any(
+        isinstance(opt, str) and (opt == "name=rootless" or opt.startswith("name=rootless,"))
+        for opt in options)
+
+
+def host_record(image, official=False):
     system = platform.system()
+    # Reject unsupported hosts and remote Docker endpoints before contacting any daemon
+    if official:
+        require(system in ("Darwin", "Linux"), "official runs require a macOS or Linux host")
+    endpoint = docker_endpoint()
+    local_socket = endpoint.startswith("unix://") and len(endpoint) > len("unix://")
+    if official:
+        require(local_socket, "official runs require a local Docker socket")
     record = {"host_os": system, "host_arch": platform.machine()}
     if system == "Darwin":
         def sysctl(key):
@@ -54,20 +92,25 @@ def host_record(image):
             with plist.open("rb") as stream:
                 record["docker_desktop_version"] = plistlib.load(stream).get("CFBundleShortVersionString")
     else:
-        machine = read_if_present("/etc/machine-id") or ""
+        machine = linux_machine_id()
         record.update(logical_cpus=os.cpu_count(), host_release=platform.release())
     # Hash the hardware ID locally so the handover contains no serial or hostname
     record["machine_id"] = digest(("as13:" + machine).encode()) if machine else None
     record.setdefault("docker_desktop_version", None)
-    engine = output("docker", "info", "--format", "{{.NCPU}}\n{{.MemTotal}}\n{{.OperatingSystem}}")
-    cpus, memory, engine_os = engine.splitlines()
-    endpoint = os.environ.get("DOCKER_HOST") or output(
-        "docker", "context", "inspect", "--format", "{{.Endpoints.docker.Host}}")
+    engine = output("docker", "info", "--format",
+                    "{{.NCPU}}\n{{.MemTotal}}\n{{.OperatingSystem}}\n{{json .SecurityOptions}}")
+    cpus, memory, engine_os, security_raw = engine.splitlines()
+    if is_rootless_security(security_raw):
+        record["docker_rootless"] = True
+        if official:
+            require(False, "official runs require rootful Docker (rootless Docker is not supported)")
     record.update(docker_cpus=int(cpus), docker_memory_bytes=int(memory), docker_os=engine_os,
-                  local_socket=endpoint.startswith("unix://"),
+                  local_socket=local_socket,
                   docker_version=output("docker", "version", "--format",
                                         "client={{.Client.Version}} server={{.Server.Version}}"),
                   image_id=output("docker", "image", "inspect", image, "--format", "{{.Id}}"))
+    if official:
+        validate_host_record(record)
     return record
 
 
@@ -92,8 +135,7 @@ def record_environment(binary, destination, mode, host):
     official = OFFICIAL.parent.resolve()
     if mode == "full":
         require(destination == official, "expected the official results directory")
-        require(host.get("host_os") == "Darwin" and host.get("docker_os") == "Docker Desktop"
-                and host.get("local_socket"), "official runs require Docker Desktop on the benchmark Mac")
+        validate_host_record(host)
     else:
         require(not (destination.is_relative_to(official) or official.is_relative_to(destination)),
                 "quick environment records must be outside results")
@@ -170,7 +212,9 @@ def analysis_view(raw, view, manifest):
 def main(args):
     action, *params = args
     if action == "host":
-        print(json.dumps(host_record(*params), sort_keys=True))
+        require(len(params) == 1 or (len(params) == 2 and params[1] == "--official"),
+                "expected host IMAGE [--official]")
+        print(json.dumps(host_record(params[0], official=len(params) == 2), sort_keys=True))
     elif action == "record":
         binary, destination, mode = params
         record_environment(Path(binary).resolve(), Path(destination).resolve(), mode, json.load(sys.stdin))

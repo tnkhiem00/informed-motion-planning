@@ -43,7 +43,7 @@
 
 | Hạng mục | Lựa chọn |
 | :--- | :--- |
-| OS tham chiếu | Ubuntu 22.04. AS13 đo trong container Ubuntu 22.04 trên cùng một MacBook dùng Docker Desktop |
+| OS tham chiếu | Ubuntu 22.04. Quy trình tái lập AS13 hỗ trợ Docker trên Linux (rootful local) và macOS (Docker Desktop); bộ dữ liệu chính thức đo trong container Ubuntu 22.04 trên cùng một MacBook Apple M4 |
 | C++ | C++17, GCC ≥ 11, CMake ≥ 3.16, build `Release` (`-O3 -DNDEBUG`) cho thực nghiệm |
 | Thư viện C++ | `Eigen3` (apt), `OMPL` (apt `libompl-dev`), `GoogleTest` (CMake `FetchContent`, không cần cài) |
 | Python | 3.10+, `numpy`, `pandas`, `scipy`, `matplotlib` (ghi trong `analysis/requirements.txt`); `ffmpeg` cho video |

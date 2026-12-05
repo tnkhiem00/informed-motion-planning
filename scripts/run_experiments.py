@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import shlex
 import shutil
 import signal
@@ -64,7 +65,7 @@ def provenance(binary, root, host_record):
     env["memory"] = next((line for line in mem.splitlines() if line.startswith("MemTotal:")), None)
     env["cgroup"] = {key: read_if_present(Path("/sys/fs/cgroup") / key)
                      for key in ("cpu.max", "memory.max", "cpuset.cpus.effective")}
-    # The Mac model and Docker image ID come from the host running Compose
+    # Host hardware identity and Docker image ID come from the host running Compose
     if host_record:
         env["host_record"] = json.loads(host_record.read_text())
         require(isinstance(env["host_record"], dict) and env["host_record"], "empty host record")
@@ -93,6 +94,38 @@ def provenance(binary, root, host_record):
                 configuration_sha256=config, environment=env, cwd=str(ROOT))
 
 
+def positive_int(value):
+    return type(value) is int and value > 0
+
+
+def non_empty_text(value):
+    return isinstance(value, str) and bool(value.strip())
+
+
+def validate_host_record(host):
+    require(isinstance(host, dict) and host, "official runs require --host-record")
+    host_os = host.get("host_os")
+    require(host_os in ("Darwin", "Linux"), "official runs require a macOS or Linux host")
+    require(host.get("local_socket") is True, "official runs require a local Docker socket")
+    require(host.get("docker_rootless") in (None, False),
+            "official runs require rootful Docker (rootless Docker is not supported)")
+    if host_os == "Darwin":
+        require(host.get("docker_os") == "Docker Desktop", "official macOS runs require Docker Desktop")
+    machine_id = host.get("machine_id")
+    require(isinstance(machine_id, str) and bool(re.fullmatch(r"[0-9a-f]{64}", machine_id)),
+            "official --host-record requires a valid SHA-256 machine_id")
+    image_id = host.get("image_id")
+    require(isinstance(image_id, str) and bool(re.fullmatch(r"sha256:[0-9a-f]{64}", image_id)),
+            "official --host-record requires a valid Docker image_id")
+    require(positive_int(host.get("docker_cpus")), "official --host-record requires positive integer docker_cpus")
+    require(positive_int(host.get("docker_memory_bytes")),
+            "official --host-record requires positive integer docker_memory_bytes")
+    if host_os == "Darwin":
+        for key in ("model", "chip"):
+            require(non_empty_text(host.get(key)), f"official --host-record requires non-empty {key}")
+        require(positive_int(host.get("ram_bytes")), "official --host-record requires positive integer ram_bytes")
+
+
 def validate_environment(env, official):
     flags = (env["compile_flags"] or "").split()
     optimizations = [flag for flag in flags if flag.startswith("-O")]
@@ -100,10 +133,7 @@ def validate_environment(env, official):
             optimizations[-1:] == ["-O3"] and "-DNDEBUG" in flags,
             "expected Release -O3 -DNDEBUG build")
     if official:
-        fields = ("machine_id", "model", "chip", "ram_bytes", "docker_cpus",
-                  "docker_memory_bytes", "image_id")
-        require(all(env.get("host_record", {}).get(k) for k in fields),
-                "official --host-record requires " + ", ".join(fields))
+        validate_host_record(env.get("host_record"))
         require(env["in_docker"] and 'VERSION_ID="22.04"' in (env["os_release"] or ""),
                 "official runs require the Ubuntu 22.04 Docker environment")
 
@@ -226,7 +256,7 @@ def main(argv=None):
     parser.add_argument("--pilot", action="store_true", help="use c1_b and seed 0 in a separate root")
     parser.add_argument("--binary", type=Path, default=ROOT / "build-docker/imp_bench")
     parser.add_argument("--output-root", type=Path)
-    parser.add_argument("--host-record", type=Path, help="Mac/Docker JSON: machine_id, model, chip, ram_bytes, docker_cpus, docker_memory_bytes, image_id")
+    parser.add_argument("--host-record", type=Path, help="Host/Docker JSON from env_info.sh --host")
     args = parser.parse_args(argv)
     binary = args.binary.resolve()
     default = ROOT / "build-as13-pilot/raw" if args.pilot else OFFICIAL
