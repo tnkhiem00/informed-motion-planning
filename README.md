@@ -288,8 +288,16 @@ Kết quả và phân tích các hàm tốn CPU nhất được lưu tại `resu
 # Kiểm tra nhanh các đầu ra §I.9 trên workspace hiện tại
 python3 -B scripts/verify_phase1.py
 
-# Kiểm tra nghiêm ngặt toàn bộ 5 tiêu chí (gồm CTest/Python tests trong Docker, video AS12 và bản tái lập sạch)
+# Kiểm tra nghiêm ngặt trên workspace hiện tại (dùng video AS12 và bản tái lập sạch)
 python3 -B scripts/verify_phase1.py \
+  --videos-dir /tmp/imp-as15-repro/results/videos \
+  --repro-dir /tmp/imp-as15-repro \
+  --strict
+
+# Kiểm tra nghiêm ngặt toàn bộ 5 tiêu chí trên bản tái lập sạch (gồm CTest/Python tests trong Docker)
+# (Nếu kiểm tra trên workspace đã build theo docs/setup.md, bỏ --root và dùng mặc định --build-dir build-docker)
+python3 -B scripts/verify_phase1.py \
+  --root /tmp/imp-as15-repro \
   --run-tests --use-docker-tests --build-dir build-as13-repro \
   --videos-dir /tmp/imp-as15-repro/results/videos \
   --repro-dir /tmp/imp-as15-repro \
