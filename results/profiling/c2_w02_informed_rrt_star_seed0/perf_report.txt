@@ -1,0 +1,738 @@
+=== Flat Profile (Self Time, --no-children) ===
+# To display the perf.data header info, please use --header/--header-only options.
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 9K of event 'cpu-clock'
+# Event count (approx.): 9898898889
+#
+# Overhead  Command    Shared Object         Symbol                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           
+# ........  .........  ....................  .................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................
+#
+    31.78%  imp_bench  imp_bench             [.] imp::KdTree<2>::nearRec
+            |
+            ---imp::KdTree<2>::nearRec
+               |          
+               |--30.40%--imp::KdTree<2>::nearRec
+               |          |          
+               |           --30.07%--imp::RRTStar<2>::solve
+               |                     imp::bench::executeRRTStar<2>
+               |                     imp::bench::detail::executeRun<2>
+               |                     imp::bench::runBenchmark
+               |                     main
+               |                     0x75eb2f229d90
+               |          
+                --1.39%--imp::RRTStar<2>::solve
+                          imp::bench::executeRRTStar<2>
+                          imp::bench::detail::executeRun<2>
+                          imp::bench::runBenchmark
+                          main
+                          0x75eb2f229d90
+
+    15.55%  imp_bench  imp_bench             [.] imp::RRTStar<2>::solve
+            |
+            ---imp::RRTStar<2>::solve
+               imp::bench::executeRRTStar<2>
+               imp::bench::detail::executeRun<2>
+               imp::bench::runBenchmark
+               main
+               0x75eb2f229d90
+
+    12.91%  imp_bench  [vdso]                [.] __vdso_clock_gettime
+            |
+            ---__vdso_clock_gettime
+               |          
+                --12.59%--clock_gettime
+                          |          
+                           --12.29%--imp::bench::detail::BenchmarkControl<2>::beforeValidation
+                                     imp::RRTStar<2>::solve
+                                     imp::bench::executeRRTStar<2>
+                                     imp::bench::detail::executeRun<2>
+                                     imp::bench::runBenchmark
+                                     main
+                                     0x75eb2f229d90
+
+    10.10%  imp_bench  imp_bench             [.] imp::Tree<2>::changeParent
+            |
+            ---imp::Tree<2>::changeParent
+               imp::RRTStar<2>::solve
+               imp::bench::executeRRTStar<2>
+               imp::bench::detail::executeRun<2>
+               imp::bench::runBenchmark
+               main
+               0x75eb2f229d90
+
+     8.31%  imp_bench  imp_bench             [.] imp::bench::detail::BenchmarkControl<2>::beforeValidation
+            |
+            ---imp::bench::detail::BenchmarkControl<2>::beforeValidation
+               |          
+                --8.14%--imp::RRTStar<2>::solve
+                          imp::bench::executeRRTStar<2>
+                          imp::bench::detail::executeRun<2>
+                          imp::bench::runBenchmark
+                          main
+                          0x75eb2f229d90
+
+     5.15%  imp_bench  imp_bench             [.] imp::KdTree<2>::nearestRec
+            |
+            ---imp::KdTree<2>::nearestRec
+               |          
+               |--3.52%--imp::KdTree<2>::nearestRec
+               |          |          
+               |           --3.46%--imp::RRTStar<2>::solve
+               |                     imp::bench::executeRRTStar<2>
+               |                     imp::bench::detail::executeRun<2>
+               |                     imp::bench::runBenchmark
+               |                     main
+               |                     0x75eb2f229d90
+               |          
+                --1.62%--imp::RRTStar<2>::solve
+                          imp::bench::executeRRTStar<2>
+                          imp::bench::detail::executeRun<2>
+                          imp::bench::runBenchmark
+                          main
+                          0x75eb2f229d90
+
+     3.97%  imp_bench  libc.so.6             [.] 0x00000000001a0899
+            |
+            ---0x75eb2f3a0899
+               |          
+               |--2.81%--imp::RRTStar<2>::solve
+               |          imp::bench::executeRRTStar<2>
+               |          imp::bench::detail::executeRun<2>
+               |          imp::bench::runBenchmark
+               |          main
+               |          0x75eb2f229d90
+               |          
+                --1.16%--imp::bench::executeRRTStar<2>
+                          imp::bench::detail::executeRun<2>
+                          imp::bench::runBenchmark
+                          main
+                          0x75eb2f229d90
+
+     3.45%  imp_bench  libc.so.6             [.] 0x00000000001a08c5
+            |
+            ---0x75eb2f3a08c5
+               |          
+               |--2.32%--imp::RRTStar<2>::solve
+               |          imp::bench::executeRRTStar<2>
+               |          imp::bench::detail::executeRun<2>
+               |          imp::bench::runBenchmark
+               |          main
+               |          0x75eb2f229d90
+               |          
+                --1.13%--imp::bench::executeRRTStar<2>
+                          imp::bench::detail::executeRun<2>
+                          imp::bench::runBenchmark
+                          main
+                          0x75eb2f229d90
+
+     1.21%  imp_bench  libc.so.6             [.] 0x00000000001a08a6
+            |
+            ---0x75eb2f3a08a6
+               |          
+                --0.88%--imp::RRTStar<2>::solve
+                          imp::bench::executeRRTStar<2>
+                          imp::bench::detail::executeRun<2>
+                          imp::bench::runBenchmark
+                          main
+                          0x75eb2f229d90
+
+     0.66%  imp_bench  libc.so.6             [.] clock_gettime
+            |
+            ---clock_gettime
+               |          
+                --0.64%--imp::bench::detail::BenchmarkControl<2>::beforeValidation
+                          imp::RRTStar<2>::solve
+                          imp::bench::executeRRTStar<2>
+                          imp::bench::detail::executeRun<2>
+                          imp::bench::runBenchmark
+                          main
+                          0x75eb2f229d90
+
+     0.65%  imp_bench  imp_bench             [.] std::__introselect<__gnu_cxx::__normal_iterator<imp::KdTree<2>::Node*, std::vector<imp::KdTree<2>::Node, std::allocator<imp::KdTree<2>::Node> > >, long, __gnu_cxx::__ops::_Iter_comp_iter<imp::KdTree<2>::build(std::vector<imp::KdTree<2>::Node, std::allocator<imp::KdTree<2>::Node> >&, int, int, int)::{lambda(imp::KdTree<2>::Node const&, imp::KdTree<2>::Node const&)#1}> >
+            |
+            ---std::__introselect<__gnu_cxx::__normal_iterator<imp::KdTree<2>::Node*, std::vector<imp::KdTree<2>::Node, std::allocator<imp::KdTree<2>::Node> > >, long, __gnu_cxx::__ops::_Iter_comp_iter<imp::KdTree<2>::build(std::vector<imp::KdTree<2>::Node, std::allocator<imp::KdTree<2>::Node> >&, int, int, int)::{lambda(imp::KdTree<2>::Node const&, imp::KdTree<2>::Node const&)#1}> >
+               |          
+                --0.51%--imp::KdTree<2>::build
+
+     0.53%  imp_bench  imp_bench             [.] imp::KdTree<2>::insert
+            |
+            ---imp::KdTree<2>::insert
+               imp::RRTStar<2>::solve
+               imp::bench::executeRRTStar<2>
+               imp::bench::detail::executeRun<2>
+               imp::bench::runBenchmark
+               main
+               0x75eb2f229d90
+
+
+
+#
+# (Cannot load tips.txt file, please install perf!)
+#
+
+=== Call-Graph Profile (Children) ===
+# To display the perf.data header info, please use --header/--header-only options.
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 9K of event 'cpu-clock'
+# Event count (approx.): 9898898889
+#
+# Children      Self  Command    Shared Object         Symbol                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           
+# ........  ........  .........  ....................  .................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................
+#
+    99.35%     0.00%  imp_bench  libc.so.6             [.] 0x000075eb2f229d90
+            |
+            ---0x75eb2f229d90
+               main
+               imp::bench::runBenchmark
+               imp::bench::detail::executeRun<2>
+               imp::bench::executeRRTStar<2>
+               |          
+               |--95.70%--imp::RRTStar<2>::solve
+               |          |          
+               |          |--31.80%--imp::KdTree<2>::nearRec
+               |          |          |          
+               |          |           --30.42%--imp::KdTree<2>::nearRec
+               |          |          
+               |          |--22.30%--imp::bench::detail::BenchmarkControl<2>::beforeValidation
+               |          |          |          
+               |          |           --12.94%--clock_gettime
+               |          |                     |          
+               |          |                      --12.31%--__vdso_clock_gettime
+               |          |          
+               |          |--10.13%--imp::Tree<2>::changeParent
+               |          |          
+               |          |--5.14%--imp::KdTree<2>::nearestRec
+               |          |          |          
+               |          |           --3.52%--imp::KdTree<2>::nearestRec
+               |          |          
+               |          |--2.81%--0x75eb2f3a0899
+               |          |          
+               |          |--2.32%--0x75eb2f3a08c5
+               |          |          
+               |          |--1.63%--imp::KdTree<2>::insert
+               |          |          |          
+               |          |           --0.86%--imp::KdTree<2>::build
+               |          |                     |          
+               |          |                      --0.72%--imp::KdTree<2>::build
+               |          |                                |          
+               |          |                                 --0.68%--imp::KdTree<2>::build
+               |          |                                           |          
+               |          |                                            --0.61%--imp::KdTree<2>::build
+               |          |                                                      |          
+               |          |                                                       --0.53%--imp::KdTree<2>::build
+               |          |          
+               |          |--0.88%--0x75eb2f3a08a6
+               |          |          
+               |          |--0.72%--std::_Function_handler<Eigen::Matrix<double, 2, 1, 0, 2, 1> (double, std::mersenne_twister_engine<unsigned long, 64ul, 312ul, 156ul, 31ul, 13043109905998158313ul, 29ul, 6148914691236517205ul, 17ul, 8202884508482404352ul, 37ul, 18444473444759240704ul, 43ul, 6364136223846793005ul>&), imp::bench::executeRRTStar<2>(imp::bench::PlannerContext<2>&)::{lambda(double, std::mersenne_twister_engine<unsigned long, 64ul, 312ul, 156ul, 31ul, 13043109905998158313ul, 29ul, 6148914691236517205ul, 17ul, 8202884508482404352ul, 37ul, 18444473444759240704ul, 43ul, 6364136223846793005ul>&)#1}>::_M_invoke
+               |          |          |          
+               |          |           --0.55%--imp::HyperellipsoidSampler<2>::sample
+               |          |          
+               |           --0.53%--imp::RRTStar<2>::solve(unsigned long, std::function<void (imp::RRTStar<2>::Result const&)>, imp::bench::PlannerContext<2>*) const::{lambda()#6}::operator()
+               |          
+               |--1.16%--0x75eb2f3a0899
+               |          
+                --1.13%--0x75eb2f3a08c5
+
+    99.35%     0.00%  imp_bench  imp_bench             [.] main
+            |
+            ---main
+               imp::bench::runBenchmark
+               imp::bench::detail::executeRun<2>
+               imp::bench::executeRRTStar<2>
+               |          
+               |--95.70%--imp::RRTStar<2>::solve
+               |          |          
+               |          |--31.80%--imp::KdTree<2>::nearRec
+               |          |          |          
+               |          |           --30.42%--imp::KdTree<2>::nearRec
+               |          |          
+               |          |--22.30%--imp::bench::detail::BenchmarkControl<2>::beforeValidation
+               |          |          |          
+               |          |           --12.94%--clock_gettime
+               |          |                     |          
+               |          |                      --12.31%--__vdso_clock_gettime
+               |          |          
+               |          |--10.13%--imp::Tree<2>::changeParent
+               |          |          
+               |          |--5.14%--imp::KdTree<2>::nearestRec
+               |          |          |          
+               |          |           --3.52%--imp::KdTree<2>::nearestRec
+               |          |          
+               |          |--2.81%--0x75eb2f3a0899
+               |          |          
+               |          |--2.32%--0x75eb2f3a08c5
+               |          |          
+               |          |--1.63%--imp::KdTree<2>::insert
+               |          |          |          
+               |          |           --0.86%--imp::KdTree<2>::build
+               |          |                     |          
+               |          |                      --0.72%--imp::KdTree<2>::build
+               |          |                                |          
+               |          |                                 --0.68%--imp::KdTree<2>::build
+               |          |                                           |          
+               |          |                                            --0.61%--imp::KdTree<2>::build
+               |          |                                                      |          
+               |          |                                                       --0.53%--imp::KdTree<2>::build
+               |          |          
+               |          |--0.88%--0x75eb2f3a08a6
+               |          |          
+               |          |--0.72%--std::_Function_handler<Eigen::Matrix<double, 2, 1, 0, 2, 1> (double, std::mersenne_twister_engine<unsigned long, 64ul, 312ul, 156ul, 31ul, 13043109905998158313ul, 29ul, 6148914691236517205ul, 17ul, 8202884508482404352ul, 37ul, 18444473444759240704ul, 43ul, 6364136223846793005ul>&), imp::bench::executeRRTStar<2>(imp::bench::PlannerContext<2>&)::{lambda(double, std::mersenne_twister_engine<unsigned long, 64ul, 312ul, 156ul, 31ul, 13043109905998158313ul, 29ul, 6148914691236517205ul, 17ul, 8202884508482404352ul, 37ul, 18444473444759240704ul, 43ul, 6364136223846793005ul>&)#1}>::_M_invoke
+               |          |          |          
+               |          |           --0.55%--imp::HyperellipsoidSampler<2>::sample
+               |          |          
+               |           --0.53%--imp::RRTStar<2>::solve(unsigned long, std::function<void (imp::RRTStar<2>::Result const&)>, imp::bench::PlannerContext<2>*) const::{lambda()#6}::operator()
+               |          
+               |--1.16%--0x75eb2f3a0899
+               |          
+                --1.13%--0x75eb2f3a08c5
+
+    99.35%     0.00%  imp_bench  imp_bench             [.] imp::bench::runBenchmark
+            |
+            ---imp::bench::runBenchmark
+               imp::bench::detail::executeRun<2>
+               imp::bench::executeRRTStar<2>
+               |          
+               |--95.70%--imp::RRTStar<2>::solve
+               |          |          
+               |          |--31.80%--imp::KdTree<2>::nearRec
+               |          |          |          
+               |          |           --30.42%--imp::KdTree<2>::nearRec
+               |          |          
+               |          |--22.30%--imp::bench::detail::BenchmarkControl<2>::beforeValidation
+               |          |          |          
+               |          |           --12.94%--clock_gettime
+               |          |                     |          
+               |          |                      --12.31%--__vdso_clock_gettime
+               |          |          
+               |          |--10.13%--imp::Tree<2>::changeParent
+               |          |          
+               |          |--5.14%--imp::KdTree<2>::nearestRec
+               |          |          |          
+               |          |           --3.52%--imp::KdTree<2>::nearestRec
+               |          |          
+               |          |--2.81%--0x75eb2f3a0899
+               |          |          
+               |          |--2.32%--0x75eb2f3a08c5
+               |          |          
+               |          |--1.63%--imp::KdTree<2>::insert
+               |          |          |          
+               |          |           --0.86%--imp::KdTree<2>::build
+               |          |                     |          
+               |          |                      --0.72%--imp::KdTree<2>::build
+               |          |                                |          
+               |          |                                 --0.68%--imp::KdTree<2>::build
+               |          |                                           |          
+               |          |                                            --0.61%--imp::KdTree<2>::build
+               |          |                                                      |          
+               |          |                                                       --0.53%--imp::KdTree<2>::build
+               |          |          
+               |          |--0.88%--0x75eb2f3a08a6
+               |          |          
+               |          |--0.72%--std::_Function_handler<Eigen::Matrix<double, 2, 1, 0, 2, 1> (double, std::mersenne_twister_engine<unsigned long, 64ul, 312ul, 156ul, 31ul, 13043109905998158313ul, 29ul, 6148914691236517205ul, 17ul, 8202884508482404352ul, 37ul, 18444473444759240704ul, 43ul, 6364136223846793005ul>&), imp::bench::executeRRTStar<2>(imp::bench::PlannerContext<2>&)::{lambda(double, std::mersenne_twister_engine<unsigned long, 64ul, 312ul, 156ul, 31ul, 13043109905998158313ul, 29ul, 6148914691236517205ul, 17ul, 8202884508482404352ul, 37ul, 18444473444759240704ul, 43ul, 6364136223846793005ul>&)#1}>::_M_invoke
+               |          |          |          
+               |          |           --0.55%--imp::HyperellipsoidSampler<2>::sample
+               |          |          
+               |           --0.53%--imp::RRTStar<2>::solve(unsigned long, std::function<void (imp::RRTStar<2>::Result const&)>, imp::bench::PlannerContext<2>*) const::{lambda()#6}::operator()
+               |          
+               |--1.16%--0x75eb2f3a0899
+               |          
+                --1.13%--0x75eb2f3a08c5
+
+    99.35%     0.00%  imp_bench  imp_bench             [.] imp::bench::detail::executeRun<2>
+            |
+            ---imp::bench::detail::executeRun<2>
+               imp::bench::executeRRTStar<2>
+               |          
+               |--95.70%--imp::RRTStar<2>::solve
+               |          |          
+               |          |--31.80%--imp::KdTree<2>::nearRec
+               |          |          |          
+               |          |           --30.42%--imp::KdTree<2>::nearRec
+               |          |          
+               |          |--22.30%--imp::bench::detail::BenchmarkControl<2>::beforeValidation
+               |          |          |          
+               |          |           --12.94%--clock_gettime
+               |          |                     |          
+               |          |                      --12.31%--__vdso_clock_gettime
+               |          |          
+               |          |--10.13%--imp::Tree<2>::changeParent
+               |          |          
+               |          |--5.14%--imp::KdTree<2>::nearestRec
+               |          |          |          
+               |          |           --3.52%--imp::KdTree<2>::nearestRec
+               |          |          
+               |          |--2.81%--0x75eb2f3a0899
+               |          |          
+               |          |--2.32%--0x75eb2f3a08c5
+               |          |          
+               |          |--1.63%--imp::KdTree<2>::insert
+               |          |          |          
+               |          |           --0.86%--imp::KdTree<2>::build
+               |          |                     |          
+               |          |                      --0.72%--imp::KdTree<2>::build
+               |          |                                |          
+               |          |                                 --0.68%--imp::KdTree<2>::build
+               |          |                                           |          
+               |          |                                            --0.61%--imp::KdTree<2>::build
+               |          |                                                      |          
+               |          |                                                       --0.53%--imp::KdTree<2>::build
+               |          |          
+               |          |--0.88%--0x75eb2f3a08a6
+               |          |          
+               |          |--0.72%--std::_Function_handler<Eigen::Matrix<double, 2, 1, 0, 2, 1> (double, std::mersenne_twister_engine<unsigned long, 64ul, 312ul, 156ul, 31ul, 13043109905998158313ul, 29ul, 6148914691236517205ul, 17ul, 8202884508482404352ul, 37ul, 18444473444759240704ul, 43ul, 6364136223846793005ul>&), imp::bench::executeRRTStar<2>(imp::bench::PlannerContext<2>&)::{lambda(double, std::mersenne_twister_engine<unsigned long, 64ul, 312ul, 156ul, 31ul, 13043109905998158313ul, 29ul, 6148914691236517205ul, 17ul, 8202884508482404352ul, 37ul, 18444473444759240704ul, 43ul, 6364136223846793005ul>&)#1}>::_M_invoke
+               |          |          |          
+               |          |           --0.55%--imp::HyperellipsoidSampler<2>::sample
+               |          |          
+               |           --0.53%--imp::RRTStar<2>::solve(unsigned long, std::function<void (imp::RRTStar<2>::Result const&)>, imp::bench::PlannerContext<2>*) const::{lambda()#6}::operator()
+               |          
+               |--1.16%--0x75eb2f3a0899
+               |          
+                --1.13%--0x75eb2f3a08c5
+
+    99.35%     0.00%  imp_bench  imp_bench             [.] imp::bench::executeRRTStar<2>
+            |
+            ---imp::bench::executeRRTStar<2>
+               |          
+               |--95.70%--imp::RRTStar<2>::solve
+               |          |          
+               |          |--31.80%--imp::KdTree<2>::nearRec
+               |          |          |          
+               |          |           --30.42%--imp::KdTree<2>::nearRec
+               |          |          
+               |          |--22.30%--imp::bench::detail::BenchmarkControl<2>::beforeValidation
+               |          |          |          
+               |          |           --12.94%--clock_gettime
+               |          |                     |          
+               |          |                      --12.31%--__vdso_clock_gettime
+               |          |          
+               |          |--10.13%--imp::Tree<2>::changeParent
+               |          |          
+               |          |--5.14%--imp::KdTree<2>::nearestRec
+               |          |          |          
+               |          |           --3.52%--imp::KdTree<2>::nearestRec
+               |          |          
+               |          |--2.81%--0x75eb2f3a0899
+               |          |          
+               |          |--2.32%--0x75eb2f3a08c5
+               |          |          
+               |          |--1.63%--imp::KdTree<2>::insert
+               |          |          |          
+               |          |           --0.86%--imp::KdTree<2>::build
+               |          |                     |          
+               |          |                      --0.72%--imp::KdTree<2>::build
+               |          |                                |          
+               |          |                                 --0.68%--imp::KdTree<2>::build
+               |          |                                           |          
+               |          |                                            --0.61%--imp::KdTree<2>::build
+               |          |                                                      |          
+               |          |                                                       --0.53%--imp::KdTree<2>::build
+               |          |          
+               |          |--0.88%--0x75eb2f3a08a6
+               |          |          
+               |          |--0.72%--std::_Function_handler<Eigen::Matrix<double, 2, 1, 0, 2, 1> (double, std::mersenne_twister_engine<unsigned long, 64ul, 312ul, 156ul, 31ul, 13043109905998158313ul, 29ul, 6148914691236517205ul, 17ul, 8202884508482404352ul, 37ul, 18444473444759240704ul, 43ul, 6364136223846793005ul>&), imp::bench::executeRRTStar<2>(imp::bench::PlannerContext<2>&)::{lambda(double, std::mersenne_twister_engine<unsigned long, 64ul, 312ul, 156ul, 31ul, 13043109905998158313ul, 29ul, 6148914691236517205ul, 17ul, 8202884508482404352ul, 37ul, 18444473444759240704ul, 43ul, 6364136223846793005ul>&)#1}>::_M_invoke
+               |          |          |          
+               |          |           --0.55%--imp::HyperellipsoidSampler<2>::sample
+               |          |          
+               |           --0.53%--imp::RRTStar<2>::solve(unsigned long, std::function<void (imp::RRTStar<2>::Result const&)>, imp::bench::PlannerContext<2>*) const::{lambda()#6}::operator()
+               |          
+               |--1.16%--0x75eb2f3a0899
+               |          
+                --1.13%--0x75eb2f3a08c5
+
+    95.70%    15.55%  imp_bench  imp_bench             [.] imp::RRTStar<2>::solve
+            |          
+            |--80.15%--imp::RRTStar<2>::solve
+            |          |          
+            |          |--31.80%--imp::KdTree<2>::nearRec
+            |          |          |          
+            |          |           --30.42%--imp::KdTree<2>::nearRec
+            |          |          
+            |          |--22.30%--imp::bench::detail::BenchmarkControl<2>::beforeValidation
+            |          |          |          
+            |          |           --12.94%--clock_gettime
+            |          |                     |          
+            |          |                      --12.31%--__vdso_clock_gettime
+            |          |          
+            |          |--10.13%--imp::Tree<2>::changeParent
+            |          |          
+            |          |--5.14%--imp::KdTree<2>::nearestRec
+            |          |          |          
+            |          |           --3.52%--imp::KdTree<2>::nearestRec
+            |          |          
+            |          |--2.81%--0x75eb2f3a0899
+            |          |          
+            |          |--2.32%--0x75eb2f3a08c5
+            |          |          
+            |          |--1.63%--imp::KdTree<2>::insert
+            |          |          |          
+            |          |           --0.86%--imp::KdTree<2>::build
+            |          |                     |          
+            |          |                      --0.72%--imp::KdTree<2>::build
+            |          |                                |          
+            |          |                                 --0.68%--imp::KdTree<2>::build
+            |          |                                           |          
+            |          |                                            --0.61%--imp::KdTree<2>::build
+            |          |                                                      |          
+            |          |                                                       --0.53%--imp::KdTree<2>::build
+            |          |          
+            |          |--0.88%--0x75eb2f3a08a6
+            |          |          
+            |          |--0.72%--std::_Function_handler<Eigen::Matrix<double, 2, 1, 0, 2, 1> (double, std::mersenne_twister_engine<unsigned long, 64ul, 312ul, 156ul, 31ul, 13043109905998158313ul, 29ul, 6148914691236517205ul, 17ul, 8202884508482404352ul, 37ul, 18444473444759240704ul, 43ul, 6364136223846793005ul>&), imp::bench::executeRRTStar<2>(imp::bench::PlannerContext<2>&)::{lambda(double, std::mersenne_twister_engine<unsigned long, 64ul, 312ul, 156ul, 31ul, 13043109905998158313ul, 29ul, 6148914691236517205ul, 17ul, 8202884508482404352ul, 37ul, 18444473444759240704ul, 43ul, 6364136223846793005ul>&)#1}>::_M_invoke
+            |          |          |          
+            |          |           --0.55%--imp::HyperellipsoidSampler<2>::sample
+            |          |          
+            |           --0.53%--imp::RRTStar<2>::solve(unsigned long, std::function<void (imp::RRTStar<2>::Result const&)>, imp::bench::PlannerContext<2>*) const::{lambda()#6}::operator()
+            |          
+             --15.55%--0x75eb2f229d90
+                       main
+                       imp::bench::runBenchmark
+                       imp::bench::detail::executeRun<2>
+                       imp::bench::executeRRTStar<2>
+                       imp::RRTStar<2>::solve
+
+    31.80%    31.78%  imp_bench  imp_bench             [.] imp::KdTree<2>::nearRec
+            |          
+             --31.78%--0x75eb2f229d90
+                       main
+                       imp::bench::runBenchmark
+                       imp::bench::detail::executeRun<2>
+                       imp::bench::executeRRTStar<2>
+                       imp::RRTStar<2>::solve
+                       imp::KdTree<2>::nearRec
+                       |          
+                        --30.40%--imp::KdTree<2>::nearRec
+
+    22.47%     8.31%  imp_bench  imp_bench             [.] imp::bench::detail::BenchmarkControl<2>::beforeValidation
+            |          
+            |--14.16%--imp::bench::detail::BenchmarkControl<2>::beforeValidation
+            |          |          
+            |           --12.94%--clock_gettime
+            |                     |          
+            |                      --12.31%--__vdso_clock_gettime
+            |          
+             --8.31%--0x75eb2f229d90
+                       main
+                       imp::bench::runBenchmark
+                       imp::bench::detail::executeRun<2>
+                       imp::bench::executeRRTStar<2>
+                       |          
+                        --8.14%--imp::RRTStar<2>::solve
+                                  imp::bench::detail::BenchmarkControl<2>::beforeValidation
+
+    13.27%     0.66%  imp_bench  libc.so.6             [.] clock_gettime
+            |          
+            |--12.61%--clock_gettime
+            |          __vdso_clock_gettime
+            |          
+             --0.66%--0x75eb2f229d90
+                       main
+                       imp::bench::runBenchmark
+                       imp::bench::detail::executeRun<2>
+                       imp::bench::executeRRTStar<2>
+                       imp::RRTStar<2>::solve
+                       |          
+                        --0.64%--imp::bench::detail::BenchmarkControl<2>::beforeValidation
+                                  clock_gettime
+
+    12.93%    12.91%  imp_bench  [vdso]                [.] __vdso_clock_gettime
+            |          
+             --12.91%--0x75eb2f229d90
+                       main
+                       imp::bench::runBenchmark
+                       imp::bench::detail::executeRun<2>
+                       imp::bench::executeRRTStar<2>
+                       imp::RRTStar<2>::solve
+                       |          
+                        --12.59%--imp::bench::detail::BenchmarkControl<2>::beforeValidation
+                                  |          
+                                   --12.29%--clock_gettime
+                                             __vdso_clock_gettime
+
+    10.13%    10.10%  imp_bench  imp_bench             [.] imp::Tree<2>::changeParent
+            |          
+             --10.10%--0x75eb2f229d90
+                       main
+                       imp::bench::runBenchmark
+                       imp::bench::detail::executeRun<2>
+                       imp::bench::executeRRTStar<2>
+                       imp::RRTStar<2>::solve
+                       imp::Tree<2>::changeParent
+
+     5.15%     5.15%  imp_bench  imp_bench             [.] imp::KdTree<2>::nearestRec
+            |
+            ---0x75eb2f229d90
+               main
+               imp::bench::runBenchmark
+               imp::bench::detail::executeRun<2>
+               imp::bench::executeRRTStar<2>
+               |          
+                --5.14%--imp::RRTStar<2>::solve
+                          imp::KdTree<2>::nearestRec
+                          |          
+                           --3.52%--imp::KdTree<2>::nearestRec
+
+     3.97%     3.97%  imp_bench  libc.so.6             [.] 0x00000000001a0899
+            |
+            ---0x75eb2f229d90
+               main
+               imp::bench::runBenchmark
+               imp::bench::detail::executeRun<2>
+               imp::bench::executeRRTStar<2>
+               |          
+               |--2.81%--imp::RRTStar<2>::solve
+               |          0x75eb2f3a0899
+               |          
+                --1.16%--0x75eb2f3a0899
+
+     3.97%     0.00%  imp_bench  libc.so.6             [.] 0x000075eb2f3a0899
+            |
+            ---0x75eb2f3a0899
+
+     3.45%     3.45%  imp_bench  libc.so.6             [.] 0x00000000001a08c5
+            |
+            ---0x75eb2f229d90
+               main
+               imp::bench::runBenchmark
+               imp::bench::detail::executeRun<2>
+               imp::bench::executeRRTStar<2>
+               |          
+               |--2.32%--imp::RRTStar<2>::solve
+               |          0x75eb2f3a08c5
+               |          
+                --1.13%--0x75eb2f3a08c5
+
+     3.45%     0.00%  imp_bench  libc.so.6             [.] 0x000075eb2f3a08c5
+            |
+            ---0x75eb2f3a08c5
+
+     1.63%     0.53%  imp_bench  imp_bench             [.] imp::KdTree<2>::insert
+            |          
+            |--1.10%--imp::KdTree<2>::insert
+            |          |          
+            |           --0.86%--imp::KdTree<2>::build
+            |                     |          
+            |                      --0.72%--imp::KdTree<2>::build
+            |                                |          
+            |                                 --0.68%--imp::KdTree<2>::build
+            |                                           |          
+            |                                            --0.61%--imp::KdTree<2>::build
+            |                                                      |          
+            |                                                       --0.53%--imp::KdTree<2>::build
+            |          
+             --0.53%--0x75eb2f229d90
+                       main
+                       imp::bench::runBenchmark
+                       imp::bench::detail::executeRun<2>
+                       imp::bench::executeRRTStar<2>
+                       imp::RRTStar<2>::solve
+                       imp::KdTree<2>::insert
+
+     1.21%     1.21%  imp_bench  libc.so.6             [.] 0x00000000001a08a6
+            |
+            ---0x75eb2f229d90
+               main
+               imp::bench::runBenchmark
+               imp::bench::detail::executeRun<2>
+               imp::bench::executeRRTStar<2>
+               |          
+                --0.88%--imp::RRTStar<2>::solve
+                          0x75eb2f3a08a6
+
+     1.21%     0.00%  imp_bench  libc.so.6             [.] 0x000075eb2f3a08a6
+            |
+            ---0x75eb2f3a08a6
+
+     0.86%     0.00%  imp_bench  imp_bench             [.] imp::KdTree<2>::build
+            |
+            ---imp::KdTree<2>::build
+               |          
+                --0.72%--imp::KdTree<2>::build
+                          |          
+                           --0.68%--imp::KdTree<2>::build
+                                     |          
+                                      --0.61%--imp::KdTree<2>::build
+                                                |          
+                                                 --0.53%--imp::KdTree<2>::build
+
+     0.86%     0.00%  imp_bench  [unknown]             [.] 0xffffffffa52013cb
+            |
+            ---0xffffffffa52013cb
+               0xffffffffa507e323
+               |          
+                --0.69%--0xffffffffa40a87c8
+                          |          
+                           --0.68%--0xffffffffa43a7fd7
+                                     |          
+                                      --0.67%--0xffffffffa43a7ed8
+
+     0.86%     0.00%  imp_bench  [unknown]             [.] 0xffffffffa507e323
+            |
+            ---0xffffffffa507e323
+               |          
+                --0.69%--0xffffffffa40a87c8
+                          |          
+                           --0.68%--0xffffffffa43a7fd7
+                                     |          
+                                      --0.67%--0xffffffffa43a7ed8
+
+     0.72%     0.05%  imp_bench  imp_bench             [.] imp::KdTree<2>::build
+            |          
+             --0.67%--imp::KdTree<2>::build
+                       |          
+                        --0.63%--imp::KdTree<2>::build
+                                  |          
+                                   --0.56%--imp::KdTree<2>::build
+
+     0.72%     0.01%  imp_bench  imp_bench             [.] std::_Function_handler<Eigen::Matrix<double, 2, 1, 0, 2, 1> (double, std::mersenne_twister_engine<unsigned long, 64ul, 312ul, 156ul, 31ul, 13043109905998158313ul, 29ul, 6148914691236517205ul, 17ul, 8202884508482404352ul, 37ul, 18444473444759240704ul, 43ul, 6364136223846793005ul>&), imp::bench::executeRRTStar<2>(imp::bench::PlannerContext<2>&)::{lambda(double, std::mersenne_twister_engine<unsigned long, 64ul, 312ul, 156ul, 31ul, 13043109905998158313ul, 29ul, 6148914691236517205ul, 17ul, 8202884508482404352ul, 37ul, 18444473444759240704ul, 43ul, 6364136223846793005ul>&)#1}>::_M_invoke
+            |          
+             --0.71%--std::_Function_handler<Eigen::Matrix<double, 2, 1, 0, 2, 1> (double, std::mersenne_twister_engine<unsigned long, 64ul, 312ul, 156ul, 31ul, 13043109905998158313ul, 29ul, 6148914691236517205ul, 17ul, 8202884508482404352ul, 37ul, 18444473444759240704ul, 43ul, 6364136223846793005ul>&), imp::bench::executeRRTStar<2>(imp::bench::PlannerContext<2>&)::{lambda(double, std::mersenne_twister_engine<unsigned long, 64ul, 312ul, 156ul, 31ul, 13043109905998158313ul, 29ul, 6148914691236517205ul, 17ul, 8202884508482404352ul, 37ul, 18444473444759240704ul, 43ul, 6364136223846793005ul>&)#1}>::_M_invoke
+                       |          
+                        --0.55%--imp::HyperellipsoidSampler<2>::sample
+
+     0.70%     0.65%  imp_bench  imp_bench             [.] std::__introselect<__gnu_cxx::__normal_iterator<imp::KdTree<2>::Node*, std::vector<imp::KdTree<2>::Node, std::allocator<imp::KdTree<2>::Node> > >, long, __gnu_cxx::__ops::_Iter_comp_iter<imp::KdTree<2>::build(std::vector<imp::KdTree<2>::Node, std::allocator<imp::KdTree<2>::Node> >&, int, int, int)::{lambda(imp::KdTree<2>::Node const&, imp::KdTree<2>::Node const&)#1}> >
+            |          
+             --0.65%--0x75eb2f229d90
+                       main
+                       imp::bench::runBenchmark
+                       imp::bench::detail::executeRun<2>
+                       imp::bench::executeRRTStar<2>
+                       imp::RRTStar<2>::solve
+                       imp::KdTree<2>::insert
+                       imp::KdTree<2>::build
+                       |          
+                        --0.51%--imp::KdTree<2>::build
+
+     0.69%     0.00%  imp_bench  [unknown]             [.] 0xffffffffa40a87c8
+            |
+            ---0xffffffffa40a87c8
+               |          
+                --0.68%--0xffffffffa43a7fd7
+                          |          
+                           --0.67%--0xffffffffa43a7ed8
+
+     0.68%     0.00%  imp_bench  [unknown]             [.] 0xffffffffa43a7fd7
+            |
+            ---0xffffffffa43a7fd7
+               |          
+                --0.67%--0xffffffffa43a7ed8
+
+     0.67%     0.00%  imp_bench  [unknown]             [.] 0xffffffffa43a7ed8
+            |
+            ---0xffffffffa43a7ed8
+
+     0.55%     0.10%  imp_bench  imp_bench             [.] imp::HyperellipsoidSampler<2>::sample
+     0.53%     0.01%  imp_bench  imp_bench             [.] imp::RRTStar<2>::solve(unsigned long, std::function<void (imp::RRTStar<2>::Result const&)>, imp::bench::PlannerContext<2>*) const::{lambda()#6}::operator()
+            |          
+             --0.52%--imp::RRTStar<2>::solve(unsigned long, std::function<void (imp::RRTStar<2>::Result const&)>, imp::bench::PlannerContext<2>*) const::{lambda()#6}::operator()
+
+
+
+#
+# (Cannot load tips.txt file, please install perf!)
+#

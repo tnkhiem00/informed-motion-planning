@@ -1,0 +1,6 @@
+dim 2
+bounds 0 0 100 100
+start 5 50
+goal 95 50
+box 47 0 53 64
+box 47 76 53 100

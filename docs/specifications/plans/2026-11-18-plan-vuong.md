@@ -8,38 +8,41 @@
 
 ## Tổng quan
 
-| Mã | Giai đoạn | Việc | Thời gian |
-| :---: | :---: | :--- | :---: |
-| AS02 | 1 | Bộ kiểm tra va chạm | 20/11 – 23/11 |
-| AS08 | 1 | Bộ lấy mẫu đều & lấy mẫu informed | 23/11 – 27/11 |
-| AS12 | 1 | Animation cây mở rộng & elip informed | 27/11 – 03/12 |
-| AS18 | 2 | Mẫu slide & kịch bản video | 07/12 – 13/12 |
-| AS22 | 3 | Báo cáo + slide + trình bày: Informed sampling | 14/12 – 22/12 |
+| Mã | Giai đoạn | Việc | Thời gian | Phụ thuộc |
+| :---: | :---: | :--- | :---: | :--- |
+| AS01 | 1 | Khung dự án & đọc bài toán | 18/11 – 19/11 | — |
+| AS08 | 1 | Bộ lấy mẫu đều & lấy mẫu informed | 20/11 – 23/11 | AS01 |
+| AS12 | 1 | Animation cây mở rộng & elip informed | 01/12 – 03/12 | AS04, AS05, AS06 |
+| AS18 | 2 | Mẫu slide & kịch bản video | 07/12 – 08/12 | AS12 |
+| AS22 | 3 | Báo cáo + slide + trình bày: Informed sampling | 14/12 – 22/12 | AS08, AS12, AS17, AS18 |
 
 ## Cách bắt đầu
 
 Áp dụng [quy tắc làm độc lập](2026-11-18-master-plan.md#lam-doc-lap): dùng bản tạm/dữ liệu giả để bắt đầu và kiểm thử riêng. Task yêu cầu tích hợp chỉ hoàn thành khi chạy đạt với module/dữ liệu thật; ghi đầu vào còn thiếu vào tracking.
 
-* **AS02, AS08**: có thể bắt đầu ngay theo interface đã chốt. Nếu `types.hpp` chưa có thì tự tạo `State<D>`/`Box<D>`; test bằng hộp và scene tự viết trong test.
-* **AS12**: làm trên file dump giả đúng định dạng `--dump-tree` (thiết kế §I.5). Khi `imp_bench` có dump thật thì dựng lại video C1/C2 (mốc chung 03/12).
-* **AS18**: không chờ nghiệm thu hay dàn ý; dựng mẫu từ 07/12 (hoặc sớm hơn), khớp bố cục với dàn ý khi có.
+* **AS01**: ưu tiên merge khung chung ngày 19/11. Các thành viên khác có thể viết header/test trước và tự thêm file của họ qua PR.
+* **AS08**: code theo interface §I.4.4 ngay sau AS01; test trực tiếp bằng điểm ngẫu nhiên.
+* **AS12**: chuẩn bị script trên file dump giả đúng định dạng `--dump-tree` (thiết kế §I.5); dựng video C1/C2 từ dump thật ngày 01–03/12 sau khi AS04, AS05, AS06 sẵn sàng.
+* **AS18**: dựng mẫu slide và kịch bản video trong 07–08/12, đồng bộ với dàn ý AS17 khi chốt.
 * **AS22**: viết trong `report/sections/vuong.tex`; có thể viết trước khi dàn ý và mẫu slide được chốt.
 
 ## Giai đoạn 1 — Hoàn tất core & thực nghiệm (18/11 – 06/12)
 
-### AS02 — Bộ kiểm tra va chạm
+### AS01 — Khung dự án & đọc bài toán
 
-- **Thời gian**: 20/11 – 23/11
-- **Việc cần làm**: Kiểm tra va chạm cho vật cản hình hộp trong 2–4 chiều: một điểm, một đoạn thẳng (chính xác, không rời rạc hoá), khoảng cách tới vật cản/biên gần nhất, và đếm số lần kiểm tra.
+- **Thời gian**: 18/11 – 19/11
+- **Phụ thuộc**: —
+- **Việc cần làm**: Dựng khung C++ (CMake, GoogleTest) build được trên máy mọi người; định nghĩa kiểu dữ liệu chung (`types.hpp`), đọc file mô tả bài toán (`scene.hpp`).
 - **Điều kiện hoàn thành**:
-  - Đúng các ca biên: chạm đỉnh/cạnh, nằm trong hộp, đi qua khe hẹp
-  - Bộ đếm chính xác; tính khoảng cách không làm tăng bộ đếm
-  - Unit test của module chạy đạt
-- **Tham chiếu**: Thiết kế Phần I §I.4.1; SRS FR-2
+  - Mọi thành viên build thành công
+  - Đọc đúng scene mẫu; báo lỗi rõ (kèm số dòng) khi file sai
+  - Thêm file test mới không cần sửa `CMakeLists.txt`
+- **Tham chiếu**: Thiết kế Phần I §I.1–I.4
 
 ### AS08 — Bộ lấy mẫu đều & lấy mẫu informed
 
-- **Thời gian**: 23/11 – 27/11
+- **Thời gian**: 20/11 – 23/11
+- **Phụ thuộc**: AS01
 - **Việc cần làm**: Hai bộ lấy mẫu: đều trên toàn không gian, và đều bên trong hyperellipsoid informed xác định bởi start, goal và chi phí tốt nhất hiện tại (Thuật toán 2, paper Informed RRT*).
 - **Điều kiện hoàn thành**:
   - `test_sampler` kiểm tra 100.000 mẫu khi đã có lời giải: 100% nằm trong không gian và thoả `‖x − x_s‖ + ‖x_g − x‖ ≤ c_best`
@@ -51,7 +54,8 @@
 
 ### AS12 — Animation cây mở rộng & elip informed
 
-- **Thời gian**: 27/11 – 03/12
+- **Thời gian**: 01/12 – 03/12
+- **Phụ thuộc**: AS04, AS05, AS06
 - **Việc cần làm**: Dựng video animation quá trình mọc cây, rewire, đường đi tốt nhất và elip informed co lại, từ file ghi quá trình mà chương trình chạy thí nghiệm xuất ra.
 - **Điều kiện hoàn thành**:
   - Có video MP4 cho C1 (nhiều vật cản) và C2 (hành lang hẹp), dựng từ dump thật
@@ -63,12 +67,13 @@
 
 ### AS18 — Mẫu slide & kịch bản video
 
-- **Thời gian**: 07/12 – 13/12
+- **Thời gian**: 07/12 – 08/12
+- **Phụ thuộc**: AS12
 - **Việc cần làm**:
   - Làm mẫu slide chung và cách hiển thị tên người trình bày.
   - Viết kịch bản video 20–25 phút: thứ tự 5 phần, thời lượng mỗi người ≥ 4 phút và nội dung chính.
   - Chọn đoạn demo animation/kết quả minh hoạ cho từng phần.
-- **Bàn giao**: file mẫu slide và kịch bản có thời lượng từng phần cho cả nhóm chậm nhất 13/12.
+- **Bàn giao**: file mẫu slide và kịch bản có thời lượng từng phần cho cả nhóm chậm nhất 08/12.
 - **Điều kiện hoàn thành**:
   - Có file mẫu slide dùng chung, có trang mẫu cho lý thuyết, hình/bảng kết quả và tên người trình bày
   - Kịch bản có thời lượng từng phần, tổng 20–25 phút
@@ -80,6 +85,7 @@
 ### AS22 — Báo cáo + slide + trình bày: Informed sampling
 
 - **Thời gian**: 14/12 – 22/12
+- **Phụ thuộc**: AS08, AS12, AS17, AS18
 - **Việc cần làm**: Viết mục báo cáo, làm slide và trình bày theo chủ đề ở đầu file; dùng kết quả đã chốt và dàn ý chung.
 - **Mốc**: 18/12 có bản nháp + slide; 19/12 quay chung; 22/12 hoàn tất chỉnh sửa.
 - **Bàn giao**: `report/sections/vuong.tex`, slide phần mình và phần quay trình bày cho người ghép/dựng được chốt ở kế hoạch tổng thể mục 6.
