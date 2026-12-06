@@ -1,0 +1,1220 @@
+=== Flat Profile (Self Time, --no-children) ===
+# To display the perf.data header info, please use --header/--header-only options.
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 10K of event 'cpu-clock'
+# Event count (approx.): 10168168158
+#
+# Overhead  Command    Shared Object         Symbol                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           
+# ........  .........  ....................  .................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................
+#
+    45.02%  imp_bench  imp_bench             [.] imp::KdTree<4>::nearestRec
+            |
+            ---imp::KdTree<4>::nearestRec
+               |          
+               |--38.70%--imp::KdTree<4>::nearestRec
+               |          |          
+               |          |--37.58%--imp::RRTStar<4>::solve
+               |          |          imp::bench::executeRRTStar<4>
+               |          |          imp::bench::detail::executeRun<4>
+               |          |          imp::bench::runBenchmark
+               |          |          main
+               |          |          0x7f7abbc29d90
+               |          |          
+               |           --1.12%--imp::KdTree<4>::nearestRec
+               |                     imp::RRTStar<4>::solve
+               |                     imp::bench::executeRRTStar<4>
+               |                     imp::bench::detail::executeRun<4>
+               |                     imp::bench::runBenchmark
+               |                     main
+               |                     0x7f7abbc29d90
+               |          
+                --6.32%--imp::RRTStar<4>::solve
+                          imp::bench::executeRRTStar<4>
+                          imp::bench::detail::executeRun<4>
+                          imp::bench::runBenchmark
+                          main
+                          0x7f7abbc29d90
+
+    24.09%  imp_bench  imp_bench             [.] imp::KdTree<4>::nearRec
+            |
+            ---imp::KdTree<4>::nearRec
+               |          
+               |--20.58%--imp::KdTree<4>::nearRec
+               |          |          
+               |           --20.23%--imp::RRTStar<4>::solve
+               |                     imp::bench::executeRRTStar<4>
+               |                     imp::bench::detail::executeRun<4>
+               |                     imp::bench::runBenchmark
+               |                     main
+               |                     0x7f7abbc29d90
+               |          
+                --3.49%--imp::RRTStar<4>::solve
+                          imp::bench::executeRRTStar<4>
+                          imp::bench::detail::executeRun<4>
+                          imp::bench::runBenchmark
+                          main
+                          0x7f7abbc29d90
+
+     5.82%  imp_bench  imp_bench             [.] imp::RRTStar<4>::solve
+            |
+            ---imp::RRTStar<4>::solve
+               imp::bench::executeRRTStar<4>
+               imp::bench::detail::executeRun<4>
+               imp::bench::runBenchmark
+               main
+               0x7f7abbc29d90
+
+     5.36%  imp_bench  imp_bench             [.] imp::Tree<4>::changeParent
+            |
+            ---imp::Tree<4>::changeParent
+               |          
+                --5.35%--imp::RRTStar<4>::solve
+                          imp::bench::executeRRTStar<4>
+                          imp::bench::detail::executeRun<4>
+                          imp::bench::runBenchmark
+                          main
+                          0x7f7abbc29d90
+
+     2.63%  imp_bench  libm.so.6             [.] __hypotl_finite
+            |
+            ---__hypotl_finite
+               imp::pathMetrics<4, imp::RRTStar<4>::solve(unsigned long, std::function<void (imp::RRTStar<4>::Result const&)>, imp::bench::PlannerContext<4>*) const::{lambda()#5}::operator()() const::{lambda(Eigen::Matrix<double, 4, 1, 0, 4, 1> const&)#1}>
+               std::_Function_handler<std::optional<imp::bench::PathQuality> (), imp::RRTStar<4>::solve(unsigned long, std::function<void (imp::RRTStar<4>::Result const&)>, imp::bench::PlannerContext<4>*) const::{lambda()#5}>::_M_invoke
+               imp::bench::detail::BenchmarkControl<4>::report
+               imp::RRTStar<4>::solve(unsigned long, std::function<void (imp::RRTStar<4>::Result const&)>, imp::bench::PlannerContext<4>*) const::{lambda()#6}::operator()
+               imp::RRTStar<4>::solve
+               imp::bench::executeRRTStar<4>
+               imp::bench::detail::executeRun<4>
+               imp::bench::runBenchmark
+               main
+               0x7f7abbc29d90
+
+     1.74%  imp_bench  libc.so.6             [.] 0x00000000001a0899
+            |
+            ---0x7f7abbda0899
+               |          
+                --1.54%--imp::RRTStar<4>::solve
+                          imp::bench::executeRRTStar<4>
+                          imp::bench::detail::executeRun<4>
+                          imp::bench::runBenchmark
+                          main
+                          0x7f7abbc29d90
+
+     1.50%  imp_bench  imp_bench             [.] std::__introselect<__gnu_cxx::__normal_iterator<imp::KdTree<4>::Node*, std::vector<imp::KdTree<4>::Node, std::allocator<imp::KdTree<4>::Node> > >, long, __gnu_cxx::__ops::_Iter_comp_iter<imp::KdTree<4>::build(std::vector<imp::KdTree<4>::Node, std::allocator<imp::KdTree<4>::Node> >&, int, int, int)::{lambda(imp::KdTree<4>::Node const&, imp::KdTree<4>::Node const&)#1}> >
+            |
+            ---std::__introselect<__gnu_cxx::__normal_iterator<imp::KdTree<4>::Node*, std::vector<imp::KdTree<4>::Node, std::allocator<imp::KdTree<4>::Node> > >, long, __gnu_cxx::__ops::_Iter_comp_iter<imp::KdTree<4>::build(std::vector<imp::KdTree<4>::Node, std::allocator<imp::KdTree<4>::Node> >&, int, int, int)::{lambda(imp::KdTree<4>::Node const&, imp::KdTree<4>::Node const&)#1}> >
+               |          
+                --1.18%--imp::KdTree<4>::build
+                          |          
+                           --1.08%--imp::KdTree<4>::build
+                                     |          
+                                      --0.98%--imp::KdTree<4>::build
+                                                |          
+                                                 --0.91%--imp::KdTree<4>::build
+                                                           |          
+                                                            --0.77%--imp::KdTree<4>::build
+                                                                      |          
+                                                                       --0.65%--imp::KdTree<4>::build
+                                                                                 |          
+                                                                                  --0.57%--imp::KdTree<4>::build
+
+     1.47%  imp_bench  imp_bench             [.] std::_Function_handler<bool (Eigen::Matrix<double, 4, 1, 0, 4, 1> const&, Eigen::Matrix<double, 4, 1, 0, 4, 1> const&), imp::bench::executeRRTStar<4>(imp::bench::PlannerContext<4>&)::{lambda(Eigen::Matrix<double, 4, 1, 0, 4, 1> const&, Eigen::Matrix<double, 4, 1, 0, 4, 1> const&)#3}>::_M_invoke
+            |
+            ---std::_Function_handler<bool (Eigen::Matrix<double, 4, 1, 0, 4, 1> const&, Eigen::Matrix<double, 4, 1, 0, 4, 1> const&), imp::bench::executeRRTStar<4>(imp::bench::PlannerContext<4>&)::{lambda(Eigen::Matrix<double, 4, 1, 0, 4, 1> const&, Eigen::Matrix<double, 4, 1, 0, 4, 1> const&)#3}>::_M_invoke
+               |          
+                --1.46%--imp::RRTStar<4>::solve
+                          imp::bench::executeRRTStar<4>
+                          imp::bench::detail::executeRun<4>
+                          imp::bench::runBenchmark
+                          main
+                          0x7f7abbc29d90
+
+     1.15%  imp_bench  [vdso]                [.] __vdso_clock_gettime
+            |
+            ---__vdso_clock_gettime
+               |          
+                --1.09%--clock_gettime
+                          |          
+                           --0.70%--imp::bench::detail::BenchmarkControl<4>::beforeValidation
+                                     imp::RRTStar<4>::solve
+                                     imp::bench::executeRRTStar<4>
+                                     imp::bench::detail::executeRun<4>
+                                     imp::bench::runBenchmark
+                                     main
+                                     0x7f7abbc29d90
+
+     1.11%  imp_bench  libc.so.6             [.] 0x00000000001a08c5
+            |
+            ---0x7f7abbda08c5
+               |          
+                --0.98%--imp::RRTStar<4>::solve
+                          imp::bench::executeRRTStar<4>
+                          imp::bench::detail::executeRun<4>
+                          imp::bench::runBenchmark
+                          main
+                          0x7f7abbc29d90
+
+     0.97%  imp_bench  [unknown]             [k] 0xffffffffa50740db
+            |
+            ---0xffffffffa50740db
+               0xffffffffa43d1436
+               0xffffffffa43d1c7a
+               0xffffffffa43f64cd
+               0xffffffffa43a0799
+               0xffffffffa43a7ed8
+               0xffffffffa43a7fd7
+               0xffffffffa40a87c8
+               0xffffffffa507e323
+               0xffffffffa52013cb
+
+     0.91%  imp_bench  libm.so.6             [.] hypotf64x
+            |
+            ---hypotf64x
+               imp::pathMetrics<4, imp::RRTStar<4>::solve(unsigned long, std::function<void (imp::RRTStar<4>::Result const&)>, imp::bench::PlannerContext<4>*) const::{lambda()#5}::operator()() const::{lambda(Eigen::Matrix<double, 4, 1, 0, 4, 1> const&)#1}>
+               std::_Function_handler<std::optional<imp::bench::PathQuality> (), imp::RRTStar<4>::solve(unsigned long, std::function<void (imp::RRTStar<4>::Result const&)>, imp::bench::PlannerContext<4>*) const::{lambda()#5}>::_M_invoke
+               imp::bench::detail::BenchmarkControl<4>::report
+               imp::RRTStar<4>::solve(unsigned long, std::function<void (imp::RRTStar<4>::Result const&)>, imp::bench::PlannerContext<4>*) const::{lambda()#6}::operator()
+               imp::RRTStar<4>::solve
+               imp::bench::executeRRTStar<4>
+               imp::bench::detail::executeRun<4>
+               imp::bench::runBenchmark
+               main
+               0x7f7abbc29d90
+
+     0.84%  imp_bench  imp_bench             [.] std::_Function_handler<double (Eigen::Matrix<double, 4, 1, 0, 4, 1> const&), imp::bench::executeRRTStar<4>(imp::bench::PlannerContext<4>&)::{lambda(Eigen::Matrix<double, 4, 1, 0, 4, 1> const&)#5}>::_M_invoke
+            |
+            ---std::_Function_handler<double (Eigen::Matrix<double, 4, 1, 0, 4, 1> const&), imp::bench::executeRRTStar<4>(imp::bench::PlannerContext<4>&)::{lambda(Eigen::Matrix<double, 4, 1, 0, 4, 1> const&)#5}>::_M_invoke
+               |          
+                --0.82%--imp::pathMetrics<4, imp::RRTStar<4>::solve(unsigned long, std::function<void (imp::RRTStar<4>::Result const&)>, imp::bench::PlannerContext<4>*) const::{lambda()#5}::operator()() const::{lambda(Eigen::Matrix<double, 4, 1, 0, 4, 1> const&)#1}>
+                          std::_Function_handler<std::optional<imp::bench::PathQuality> (), imp::RRTStar<4>::solve(unsigned long, std::function<void (imp::RRTStar<4>::Result const&)>, imp::bench::PlannerContext<4>*) const::{lambda()#5}>::_M_invoke
+                          imp::bench::detail::BenchmarkControl<4>::report
+                          imp::RRTStar<4>::solve(unsigned long, std::function<void (imp::RRTStar<4>::Result const&)>, imp::bench::PlannerContext<4>*) const::{lambda()#6}::operator()
+                          imp::RRTStar<4>::solve
+                          imp::bench::executeRRTStar<4>
+                          imp::bench::detail::executeRun<4>
+                          imp::bench::runBenchmark
+                          main
+                          0x7f7abbc29d90
+
+     0.63%  imp_bench  imp_bench             [.] imp::KdTree<4>::insert
+            |
+            ---imp::KdTree<4>::insert
+               imp::RRTStar<4>::solve
+               imp::bench::executeRRTStar<4>
+               imp::bench::detail::executeRun<4>
+               imp::bench::runBenchmark
+               main
+               0x7f7abbc29d90
+
+     0.51%  imp_bench  imp_bench             [.] imp::bench::detail::BenchmarkControl<4>::beforeValidation
+            |
+            ---imp::bench::detail::BenchmarkControl<4>::beforeValidation
+
+
+
+#
+# (Cannot load tips.txt file, please install perf!)
+#
+
+=== Call-Graph Profile (Children) ===
+# To display the perf.data header info, please use --header/--header-only options.
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 10K of event 'cpu-clock'
+# Event count (approx.): 10168168158
+#
+# Children      Self  Command    Shared Object         Symbol                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           
+# ........  ........  .........  ....................  .................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................
+#
+    99.01%     0.00%  imp_bench  libc.so.6             [.] 0x00007f7abbc29d90
+            |
+            ---0x7f7abbc29d90
+               main
+               imp::bench::runBenchmark
+               imp::bench::detail::executeRun<4>
+               imp::bench::executeRRTStar<4>
+               |          
+                --97.95%--imp::RRTStar<4>::solve
+                          |          
+                          |--45.06%--imp::KdTree<4>::nearestRec
+                          |          |          
+                          |           --38.74%--imp::KdTree<4>::nearestRec
+                          |                     |          
+                          |                      --1.12%--imp::KdTree<4>::nearestRec
+                          |          
+                          |--24.08%--imp::KdTree<4>::nearRec
+                          |          |          
+                          |           --20.58%--imp::KdTree<4>::nearRec
+                          |          
+                          |--5.39%--imp::Tree<4>::changeParent
+                          |          
+                          |--5.00%--imp::RRTStar<4>::solve(unsigned long, std::function<void (imp::RRTStar<4>::Result const&)>, imp::bench::PlannerContext<4>*) const::{lambda()#6}::operator()
+                          |          |          
+                          |           --4.54%--imp::bench::detail::BenchmarkControl<4>::report
+                          |                     |          
+                          |                      --4.49%--std::_Function_handler<std::optional<imp::bench::PathQuality> (), imp::RRTStar<4>::solve(unsigned long, std::function<void (imp::RRTStar<4>::Result const&)>, imp::bench::PlannerContext<4>*) const::{lambda()#5}>::_M_invoke
+                          |                                |          
+                          |                                 --4.46%--imp::pathMetrics<4, imp::RRTStar<4>::solve(unsigned long, std::function<void (imp::RRTStar<4>::Result const&)>, imp::bench::PlannerContext<4>*) const::{lambda()#5}::operator()() const::{lambda(Eigen::Matrix<double, 4, 1, 0, 4, 1> const&)#1}>
+                          |                                           |          
+                          |                                           |--2.63%--__hypotl_finite
+                          |                                           |          
+                          |                                           |--0.91%--hypotf64x
+                          |                                           |          
+                          |                                            --0.82%--std::_Function_handler<double (Eigen::Matrix<double, 4, 1, 0, 4, 1> const&), imp::bench::executeRRTStar<4>(imp::bench::PlannerContext<4>&)::{lambda(Eigen::Matrix<double, 4, 1, 0, 4, 1> const&)#5}>::_M_invoke
+                          |          
+                          |--3.58%--imp::KdTree<4>::insert
+                          |          |          
+                          |           --2.22%--imp::KdTree<4>::build
+                          |                     |          
+                          |                      --1.90%--imp::KdTree<4>::build
+                          |                                |          
+                          |                                 --1.80%--imp::KdTree<4>::build
+                          |                                           |          
+                          |                                            --1.70%--imp::KdTree<4>::build
+                          |                                                      |          
+                          |                                                       --1.62%--imp::KdTree<4>::build
+                          |                                                                 |          
+                          |                                                                  --1.49%--imp::KdTree<4>::build
+                          |                                                                            |          
+                          |                                                                             --1.37%--imp::KdTree<4>::build
+                          |                                                                                       |          
+                          |                                                                                        --1.29%--imp::KdTree<4>::build
+                          |                                                                                                  |          
+                          |                                                                                                   --1.18%--imp::KdTree<4>::build
+                          |                                                                                                             |          
+                          |                                                                                                              --1.06%--imp::KdTree<4>::build
+                          |                                                                                                                        |          
+                          |                                                                                                                         --0.91%--imp::KdTree<4>::build
+                          |                                                                                                                                   |          
+                          |                                                                                                                                    --0.75%--imp::KdTree<4>::build
+                          |                                                                                                                                              |          
+                          |                                                                                                                                               --0.63%--imp::KdTree<4>::build
+                          |          
+                          |--1.71%--std::_Function_handler<Eigen::Matrix<double, 4, 1, 0, 4, 1> (double, std::mersenne_twister_engine<unsigned long, 64ul, 312ul, 156ul, 31ul, 13043109905998158313ul, 29ul, 6148914691236517205ul, 17ul, 8202884508482404352ul, 37ul, 18444473444759240704ul, 43ul, 6364136223846793005ul>&), imp::bench::executeRRTStar<4>(imp::bench::PlannerContext<4>&)::{lambda(double, std::mersenne_twister_engine<unsigned long, 64ul, 312ul, 156ul, 31ul, 13043109905998158313ul, 29ul, 6148914691236517205ul, 17ul, 8202884508482404352ul, 37ul, 18444473444759240704ul, 43ul, 6364136223846793005ul>&)#1}>::_M_invoke
+                          |          |          
+                          |           --1.55%--imp::HyperellipsoidSampler<4>::sample
+                          |          
+                          |--1.54%--0x7f7abbda0899
+                          |          
+                          |--1.51%--std::_Function_handler<bool (Eigen::Matrix<double, 4, 1, 0, 4, 1> const&, Eigen::Matrix<double, 4, 1, 0, 4, 1> const&), imp::bench::executeRRTStar<4>(imp::bench::PlannerContext<4>&)::{lambda(Eigen::Matrix<double, 4, 1, 0, 4, 1> const&, Eigen::Matrix<double, 4, 1, 0, 4, 1> const&)#3}>::_M_invoke
+                          |          
+                          |--1.31%--imp::bench::detail::BenchmarkControl<4>::beforeValidation
+                          |          |          
+                          |           --0.75%--clock_gettime
+                          |                     |          
+                          |                      --0.70%--__vdso_clock_gettime
+                          |          
+                          |--0.98%--0x7f7abbda08c5
+                          |          
+                           --0.75%--0xffffffffa52013cb
+                                     0xffffffffa507e323
+                                     |          
+                                      --0.57%--0xffffffffa40a87c8
+                                                |          
+                                                 --0.53%--0xffffffffa43a7fd7
+                                                           |          
+                                                            --0.51%--0xffffffffa43a7ed8
+
+    99.01%     0.00%  imp_bench  imp_bench             [.] main
+            |
+            ---main
+               imp::bench::runBenchmark
+               imp::bench::detail::executeRun<4>
+               imp::bench::executeRRTStar<4>
+               |          
+                --97.95%--imp::RRTStar<4>::solve
+                          |          
+                          |--45.06%--imp::KdTree<4>::nearestRec
+                          |          |          
+                          |           --38.74%--imp::KdTree<4>::nearestRec
+                          |                     |          
+                          |                      --1.12%--imp::KdTree<4>::nearestRec
+                          |          
+                          |--24.08%--imp::KdTree<4>::nearRec
+                          |          |          
+                          |           --20.58%--imp::KdTree<4>::nearRec
+                          |          
+                          |--5.39%--imp::Tree<4>::changeParent
+                          |          
+                          |--5.00%--imp::RRTStar<4>::solve(unsigned long, std::function<void (imp::RRTStar<4>::Result const&)>, imp::bench::PlannerContext<4>*) const::{lambda()#6}::operator()
+                          |          |          
+                          |           --4.54%--imp::bench::detail::BenchmarkControl<4>::report
+                          |                     |          
+                          |                      --4.49%--std::_Function_handler<std::optional<imp::bench::PathQuality> (), imp::RRTStar<4>::solve(unsigned long, std::function<void (imp::RRTStar<4>::Result const&)>, imp::bench::PlannerContext<4>*) const::{lambda()#5}>::_M_invoke
+                          |                                |          
+                          |                                 --4.46%--imp::pathMetrics<4, imp::RRTStar<4>::solve(unsigned long, std::function<void (imp::RRTStar<4>::Result const&)>, imp::bench::PlannerContext<4>*) const::{lambda()#5}::operator()() const::{lambda(Eigen::Matrix<double, 4, 1, 0, 4, 1> const&)#1}>
+                          |                                           |          
+                          |                                           |--2.63%--__hypotl_finite
+                          |                                           |          
+                          |                                           |--0.91%--hypotf64x
+                          |                                           |          
+                          |                                            --0.82%--std::_Function_handler<double (Eigen::Matrix<double, 4, 1, 0, 4, 1> const&), imp::bench::executeRRTStar<4>(imp::bench::PlannerContext<4>&)::{lambda(Eigen::Matrix<double, 4, 1, 0, 4, 1> const&)#5}>::_M_invoke
+                          |          
+                          |--3.58%--imp::KdTree<4>::insert
+                          |          |          
+                          |           --2.22%--imp::KdTree<4>::build
+                          |                     |          
+                          |                      --1.90%--imp::KdTree<4>::build
+                          |                                |          
+                          |                                 --1.80%--imp::KdTree<4>::build
+                          |                                           |          
+                          |                                            --1.70%--imp::KdTree<4>::build
+                          |                                                      |          
+                          |                                                       --1.62%--imp::KdTree<4>::build
+                          |                                                                 |          
+                          |                                                                  --1.49%--imp::KdTree<4>::build
+                          |                                                                            |          
+                          |                                                                             --1.37%--imp::KdTree<4>::build
+                          |                                                                                       |          
+                          |                                                                                        --1.29%--imp::KdTree<4>::build
+                          |                                                                                                  |          
+                          |                                                                                                   --1.18%--imp::KdTree<4>::build
+                          |                                                                                                             |          
+                          |                                                                                                              --1.06%--imp::KdTree<4>::build
+                          |                                                                                                                        |          
+                          |                                                                                                                         --0.91%--imp::KdTree<4>::build
+                          |                                                                                                                                   |          
+                          |                                                                                                                                    --0.75%--imp::KdTree<4>::build
+                          |                                                                                                                                              |          
+                          |                                                                                                                                               --0.63%--imp::KdTree<4>::build
+                          |          
+                          |--1.71%--std::_Function_handler<Eigen::Matrix<double, 4, 1, 0, 4, 1> (double, std::mersenne_twister_engine<unsigned long, 64ul, 312ul, 156ul, 31ul, 13043109905998158313ul, 29ul, 6148914691236517205ul, 17ul, 8202884508482404352ul, 37ul, 18444473444759240704ul, 43ul, 6364136223846793005ul>&), imp::bench::executeRRTStar<4>(imp::bench::PlannerContext<4>&)::{lambda(double, std::mersenne_twister_engine<unsigned long, 64ul, 312ul, 156ul, 31ul, 13043109905998158313ul, 29ul, 6148914691236517205ul, 17ul, 8202884508482404352ul, 37ul, 18444473444759240704ul, 43ul, 6364136223846793005ul>&)#1}>::_M_invoke
+                          |          |          
+                          |           --1.55%--imp::HyperellipsoidSampler<4>::sample
+                          |          
+                          |--1.54%--0x7f7abbda0899
+                          |          
+                          |--1.51%--std::_Function_handler<bool (Eigen::Matrix<double, 4, 1, 0, 4, 1> const&, Eigen::Matrix<double, 4, 1, 0, 4, 1> const&), imp::bench::executeRRTStar<4>(imp::bench::PlannerContext<4>&)::{lambda(Eigen::Matrix<double, 4, 1, 0, 4, 1> const&, Eigen::Matrix<double, 4, 1, 0, 4, 1> const&)#3}>::_M_invoke
+                          |          
+                          |--1.31%--imp::bench::detail::BenchmarkControl<4>::beforeValidation
+                          |          |          
+                          |           --0.75%--clock_gettime
+                          |                     |          
+                          |                      --0.70%--__vdso_clock_gettime
+                          |          
+                          |--0.98%--0x7f7abbda08c5
+                          |          
+                           --0.75%--0xffffffffa52013cb
+                                     0xffffffffa507e323
+                                     |          
+                                      --0.57%--0xffffffffa40a87c8
+                                                |          
+                                                 --0.53%--0xffffffffa43a7fd7
+                                                           |          
+                                                            --0.51%--0xffffffffa43a7ed8
+
+    99.01%     0.00%  imp_bench  imp_bench             [.] imp::bench::runBenchmark
+            |
+            ---imp::bench::runBenchmark
+               imp::bench::detail::executeRun<4>
+               imp::bench::executeRRTStar<4>
+               |          
+                --97.95%--imp::RRTStar<4>::solve
+                          |          
+                          |--45.06%--imp::KdTree<4>::nearestRec
+                          |          |          
+                          |           --38.74%--imp::KdTree<4>::nearestRec
+                          |                     |          
+                          |                      --1.12%--imp::KdTree<4>::nearestRec
+                          |          
+                          |--24.08%--imp::KdTree<4>::nearRec
+                          |          |          
+                          |           --20.58%--imp::KdTree<4>::nearRec
+                          |          
+                          |--5.39%--imp::Tree<4>::changeParent
+                          |          
+                          |--5.00%--imp::RRTStar<4>::solve(unsigned long, std::function<void (imp::RRTStar<4>::Result const&)>, imp::bench::PlannerContext<4>*) const::{lambda()#6}::operator()
+                          |          |          
+                          |           --4.54%--imp::bench::detail::BenchmarkControl<4>::report
+                          |                     |          
+                          |                      --4.49%--std::_Function_handler<std::optional<imp::bench::PathQuality> (), imp::RRTStar<4>::solve(unsigned long, std::function<void (imp::RRTStar<4>::Result const&)>, imp::bench::PlannerContext<4>*) const::{lambda()#5}>::_M_invoke
+                          |                                |          
+                          |                                 --4.46%--imp::pathMetrics<4, imp::RRTStar<4>::solve(unsigned long, std::function<void (imp::RRTStar<4>::Result const&)>, imp::bench::PlannerContext<4>*) const::{lambda()#5}::operator()() const::{lambda(Eigen::Matrix<double, 4, 1, 0, 4, 1> const&)#1}>
+                          |                                           |          
+                          |                                           |--2.63%--__hypotl_finite
+                          |                                           |          
+                          |                                           |--0.91%--hypotf64x
+                          |                                           |          
+                          |                                            --0.82%--std::_Function_handler<double (Eigen::Matrix<double, 4, 1, 0, 4, 1> const&), imp::bench::executeRRTStar<4>(imp::bench::PlannerContext<4>&)::{lambda(Eigen::Matrix<double, 4, 1, 0, 4, 1> const&)#5}>::_M_invoke
+                          |          
+                          |--3.58%--imp::KdTree<4>::insert
+                          |          |          
+                          |           --2.22%--imp::KdTree<4>::build
+                          |                     |          
+                          |                      --1.90%--imp::KdTree<4>::build
+                          |                                |          
+                          |                                 --1.80%--imp::KdTree<4>::build
+                          |                                           |          
+                          |                                            --1.70%--imp::KdTree<4>::build
+                          |                                                      |          
+                          |                                                       --1.62%--imp::KdTree<4>::build
+                          |                                                                 |          
+                          |                                                                  --1.49%--imp::KdTree<4>::build
+                          |                                                                            |          
+                          |                                                                             --1.37%--imp::KdTree<4>::build
+                          |                                                                                       |          
+                          |                                                                                        --1.29%--imp::KdTree<4>::build
+                          |                                                                                                  |          
+                          |                                                                                                   --1.18%--imp::KdTree<4>::build
+                          |                                                                                                             |          
+                          |                                                                                                              --1.06%--imp::KdTree<4>::build
+                          |                                                                                                                        |          
+                          |                                                                                                                         --0.91%--imp::KdTree<4>::build
+                          |                                                                                                                                   |          
+                          |                                                                                                                                    --0.75%--imp::KdTree<4>::build
+                          |                                                                                                                                              |          
+                          |                                                                                                                                               --0.63%--imp::KdTree<4>::build
+                          |          
+                          |--1.71%--std::_Function_handler<Eigen::Matrix<double, 4, 1, 0, 4, 1> (double, std::mersenne_twister_engine<unsigned long, 64ul, 312ul, 156ul, 31ul, 13043109905998158313ul, 29ul, 6148914691236517205ul, 17ul, 8202884508482404352ul, 37ul, 18444473444759240704ul, 43ul, 6364136223846793005ul>&), imp::bench::executeRRTStar<4>(imp::bench::PlannerContext<4>&)::{lambda(double, std::mersenne_twister_engine<unsigned long, 64ul, 312ul, 156ul, 31ul, 13043109905998158313ul, 29ul, 6148914691236517205ul, 17ul, 8202884508482404352ul, 37ul, 18444473444759240704ul, 43ul, 6364136223846793005ul>&)#1}>::_M_invoke
+                          |          |          
+                          |           --1.55%--imp::HyperellipsoidSampler<4>::sample
+                          |          
+                          |--1.54%--0x7f7abbda0899
+                          |          
+                          |--1.51%--std::_Function_handler<bool (Eigen::Matrix<double, 4, 1, 0, 4, 1> const&, Eigen::Matrix<double, 4, 1, 0, 4, 1> const&), imp::bench::executeRRTStar<4>(imp::bench::PlannerContext<4>&)::{lambda(Eigen::Matrix<double, 4, 1, 0, 4, 1> const&, Eigen::Matrix<double, 4, 1, 0, 4, 1> const&)#3}>::_M_invoke
+                          |          
+                          |--1.31%--imp::bench::detail::BenchmarkControl<4>::beforeValidation
+                          |          |          
+                          |           --0.75%--clock_gettime
+                          |                     |          
+                          |                      --0.70%--__vdso_clock_gettime
+                          |          
+                          |--0.98%--0x7f7abbda08c5
+                          |          
+                           --0.75%--0xffffffffa52013cb
+                                     0xffffffffa507e323
+                                     |          
+                                      --0.57%--0xffffffffa40a87c8
+                                                |          
+                                                 --0.53%--0xffffffffa43a7fd7
+                                                           |          
+                                                            --0.51%--0xffffffffa43a7ed8
+
+    99.01%     0.00%  imp_bench  imp_bench             [.] imp::bench::detail::executeRun<4>
+            |
+            ---imp::bench::detail::executeRun<4>
+               imp::bench::executeRRTStar<4>
+               |          
+                --97.95%--imp::RRTStar<4>::solve
+                          |          
+                          |--45.06%--imp::KdTree<4>::nearestRec
+                          |          |          
+                          |           --38.74%--imp::KdTree<4>::nearestRec
+                          |                     |          
+                          |                      --1.12%--imp::KdTree<4>::nearestRec
+                          |          
+                          |--24.08%--imp::KdTree<4>::nearRec
+                          |          |          
+                          |           --20.58%--imp::KdTree<4>::nearRec
+                          |          
+                          |--5.39%--imp::Tree<4>::changeParent
+                          |          
+                          |--5.00%--imp::RRTStar<4>::solve(unsigned long, std::function<void (imp::RRTStar<4>::Result const&)>, imp::bench::PlannerContext<4>*) const::{lambda()#6}::operator()
+                          |          |          
+                          |           --4.54%--imp::bench::detail::BenchmarkControl<4>::report
+                          |                     |          
+                          |                      --4.49%--std::_Function_handler<std::optional<imp::bench::PathQuality> (), imp::RRTStar<4>::solve(unsigned long, std::function<void (imp::RRTStar<4>::Result const&)>, imp::bench::PlannerContext<4>*) const::{lambda()#5}>::_M_invoke
+                          |                                |          
+                          |                                 --4.46%--imp::pathMetrics<4, imp::RRTStar<4>::solve(unsigned long, std::function<void (imp::RRTStar<4>::Result const&)>, imp::bench::PlannerContext<4>*) const::{lambda()#5}::operator()() const::{lambda(Eigen::Matrix<double, 4, 1, 0, 4, 1> const&)#1}>
+                          |                                           |          
+                          |                                           |--2.63%--__hypotl_finite
+                          |                                           |          
+                          |                                           |--0.91%--hypotf64x
+                          |                                           |          
+                          |                                            --0.82%--std::_Function_handler<double (Eigen::Matrix<double, 4, 1, 0, 4, 1> const&), imp::bench::executeRRTStar<4>(imp::bench::PlannerContext<4>&)::{lambda(Eigen::Matrix<double, 4, 1, 0, 4, 1> const&)#5}>::_M_invoke
+                          |          
+                          |--3.58%--imp::KdTree<4>::insert
+                          |          |          
+                          |           --2.22%--imp::KdTree<4>::build
+                          |                     |          
+                          |                      --1.90%--imp::KdTree<4>::build
+                          |                                |          
+                          |                                 --1.80%--imp::KdTree<4>::build
+                          |                                           |          
+                          |                                            --1.70%--imp::KdTree<4>::build
+                          |                                                      |          
+                          |                                                       --1.62%--imp::KdTree<4>::build
+                          |                                                                 |          
+                          |                                                                  --1.49%--imp::KdTree<4>::build
+                          |                                                                            |          
+                          |                                                                             --1.37%--imp::KdTree<4>::build
+                          |                                                                                       |          
+                          |                                                                                        --1.29%--imp::KdTree<4>::build
+                          |                                                                                                  |          
+                          |                                                                                                   --1.18%--imp::KdTree<4>::build
+                          |                                                                                                             |          
+                          |                                                                                                              --1.06%--imp::KdTree<4>::build
+                          |                                                                                                                        |          
+                          |                                                                                                                         --0.91%--imp::KdTree<4>::build
+                          |                                                                                                                                   |          
+                          |                                                                                                                                    --0.75%--imp::KdTree<4>::build
+                          |                                                                                                                                              |          
+                          |                                                                                                                                               --0.63%--imp::KdTree<4>::build
+                          |          
+                          |--1.71%--std::_Function_handler<Eigen::Matrix<double, 4, 1, 0, 4, 1> (double, std::mersenne_twister_engine<unsigned long, 64ul, 312ul, 156ul, 31ul, 13043109905998158313ul, 29ul, 6148914691236517205ul, 17ul, 8202884508482404352ul, 37ul, 18444473444759240704ul, 43ul, 6364136223846793005ul>&), imp::bench::executeRRTStar<4>(imp::bench::PlannerContext<4>&)::{lambda(double, std::mersenne_twister_engine<unsigned long, 64ul, 312ul, 156ul, 31ul, 13043109905998158313ul, 29ul, 6148914691236517205ul, 17ul, 8202884508482404352ul, 37ul, 18444473444759240704ul, 43ul, 6364136223846793005ul>&)#1}>::_M_invoke
+                          |          |          
+                          |           --1.55%--imp::HyperellipsoidSampler<4>::sample
+                          |          
+                          |--1.54%--0x7f7abbda0899
+                          |          
+                          |--1.51%--std::_Function_handler<bool (Eigen::Matrix<double, 4, 1, 0, 4, 1> const&, Eigen::Matrix<double, 4, 1, 0, 4, 1> const&), imp::bench::executeRRTStar<4>(imp::bench::PlannerContext<4>&)::{lambda(Eigen::Matrix<double, 4, 1, 0, 4, 1> const&, Eigen::Matrix<double, 4, 1, 0, 4, 1> const&)#3}>::_M_invoke
+                          |          
+                          |--1.31%--imp::bench::detail::BenchmarkControl<4>::beforeValidation
+                          |          |          
+                          |           --0.75%--clock_gettime
+                          |                     |          
+                          |                      --0.70%--__vdso_clock_gettime
+                          |          
+                          |--0.98%--0x7f7abbda08c5
+                          |          
+                           --0.75%--0xffffffffa52013cb
+                                     0xffffffffa507e323
+                                     |          
+                                      --0.57%--0xffffffffa40a87c8
+                                                |          
+                                                 --0.53%--0xffffffffa43a7fd7
+                                                           |          
+                                                            --0.51%--0xffffffffa43a7ed8
+
+    99.01%     0.00%  imp_bench  imp_bench             [.] imp::bench::executeRRTStar<4>
+            |
+            ---imp::bench::executeRRTStar<4>
+               |          
+                --97.95%--imp::RRTStar<4>::solve
+                          |          
+                          |--45.06%--imp::KdTree<4>::nearestRec
+                          |          |          
+                          |           --38.74%--imp::KdTree<4>::nearestRec
+                          |                     |          
+                          |                      --1.12%--imp::KdTree<4>::nearestRec
+                          |          
+                          |--24.08%--imp::KdTree<4>::nearRec
+                          |          |          
+                          |           --20.58%--imp::KdTree<4>::nearRec
+                          |          
+                          |--5.39%--imp::Tree<4>::changeParent
+                          |          
+                          |--5.00%--imp::RRTStar<4>::solve(unsigned long, std::function<void (imp::RRTStar<4>::Result const&)>, imp::bench::PlannerContext<4>*) const::{lambda()#6}::operator()
+                          |          |          
+                          |           --4.54%--imp::bench::detail::BenchmarkControl<4>::report
+                          |                     |          
+                          |                      --4.49%--std::_Function_handler<std::optional<imp::bench::PathQuality> (), imp::RRTStar<4>::solve(unsigned long, std::function<void (imp::RRTStar<4>::Result const&)>, imp::bench::PlannerContext<4>*) const::{lambda()#5}>::_M_invoke
+                          |                                |          
+                          |                                 --4.46%--imp::pathMetrics<4, imp::RRTStar<4>::solve(unsigned long, std::function<void (imp::RRTStar<4>::Result const&)>, imp::bench::PlannerContext<4>*) const::{lambda()#5}::operator()() const::{lambda(Eigen::Matrix<double, 4, 1, 0, 4, 1> const&)#1}>
+                          |                                           |          
+                          |                                           |--2.63%--__hypotl_finite
+                          |                                           |          
+                          |                                           |--0.91%--hypotf64x
+                          |                                           |          
+                          |                                            --0.82%--std::_Function_handler<double (Eigen::Matrix<double, 4, 1, 0, 4, 1> const&), imp::bench::executeRRTStar<4>(imp::bench::PlannerContext<4>&)::{lambda(Eigen::Matrix<double, 4, 1, 0, 4, 1> const&)#5}>::_M_invoke
+                          |          
+                          |--3.58%--imp::KdTree<4>::insert
+                          |          |          
+                          |           --2.22%--imp::KdTree<4>::build
+                          |                     |          
+                          |                      --1.90%--imp::KdTree<4>::build
+                          |                                |          
+                          |                                 --1.80%--imp::KdTree<4>::build
+                          |                                           |          
+                          |                                            --1.70%--imp::KdTree<4>::build
+                          |                                                      |          
+                          |                                                       --1.62%--imp::KdTree<4>::build
+                          |                                                                 |          
+                          |                                                                  --1.49%--imp::KdTree<4>::build
+                          |                                                                            |          
+                          |                                                                             --1.37%--imp::KdTree<4>::build
+                          |                                                                                       |          
+                          |                                                                                        --1.29%--imp::KdTree<4>::build
+                          |                                                                                                  |          
+                          |                                                                                                   --1.18%--imp::KdTree<4>::build
+                          |                                                                                                             |          
+                          |                                                                                                              --1.06%--imp::KdTree<4>::build
+                          |                                                                                                                        |          
+                          |                                                                                                                         --0.91%--imp::KdTree<4>::build
+                          |                                                                                                                                   |          
+                          |                                                                                                                                    --0.75%--imp::KdTree<4>::build
+                          |                                                                                                                                              |          
+                          |                                                                                                                                               --0.63%--imp::KdTree<4>::build
+                          |          
+                          |--1.71%--std::_Function_handler<Eigen::Matrix<double, 4, 1, 0, 4, 1> (double, std::mersenne_twister_engine<unsigned long, 64ul, 312ul, 156ul, 31ul, 13043109905998158313ul, 29ul, 6148914691236517205ul, 17ul, 8202884508482404352ul, 37ul, 18444473444759240704ul, 43ul, 6364136223846793005ul>&), imp::bench::executeRRTStar<4>(imp::bench::PlannerContext<4>&)::{lambda(double, std::mersenne_twister_engine<unsigned long, 64ul, 312ul, 156ul, 31ul, 13043109905998158313ul, 29ul, 6148914691236517205ul, 17ul, 8202884508482404352ul, 37ul, 18444473444759240704ul, 43ul, 6364136223846793005ul>&)#1}>::_M_invoke
+                          |          |          
+                          |           --1.55%--imp::HyperellipsoidSampler<4>::sample
+                          |          
+                          |--1.54%--0x7f7abbda0899
+                          |          
+                          |--1.51%--std::_Function_handler<bool (Eigen::Matrix<double, 4, 1, 0, 4, 1> const&, Eigen::Matrix<double, 4, 1, 0, 4, 1> const&), imp::bench::executeRRTStar<4>(imp::bench::PlannerContext<4>&)::{lambda(Eigen::Matrix<double, 4, 1, 0, 4, 1> const&, Eigen::Matrix<double, 4, 1, 0, 4, 1> const&)#3}>::_M_invoke
+                          |          
+                          |--1.31%--imp::bench::detail::BenchmarkControl<4>::beforeValidation
+                          |          |          
+                          |           --0.75%--clock_gettime
+                          |                     |          
+                          |                      --0.70%--__vdso_clock_gettime
+                          |          
+                          |--0.98%--0x7f7abbda08c5
+                          |          
+                           --0.75%--0xffffffffa52013cb
+                                     0xffffffffa507e323
+                                     |          
+                                      --0.57%--0xffffffffa40a87c8
+                                                |          
+                                                 --0.53%--0xffffffffa43a7fd7
+                                                           |          
+                                                            --0.51%--0xffffffffa43a7ed8
+
+    97.95%     5.82%  imp_bench  imp_bench             [.] imp::RRTStar<4>::solve
+            |          
+            |--92.13%--imp::RRTStar<4>::solve
+            |          |          
+            |          |--45.06%--imp::KdTree<4>::nearestRec
+            |          |          |          
+            |          |           --38.74%--imp::KdTree<4>::nearestRec
+            |          |                     |          
+            |          |                      --1.12%--imp::KdTree<4>::nearestRec
+            |          |          
+            |          |--24.08%--imp::KdTree<4>::nearRec
+            |          |          |          
+            |          |           --20.58%--imp::KdTree<4>::nearRec
+            |          |          
+            |          |--5.39%--imp::Tree<4>::changeParent
+            |          |          
+            |          |--5.00%--imp::RRTStar<4>::solve(unsigned long, std::function<void (imp::RRTStar<4>::Result const&)>, imp::bench::PlannerContext<4>*) const::{lambda()#6}::operator()
+            |          |          |          
+            |          |           --4.54%--imp::bench::detail::BenchmarkControl<4>::report
+            |          |                     |          
+            |          |                      --4.49%--std::_Function_handler<std::optional<imp::bench::PathQuality> (), imp::RRTStar<4>::solve(unsigned long, std::function<void (imp::RRTStar<4>::Result const&)>, imp::bench::PlannerContext<4>*) const::{lambda()#5}>::_M_invoke
+            |          |                                |          
+            |          |                                 --4.46%--imp::pathMetrics<4, imp::RRTStar<4>::solve(unsigned long, std::function<void (imp::RRTStar<4>::Result const&)>, imp::bench::PlannerContext<4>*) const::{lambda()#5}::operator()() const::{lambda(Eigen::Matrix<double, 4, 1, 0, 4, 1> const&)#1}>
+            |          |                                           |          
+            |          |                                           |--2.63%--__hypotl_finite
+            |          |                                           |          
+            |          |                                           |--0.91%--hypotf64x
+            |          |                                           |          
+            |          |                                            --0.82%--std::_Function_handler<double (Eigen::Matrix<double, 4, 1, 0, 4, 1> const&), imp::bench::executeRRTStar<4>(imp::bench::PlannerContext<4>&)::{lambda(Eigen::Matrix<double, 4, 1, 0, 4, 1> const&)#5}>::_M_invoke
+            |          |          
+            |          |--3.58%--imp::KdTree<4>::insert
+            |          |          |          
+            |          |           --2.22%--imp::KdTree<4>::build
+            |          |                     |          
+            |          |                      --1.90%--imp::KdTree<4>::build
+            |          |                                |          
+            |          |                                 --1.80%--imp::KdTree<4>::build
+            |          |                                           |          
+            |          |                                            --1.70%--imp::KdTree<4>::build
+            |          |                                                      |          
+            |          |                                                       --1.62%--imp::KdTree<4>::build
+            |          |                                                                 |          
+            |          |                                                                  --1.49%--imp::KdTree<4>::build
+            |          |                                                                            |          
+            |          |                                                                             --1.37%--imp::KdTree<4>::build
+            |          |                                                                                       |          
+            |          |                                                                                        --1.29%--imp::KdTree<4>::build
+            |          |                                                                                                  |          
+            |          |                                                                                                   --1.18%--imp::KdTree<4>::build
+            |          |                                                                                                             |          
+            |          |                                                                                                              --1.06%--imp::KdTree<4>::build
+            |          |                                                                                                                        |          
+            |          |                                                                                                                         --0.91%--imp::KdTree<4>::build
+            |          |                                                                                                                                   |          
+            |          |                                                                                                                                    --0.75%--imp::KdTree<4>::build
+            |          |                                                                                                                                              |          
+            |          |                                                                                                                                               --0.63%--imp::KdTree<4>::build
+            |          |          
+            |          |--1.71%--std::_Function_handler<Eigen::Matrix<double, 4, 1, 0, 4, 1> (double, std::mersenne_twister_engine<unsigned long, 64ul, 312ul, 156ul, 31ul, 13043109905998158313ul, 29ul, 6148914691236517205ul, 17ul, 8202884508482404352ul, 37ul, 18444473444759240704ul, 43ul, 6364136223846793005ul>&), imp::bench::executeRRTStar<4>(imp::bench::PlannerContext<4>&)::{lambda(double, std::mersenne_twister_engine<unsigned long, 64ul, 312ul, 156ul, 31ul, 13043109905998158313ul, 29ul, 6148914691236517205ul, 17ul, 8202884508482404352ul, 37ul, 18444473444759240704ul, 43ul, 6364136223846793005ul>&)#1}>::_M_invoke
+            |          |          |          
+            |          |           --1.55%--imp::HyperellipsoidSampler<4>::sample
+            |          |          
+            |          |--1.54%--0x7f7abbda0899
+            |          |          
+            |          |--1.51%--std::_Function_handler<bool (Eigen::Matrix<double, 4, 1, 0, 4, 1> const&, Eigen::Matrix<double, 4, 1, 0, 4, 1> const&), imp::bench::executeRRTStar<4>(imp::bench::PlannerContext<4>&)::{lambda(Eigen::Matrix<double, 4, 1, 0, 4, 1> const&, Eigen::Matrix<double, 4, 1, 0, 4, 1> const&)#3}>::_M_invoke
+            |          |          
+            |          |--1.31%--imp::bench::detail::BenchmarkControl<4>::beforeValidation
+            |          |          |          
+            |          |           --0.75%--clock_gettime
+            |          |                     |          
+            |          |                      --0.70%--__vdso_clock_gettime
+            |          |          
+            |          |--0.98%--0x7f7abbda08c5
+            |          |          
+            |           --0.75%--0xffffffffa52013cb
+            |                     0xffffffffa507e323
+            |                     |          
+            |                      --0.57%--0xffffffffa40a87c8
+            |                                |          
+            |                                 --0.53%--0xffffffffa43a7fd7
+            |                                           |          
+            |                                            --0.51%--0xffffffffa43a7ed8
+            |          
+             --5.82%--0x7f7abbc29d90
+                       main
+                       imp::bench::runBenchmark
+                       imp::bench::detail::executeRun<4>
+                       imp::bench::executeRRTStar<4>
+                       imp::RRTStar<4>::solve
+
+    45.06%    45.02%  imp_bench  imp_bench             [.] imp::KdTree<4>::nearestRec
+            |          
+             --45.02%--0x7f7abbc29d90
+                       main
+                       imp::bench::runBenchmark
+                       imp::bench::detail::executeRun<4>
+                       imp::bench::executeRRTStar<4>
+                       imp::RRTStar<4>::solve
+                       imp::KdTree<4>::nearestRec
+                       |          
+                        --38.70%--imp::KdTree<4>::nearestRec
+                                  |          
+                                   --1.12%--imp::KdTree<4>::nearestRec
+
+    24.09%    24.09%  imp_bench  imp_bench             [.] imp::KdTree<4>::nearRec
+            |
+            ---0x7f7abbc29d90
+               main
+               imp::bench::runBenchmark
+               imp::bench::detail::executeRun<4>
+               imp::bench::executeRRTStar<4>
+               |          
+                --24.08%--imp::RRTStar<4>::solve
+                          imp::KdTree<4>::nearRec
+                          |          
+                           --20.58%--imp::KdTree<4>::nearRec
+
+     5.40%     5.36%  imp_bench  imp_bench             [.] imp::Tree<4>::changeParent
+            |          
+             --5.36%--0x7f7abbc29d90
+                       main
+                       imp::bench::runBenchmark
+                       imp::bench::detail::executeRun<4>
+                       imp::bench::executeRRTStar<4>
+                       |          
+                        --5.35%--imp::RRTStar<4>::solve
+                                  imp::Tree<4>::changeParent
+
+     5.01%     0.05%  imp_bench  imp_bench             [.] imp::RRTStar<4>::solve(unsigned long, std::function<void (imp::RRTStar<4>::Result const&)>, imp::bench::PlannerContext<4>*) const::{lambda()#6}::operator()
+            |          
+             --4.96%--imp::RRTStar<4>::solve(unsigned long, std::function<void (imp::RRTStar<4>::Result const&)>, imp::bench::PlannerContext<4>*) const::{lambda()#6}::operator()
+                       |          
+                        --4.54%--imp::bench::detail::BenchmarkControl<4>::report
+                                  |          
+                                   --4.49%--std::_Function_handler<std::optional<imp::bench::PathQuality> (), imp::RRTStar<4>::solve(unsigned long, std::function<void (imp::RRTStar<4>::Result const&)>, imp::bench::PlannerContext<4>*) const::{lambda()#5}>::_M_invoke
+                                             |          
+                                              --4.46%--imp::pathMetrics<4, imp::RRTStar<4>::solve(unsigned long, std::function<void (imp::RRTStar<4>::Result const&)>, imp::bench::PlannerContext<4>*) const::{lambda()#5}::operator()() const::{lambda(Eigen::Matrix<double, 4, 1, 0, 4, 1> const&)#1}>
+                                                        |          
+                                                        |--2.63%--__hypotl_finite
+                                                        |          
+                                                        |--0.91%--hypotf64x
+                                                        |          
+                                                         --0.82%--std::_Function_handler<double (Eigen::Matrix<double, 4, 1, 0, 4, 1> const&), imp::bench::executeRRTStar<4>(imp::bench::PlannerContext<4>&)::{lambda(Eigen::Matrix<double, 4, 1, 0, 4, 1> const&)#5}>::_M_invoke
+
+     4.54%     0.00%  imp_bench  imp_bench             [.] imp::bench::detail::BenchmarkControl<4>::report
+            |
+            ---imp::bench::detail::BenchmarkControl<4>::report
+               |          
+                --4.49%--std::_Function_handler<std::optional<imp::bench::PathQuality> (), imp::RRTStar<4>::solve(unsigned long, std::function<void (imp::RRTStar<4>::Result const&)>, imp::bench::PlannerContext<4>*) const::{lambda()#5}>::_M_invoke
+                          |          
+                           --4.46%--imp::pathMetrics<4, imp::RRTStar<4>::solve(unsigned long, std::function<void (imp::RRTStar<4>::Result const&)>, imp::bench::PlannerContext<4>*) const::{lambda()#5}::operator()() const::{lambda(Eigen::Matrix<double, 4, 1, 0, 4, 1> const&)#1}>
+                                     |          
+                                     |--2.63%--__hypotl_finite
+                                     |          
+                                     |--0.91%--hypotf64x
+                                     |          
+                                      --0.82%--std::_Function_handler<double (Eigen::Matrix<double, 4, 1, 0, 4, 1> const&), imp::bench::executeRRTStar<4>(imp::bench::PlannerContext<4>&)::{lambda(Eigen::Matrix<double, 4, 1, 0, 4, 1> const&)#5}>::_M_invoke
+
+     4.49%     0.00%  imp_bench  imp_bench             [.] std::_Function_handler<std::optional<imp::bench::PathQuality> (), imp::RRTStar<4>::solve(unsigned long, std::function<void (imp::RRTStar<4>::Result const&)>, imp::bench::PlannerContext<4>*) const::{lambda()#5}>::_M_invoke
+            |
+            ---std::_Function_handler<std::optional<imp::bench::PathQuality> (), imp::RRTStar<4>::solve(unsigned long, std::function<void (imp::RRTStar<4>::Result const&)>, imp::bench::PlannerContext<4>*) const::{lambda()#5}>::_M_invoke
+               |          
+                --4.46%--imp::pathMetrics<4, imp::RRTStar<4>::solve(unsigned long, std::function<void (imp::RRTStar<4>::Result const&)>, imp::bench::PlannerContext<4>*) const::{lambda()#5}::operator()() const::{lambda(Eigen::Matrix<double, 4, 1, 0, 4, 1> const&)#1}>
+                          |          
+                          |--2.63%--__hypotl_finite
+                          |          
+                          |--0.91%--hypotf64x
+                          |          
+                           --0.82%--std::_Function_handler<double (Eigen::Matrix<double, 4, 1, 0, 4, 1> const&), imp::bench::executeRRTStar<4>(imp::bench::PlannerContext<4>&)::{lambda(Eigen::Matrix<double, 4, 1, 0, 4, 1> const&)#5}>::_M_invoke
+
+     4.46%     0.02%  imp_bench  imp_bench             [.] imp::pathMetrics<4, imp::RRTStar<4>::solve(unsigned long, std::function<void (imp::RRTStar<4>::Result const&)>, imp::bench::PlannerContext<4>*) const::{lambda()#5}::operator()() const::{lambda(Eigen::Matrix<double, 4, 1, 0, 4, 1> const&)#1}>
+            |          
+             --4.44%--imp::pathMetrics<4, imp::RRTStar<4>::solve(unsigned long, std::function<void (imp::RRTStar<4>::Result const&)>, imp::bench::PlannerContext<4>*) const::{lambda()#5}::operator()() const::{lambda(Eigen::Matrix<double, 4, 1, 0, 4, 1> const&)#1}>
+                       |          
+                       |--2.63%--__hypotl_finite
+                       |          
+                       |--0.91%--hypotf64x
+                       |          
+                        --0.82%--std::_Function_handler<double (Eigen::Matrix<double, 4, 1, 0, 4, 1> const&), imp::bench::executeRRTStar<4>(imp::bench::PlannerContext<4>&)::{lambda(Eigen::Matrix<double, 4, 1, 0, 4, 1> const&)#5}>::_M_invoke
+
+     3.58%     0.63%  imp_bench  imp_bench             [.] imp::KdTree<4>::insert
+            |          
+            |--2.95%--imp::KdTree<4>::insert
+            |          |          
+            |           --2.22%--imp::KdTree<4>::build
+            |                     |          
+            |                      --1.90%--imp::KdTree<4>::build
+            |                                |          
+            |                                 --1.80%--imp::KdTree<4>::build
+            |                                           |          
+            |                                            --1.70%--imp::KdTree<4>::build
+            |                                                      |          
+            |                                                       --1.62%--imp::KdTree<4>::build
+            |                                                                 |          
+            |                                                                  --1.49%--imp::KdTree<4>::build
+            |                                                                            |          
+            |                                                                             --1.37%--imp::KdTree<4>::build
+            |                                                                                       |          
+            |                                                                                        --1.29%--imp::KdTree<4>::build
+            |                                                                                                  |          
+            |                                                                                                   --1.18%--imp::KdTree<4>::build
+            |                                                                                                             |          
+            |                                                                                                              --1.06%--imp::KdTree<4>::build
+            |                                                                                                                        |          
+            |                                                                                                                         --0.91%--imp::KdTree<4>::build
+            |                                                                                                                                   |          
+            |                                                                                                                                    --0.75%--imp::KdTree<4>::build
+            |                                                                                                                                              |          
+            |                                                                                                                                               --0.63%--imp::KdTree<4>::build
+            |          
+             --0.63%--0x7f7abbc29d90
+                       main
+                       imp::bench::runBenchmark
+                       imp::bench::detail::executeRun<4>
+                       imp::bench::executeRRTStar<4>
+                       imp::RRTStar<4>::solve
+                       imp::KdTree<4>::insert
+
+     2.63%     2.63%  imp_bench  libm.so.6             [.] __hypotl_finite
+            |
+            ---0x7f7abbc29d90
+               main
+               imp::bench::runBenchmark
+               imp::bench::detail::executeRun<4>
+               imp::bench::executeRRTStar<4>
+               imp::RRTStar<4>::solve
+               imp::RRTStar<4>::solve(unsigned long, std::function<void (imp::RRTStar<4>::Result const&)>, imp::bench::PlannerContext<4>*) const::{lambda()#6}::operator()
+               imp::bench::detail::BenchmarkControl<4>::report
+               std::_Function_handler<std::optional<imp::bench::PathQuality> (), imp::RRTStar<4>::solve(unsigned long, std::function<void (imp::RRTStar<4>::Result const&)>, imp::bench::PlannerContext<4>*) const::{lambda()#5}>::_M_invoke
+               imp::pathMetrics<4, imp::RRTStar<4>::solve(unsigned long, std::function<void (imp::RRTStar<4>::Result const&)>, imp::bench::PlannerContext<4>*) const::{lambda()#5}::operator()() const::{lambda(Eigen::Matrix<double, 4, 1, 0, 4, 1> const&)#1}>
+               __hypotl_finite
+
+     2.22%     0.00%  imp_bench  imp_bench             [.] imp::KdTree<4>::build
+            |
+            ---imp::KdTree<4>::build
+               |          
+                --1.90%--imp::KdTree<4>::build
+                          |          
+                           --1.80%--imp::KdTree<4>::build
+                                     |          
+                                      --1.70%--imp::KdTree<4>::build
+                                                |          
+                                                 --1.62%--imp::KdTree<4>::build
+                                                           |          
+                                                            --1.49%--imp::KdTree<4>::build
+                                                                      |          
+                                                                       --1.37%--imp::KdTree<4>::build
+                                                                                 |          
+                                                                                  --1.29%--imp::KdTree<4>::build
+                                                                                            |          
+                                                                                             --1.18%--imp::KdTree<4>::build
+                                                                                                       |          
+                                                                                                        --1.06%--imp::KdTree<4>::build
+                                                                                                                  |          
+                                                                                                                   --0.91%--imp::KdTree<4>::build
+                                                                                                                             |          
+                                                                                                                              --0.75%--imp::KdTree<4>::build
+                                                                                                                                        |          
+                                                                                                                                         --0.63%--imp::KdTree<4>::build
+
+     2.12%     0.00%  imp_bench  [unknown]             [.] 0xffffffffa52013cb
+            |
+            ---0xffffffffa52013cb
+               0xffffffffa507e323
+               |          
+                --1.71%--0xffffffffa40a87c8
+                          |          
+                           --1.66%--0xffffffffa43a7fd7
+                                     |          
+                                      --1.59%--0xffffffffa43a7ed8
+                                                |          
+                                                 --1.18%--0xffffffffa43a0799
+                                                           0xffffffffa43f64cd
+                                                           0xffffffffa43d1c7a
+                                                           |          
+                                                            --1.13%--0xffffffffa43d1436
+                                                                      |          
+                                                                       --0.97%--0xffffffffa50740db
+
+     2.12%     0.00%  imp_bench  [unknown]             [.] 0xffffffffa507e323
+            |
+            ---0xffffffffa507e323
+               |          
+                --1.71%--0xffffffffa40a87c8
+                          |          
+                           --1.66%--0xffffffffa43a7fd7
+                                     |          
+                                      --1.59%--0xffffffffa43a7ed8
+                                                |          
+                                                 --1.18%--0xffffffffa43a0799
+                                                           0xffffffffa43f64cd
+                                                           0xffffffffa43d1c7a
+                                                           |          
+                                                            --1.13%--0xffffffffa43d1436
+                                                                      |          
+                                                                       --0.97%--0xffffffffa50740db
+
+     1.90%     0.13%  imp_bench  imp_bench             [.] imp::KdTree<4>::build
+            |          
+             --1.77%--imp::KdTree<4>::build
+                       |          
+                        --1.67%--imp::KdTree<4>::build
+                                  |          
+                                   --1.58%--imp::KdTree<4>::build
+                                             |          
+                                              --1.50%--imp::KdTree<4>::build
+                                                        |          
+                                                         --1.36%--imp::KdTree<4>::build
+                                                                   |          
+                                                                    --1.24%--imp::KdTree<4>::build
+                                                                              |          
+                                                                               --1.16%--imp::KdTree<4>::build
+                                                                                         |          
+                                                                                          --1.05%--imp::KdTree<4>::build
+                                                                                                    |          
+                                                                                                     --0.94%--imp::KdTree<4>::build
+                                                                                                               |          
+                                                                                                                --0.80%--imp::KdTree<4>::build
+                                                                                                                          |          
+                                                                                                                           --0.66%--imp::KdTree<4>::build
+                                                                                                                                     |          
+                                                                                                                                      --0.54%--imp::KdTree<4>::build
+
+     1.74%     1.74%  imp_bench  libc.so.6             [.] 0x00000000001a0899
+            |
+            ---0x7f7abbc29d90
+               main
+               imp::bench::runBenchmark
+               imp::bench::detail::executeRun<4>
+               imp::bench::executeRRTStar<4>
+               |          
+                --1.54%--imp::RRTStar<4>::solve
+                          0x7f7abbda0899
+
+     1.74%     0.03%  imp_bench  imp_bench             [.] std::_Function_handler<Eigen::Matrix<double, 4, 1, 0, 4, 1> (double, std::mersenne_twister_engine<unsigned long, 64ul, 312ul, 156ul, 31ul, 13043109905998158313ul, 29ul, 6148914691236517205ul, 17ul, 8202884508482404352ul, 37ul, 18444473444759240704ul, 43ul, 6364136223846793005ul>&), imp::bench::executeRRTStar<4>(imp::bench::PlannerContext<4>&)::{lambda(double, std::mersenne_twister_engine<unsigned long, 64ul, 312ul, 156ul, 31ul, 13043109905998158313ul, 29ul, 6148914691236517205ul, 17ul, 8202884508482404352ul, 37ul, 18444473444759240704ul, 43ul, 6364136223846793005ul>&)#1}>::_M_invoke
+            |          
+             --1.71%--std::_Function_handler<Eigen::Matrix<double, 4, 1, 0, 4, 1> (double, std::mersenne_twister_engine<unsigned long, 64ul, 312ul, 156ul, 31ul, 13043109905998158313ul, 29ul, 6148914691236517205ul, 17ul, 8202884508482404352ul, 37ul, 18444473444759240704ul, 43ul, 6364136223846793005ul>&), imp::bench::executeRRTStar<4>(imp::bench::PlannerContext<4>&)::{lambda(double, std::mersenne_twister_engine<unsigned long, 64ul, 312ul, 156ul, 31ul, 13043109905998158313ul, 29ul, 6148914691236517205ul, 17ul, 8202884508482404352ul, 37ul, 18444473444759240704ul, 43ul, 6364136223846793005ul>&)#1}>::_M_invoke
+                       |          
+                        --1.55%--imp::HyperellipsoidSampler<4>::sample
+
+     1.74%     0.00%  imp_bench  libc.so.6             [.] 0x00007f7abbda0899
+            |
+            ---0x7f7abbda0899
+
+     1.71%     0.00%  imp_bench  [unknown]             [.] 0xffffffffa40a87c8
+            |
+            ---0xffffffffa40a87c8
+               |          
+                --1.66%--0xffffffffa43a7fd7
+                          |          
+                           --1.59%--0xffffffffa43a7ed8
+                                     |          
+                                      --1.18%--0xffffffffa43a0799
+                                                0xffffffffa43f64cd
+                                                0xffffffffa43d1c7a
+                                                |          
+                                                 --1.13%--0xffffffffa43d1436
+                                                           |          
+                                                            --0.97%--0xffffffffa50740db
+
+     1.66%     0.00%  imp_bench  [unknown]             [.] 0xffffffffa43a7fd7
+            |
+            ---0xffffffffa43a7fd7
+               |          
+                --1.59%--0xffffffffa43a7ed8
+                          |          
+                           --1.18%--0xffffffffa43a0799
+                                     0xffffffffa43f64cd
+                                     0xffffffffa43d1c7a
+                                     |          
+                                      --1.13%--0xffffffffa43d1436
+                                                |          
+                                                 --0.97%--0xffffffffa50740db
+
+     1.59%     0.00%  imp_bench  [unknown]             [.] 0xffffffffa43a7ed8
+            |
+            ---0xffffffffa43a7ed8
+               |          
+                --1.18%--0xffffffffa43a0799
+                          0xffffffffa43f64cd
+                          0xffffffffa43d1c7a
+                          |          
+                           --1.13%--0xffffffffa43d1436
+                                     |          
+                                      --0.97%--0xffffffffa50740db
+
+     1.56%     1.50%  imp_bench  imp_bench             [.] std::__introselect<__gnu_cxx::__normal_iterator<imp::KdTree<4>::Node*, std::vector<imp::KdTree<4>::Node, std::allocator<imp::KdTree<4>::Node> > >, long, __gnu_cxx::__ops::_Iter_comp_iter<imp::KdTree<4>::build(std::vector<imp::KdTree<4>::Node, std::allocator<imp::KdTree<4>::Node> >&, int, int, int)::{lambda(imp::KdTree<4>::Node const&, imp::KdTree<4>::Node const&)#1}> >
+            |          
+             --1.50%--0x7f7abbc29d90
+                       main
+                       imp::bench::runBenchmark
+                       imp::bench::detail::executeRun<4>
+                       imp::bench::executeRRTStar<4>
+                       imp::RRTStar<4>::solve
+                       imp::KdTree<4>::insert
+                       imp::KdTree<4>::build
+                       |          
+                        --1.18%--imp::KdTree<4>::build
+                                  |          
+                                   --1.08%--imp::KdTree<4>::build
+                                             |          
+                                              --0.98%--imp::KdTree<4>::build
+                                                        |          
+                                                         --0.91%--imp::KdTree<4>::build
+                                                                   |          
+                                                                    --0.77%--imp::KdTree<4>::build
+                                                                              |          
+                                                                               --0.65%--imp::KdTree<4>::build
+                                                                                         |          
+                                                                                          --0.57%--imp::KdTree<4>::build
+
+     1.55%     0.35%  imp_bench  imp_bench             [.] imp::HyperellipsoidSampler<4>::sample
+            |          
+             --1.19%--imp::HyperellipsoidSampler<4>::sample
+
+     1.53%     1.47%  imp_bench  imp_bench             [.] std::_Function_handler<bool (Eigen::Matrix<double, 4, 1, 0, 4, 1> const&, Eigen::Matrix<double, 4, 1, 0, 4, 1> const&), imp::bench::executeRRTStar<4>(imp::bench::PlannerContext<4>&)::{lambda(Eigen::Matrix<double, 4, 1, 0, 4, 1> const&, Eigen::Matrix<double, 4, 1, 0, 4, 1> const&)#3}>::_M_invoke
+            |          
+             --1.47%--0x7f7abbc29d90
+                       main
+                       imp::bench::runBenchmark
+                       imp::bench::detail::executeRun<4>
+                       imp::bench::executeRRTStar<4>
+                       |          
+                        --1.46%--imp::RRTStar<4>::solve
+                                  std::_Function_handler<bool (Eigen::Matrix<double, 4, 1, 0, 4, 1> const&, Eigen::Matrix<double, 4, 1, 0, 4, 1> const&), imp::bench::executeRRTStar<4>(imp::bench::PlannerContext<4>&)::{lambda(Eigen::Matrix<double, 4, 1, 0, 4, 1> const&, Eigen::Matrix<double, 4, 1, 0, 4, 1> const&)#3}>::_M_invoke
+
+     1.37%     0.51%  imp_bench  imp_bench             [.] imp::bench::detail::BenchmarkControl<4>::beforeValidation
+            |          
+            |--0.86%--imp::bench::detail::BenchmarkControl<4>::beforeValidation
+            |          |          
+            |           --0.75%--clock_gettime
+            |                     |          
+            |                      --0.70%--__vdso_clock_gettime
+            |          
+             --0.51%--0x7f7abbc29d90
+                       main
+                       imp::bench::runBenchmark
+                       imp::bench::detail::executeRun<4>
+                       imp::bench::executeRRTStar<4>
+
+     1.18%     0.00%  imp_bench  [unknown]             [.] 0xffffffffa43a0799
+            |
+            ---0xffffffffa43a0799
+               0xffffffffa43f64cd
+               0xffffffffa43d1c7a
+               |          
+                --1.13%--0xffffffffa43d1436
+                          |          
+                           --0.97%--0xffffffffa50740db
+
+     1.18%     0.00%  imp_bench  [unknown]             [.] 0xffffffffa43f64cd
+            |
+            ---0xffffffffa43f64cd
+               0xffffffffa43d1c7a
+               |          
+                --1.13%--0xffffffffa43d1436
+                          |          
+                           --0.97%--0xffffffffa50740db
+
+     1.18%     0.00%  imp_bench  [unknown]             [.] 0xffffffffa43d1c7a
+            |
+            ---0xffffffffa43d1c7a
+               |          
+                --1.13%--0xffffffffa43d1436
+                          |          
+                           --0.97%--0xffffffffa50740db
+
+     1.15%     1.15%  imp_bench  [vdso]                [.] __vdso_clock_gettime
+            |
+            ---0x7f7abbc29d90
+               main
+               imp::bench::runBenchmark
+               imp::bench::detail::executeRun<4>
+               imp::bench::executeRRTStar<4>
+               imp::RRTStar<4>::solve
+               |          
+                --0.73%--imp::bench::detail::BenchmarkControl<4>::beforeValidation
+                          |          
+                           --0.70%--clock_gettime
+                                     __vdso_clock_gettime
+
+     1.15%     0.06%  imp_bench  libc.so.6             [.] clock_gettime
+            |          
+             --1.09%--clock_gettime
+                       __vdso_clock_gettime
+
+     1.13%     0.01%  imp_bench  [unknown]             [.] 0xffffffffa43d1436
+            |          
+             --1.12%--0xffffffffa43d1436
+                       |          
+                        --0.97%--0xffffffffa50740db
+
+     1.11%     1.11%  imp_bench  libc.so.6             [.] 0x00000000001a08c5
+            |
+            ---0x7f7abbc29d90
+               main
+               imp::bench::runBenchmark
+               imp::bench::detail::executeRun<4>
+               imp::bench::executeRRTStar<4>
+               |          
+                --0.98%--imp::RRTStar<4>::solve
+                          0x7f7abbda08c5
+
+     1.11%     0.00%  imp_bench  libc.so.6             [.] 0x00007f7abbda08c5
+            |
+            ---0x7f7abbda08c5
+
+     0.97%     0.97%  imp_bench  [unknown]             [k] 0xffffffffa50740db
+            |
+            ---0x7f7abbc29d90
+               main
+               imp::bench::runBenchmark
+               imp::bench::detail::executeRun<4>
+               imp::bench::executeRRTStar<4>
+               imp::RRTStar<4>::solve
+               |          
+                --0.62%--imp::KdTree<4>::insert
+
+     0.91%     0.91%  imp_bench  libm.so.6             [.] hypotf64x
+            |
+            ---0x7f7abbc29d90
+               main
+               imp::bench::runBenchmark
+               imp::bench::detail::executeRun<4>
+               imp::bench::executeRRTStar<4>
+               imp::RRTStar<4>::solve
+               imp::RRTStar<4>::solve(unsigned long, std::function<void (imp::RRTStar<4>::Result const&)>, imp::bench::PlannerContext<4>*) const::{lambda()#6}::operator()
+               imp::bench::detail::BenchmarkControl<4>::report
+               std::_Function_handler<std::optional<imp::bench::PathQuality> (), imp::RRTStar<4>::solve(unsigned long, std::function<void (imp::RRTStar<4>::Result const&)>, imp::bench::PlannerContext<4>*) const::{lambda()#5}>::_M_invoke
+               imp::pathMetrics<4, imp::RRTStar<4>::solve(unsigned long, std::function<void (imp::RRTStar<4>::Result const&)>, imp::bench::PlannerContext<4>*) const::{lambda()#5}::operator()() const::{lambda(Eigen::Matrix<double, 4, 1, 0, 4, 1> const&)#1}>
+               hypotf64x
+
+     0.84%     0.84%  imp_bench  imp_bench             [.] std::_Function_handler<double (Eigen::Matrix<double, 4, 1, 0, 4, 1> const&), imp::bench::executeRRTStar<4>(imp::bench::PlannerContext<4>&)::{lambda(Eigen::Matrix<double, 4, 1, 0, 4, 1> const&)#5}>::_M_invoke
+            |
+            ---0x7f7abbc29d90
+               main
+               imp::bench::runBenchmark
+               imp::bench::detail::executeRun<4>
+               imp::bench::executeRRTStar<4>
+               imp::RRTStar<4>::solve
+               imp::RRTStar<4>::solve(unsigned long, std::function<void (imp::RRTStar<4>::Result const&)>, imp::bench::PlannerContext<4>*) const::{lambda()#6}::operator()
+               imp::bench::detail::BenchmarkControl<4>::report
+               std::_Function_handler<std::optional<imp::bench::PathQuality> (), imp::RRTStar<4>::solve(unsigned long, std::function<void (imp::RRTStar<4>::Result const&)>, imp::bench::PlannerContext<4>*) const::{lambda()#5}>::_M_invoke
+               |          
+                --0.82%--imp::pathMetrics<4, imp::RRTStar<4>::solve(unsigned long, std::function<void (imp::RRTStar<4>::Result const&)>, imp::bench::PlannerContext<4>*) const::{lambda()#5}::operator()() const::{lambda(Eigen::Matrix<double, 4, 1, 0, 4, 1> const&)#1}>
+                          std::_Function_handler<double (Eigen::Matrix<double, 4, 1, 0, 4, 1> const&), imp::bench::executeRRTStar<4>(imp::bench::PlannerContext<4>&)::{lambda(Eigen::Matrix<double, 4, 1, 0, 4, 1> const&)#5}>::_M_invoke
+
+
+
+#
+# (Cannot load tips.txt file, please install perf!)
+#

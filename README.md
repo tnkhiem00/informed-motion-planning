@@ -267,6 +267,49 @@ số thực hoặc hình học chồng lấn phức tạp vẫn cần được k
 `inf` chỉ nói rằng đồ thị không tìm thấy đường. Cần kiểm tra các scene này
 trước khi dùng bảng để kết luận về tính khả thi hoặc optimality gap.
 
+### Profiling CPU & Nghiệm thu Phần I — AS15
+
+**CPU Profiling (`perf`, native Linux/WSL2):** chạy tách biệt với đợt đo AS13 trên máy có `perf` và `kernel.perf_event_paranoid <= 0`. Script tự build target Release kèm ký hiệu debug (`-O3 -DNDEBUG -g -fno-omit-frame-pointer`) tại `build-profile/`, tự kiểm tra hạ cấp ngầm của `perf` (qua `perf evlist`) khi dùng `--event auto`, và xuất `perf.data`, `perf_report.txt`, `metadata.json`.
+
+```bash
+# Profiling một run đơn lẻ
+bash scripts/profile.sh --planner informed_rrt_star --scene scenes/test/c1_b.scene \
+  --seed 0 --time-ms 10000 --out-dir results/profiling/custom
+
+# Chạy đủ bộ 3 lớp C1 (c1_b), C2 (c2_w02), C3 (c3_4d_a)
+bash scripts/profile.sh --suite --out-dir results/profiling --seed 0 --time-ms 10000
+```
+
+Kết quả và phân tích các hàm tốn CPU nhất được lưu tại `results/profiling/` và tổng hợp trong [báo cáo profiling AS15](results/profiling/README.md).
+
+**Kiểm tra tiêu chí nghiệm thu Phần I (§I.9) & Unit test AS15:**
+
+```bash
+# Kiểm tra nhanh các đầu ra §I.9 trên workspace hiện tại
+python3 -B scripts/verify_phase1.py
+
+# Kiểm tra nghiêm ngặt trên workspace hiện tại (dùng video AS12 và bản tái lập sạch)
+python3 -B scripts/verify_phase1.py \
+  --videos-dir /tmp/imp-as15-repro/results/videos \
+  --repro-dir /tmp/imp-as15-repro \
+  --strict
+
+# Kiểm tra nghiêm ngặt toàn bộ 5 tiêu chí trên bản tái lập sạch (gồm CTest/Python tests trong Docker)
+# (Nếu kiểm tra trên workspace đã build theo docs/setup.md, bỏ --root và dùng mặc định --build-dir build-docker)
+python3 -B scripts/verify_phase1.py \
+  --root /tmp/imp-as15-repro \
+  --run-tests --use-docker-tests --build-dir build-as13-repro \
+  --videos-dir /tmp/imp-as15-repro/results/videos \
+  --repro-dir /tmp/imp-as15-repro \
+  --strict
+
+# Chạy unit test cho profiling và công cụ nghiệm thu
+python3 -B tests/test_profile.py -v
+python3 -B tests/test_verify_phase1.py -v
+```
+
+Biên bản nghiệm thu Phần I chính thức được lưu tại [docs/acceptance-phase1.md](docs/acceptance-phase1.md).
+
 ## Tài liệu
 
 - [Đặc tả yêu cầu (SRS)](docs/requirements/SRS.md)
