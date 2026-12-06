@@ -74,14 +74,18 @@ def main() -> int:
         return 1
 
     out_csv.parent.mkdir(parents=True, exist_ok=True)
-    it1 = "" if planner == "ompl_rrtconnect" else "10"
-    it2 = "" if planner == "ompl_rrtconnect" else "420"
     header = (
         "planner,scene_id,dim,seed,run_id,iter,elapsed_ms,best_cost,"
         "clearance,smoothness,collision_checks,nodes_expanded,peak_memory_kb\n"
     )
-    row1 = f"{planner},{scene_id},{dim},{seed},{run_id},{it1},20.0,125.5,1.5,0.2,500,25,\n"
-    row2 = f"{planner},{scene_id},{dim},{seed},{run_id},{it2},501.25,104.75,2.5,0.12,18500,421,6420\n"
+    if planner == "ompl_rrtconnect":
+        time_ms = float(args["--time-ms"])
+        # imp_bench emits the measured completion row early and pads replay rows up to --time-ms
+        row1 = f"{planner},{scene_id},{dim},{seed},{run_id},,14.5,104.75,2.5,0.12,500,25,6420\n"
+        row2 = f"{planner},{scene_id},{dim},{seed},{run_id},,{time_ms:.1f},104.75,2.5,0.12,,,\n"
+    else:
+        row1 = f"{planner},{scene_id},{dim},{seed},{run_id},10,20.0,125.5,1.5,0.2,500,25,\n"
+        row2 = f"{planner},{scene_id},{dim},{seed},{run_id},420,501.25,104.75,2.5,0.12,18500,421,6420\n"
     out_csv.write_text(header + row1 + row2, encoding="utf-8")
     out_csv.with_suffix(".meta").write_text(f"planner={planner}\n", encoding="utf-8")
     return 0
@@ -615,7 +619,17 @@ class ProfileScriptTest(unittest.TestCase):
         self.assertNotIn("--no-rewire", logged)
         meta = json.loads((out_dir / "metadata.json").read_text(encoding="utf-8"))
         self.assertEqual(meta["planner_options"], {"eta": 2.0, "log_interval_ms": 20, "clearance_step": 0.2})
-        self.assertIsNone(meta["run_csv_summary"]["iter"])
+        self.assertEqual(
+            meta["run_csv_summary"],
+            {
+                "iter": None,
+                "elapsed_ms": 14.5,
+                "best_cost": 104.75,
+                "collision_checks": 500,
+                "nodes_expanded": 25,
+                "peak_memory_kb": 6420,
+            },
+        )
 
 
 if __name__ == "__main__":

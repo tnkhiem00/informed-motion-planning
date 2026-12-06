@@ -658,7 +658,9 @@ def parse_csv_summary(csv_path: Path) -> dict:
         rows = list(csv.DictReader(fh))
     if not rows:
         raise SystemExit(f"profile.sh: Empty CSV produced at {csv_path}")
-    last = rows[-1]
+    # OMPL writes its measured completion row early and pads replay rows with empty peak_memory_kb.
+    actual = [r for r in rows if (r.get("peak_memory_kb") or "").strip()]
+    last = actual[-1] if actual else rows[-1]
 
     def parse_int(val: str):
         val = (val or "").strip()
