@@ -165,6 +165,13 @@ def main() -> int:
             print(f"Error: event '{event}' is not supported.", file=sys.stderr)
             return 255
 
+        downgrade_map = {}
+        for item in os.environ.get("FAKE_PERF_DOWNGRADE_MAP", "").split(","):
+            if ":" in item:
+                src, dst = item.split(":", 1)
+                downgrade_map[src.strip()] = dst.strip()
+        recorded_event = downgrade_map.get(event, event)
+
         if cmd:
             rc = subprocess.run(cmd, check=False).returncode
             if rc != 0:
@@ -173,8 +180,26 @@ def main() -> int:
         if out_path is not None:
             out_path.parent.mkdir(parents=True, exist_ok=True)
             out_path.write_bytes(
-                f"FAKE_PERF_DATA event={event} freq={freq} cg={call_graph}\n".encode("utf-8")
+                f"FAKE_PERF_DATA event={recorded_event} freq={freq} cg={call_graph}\n".encode("utf-8")
             )
+        return 0
+
+    if subcmd == "evlist":
+        if os.environ.get("FAKE_PERF_DISABLE_EVLIST") == "1":
+            print("unknown perf subcommand: evlist", file=sys.stderr)
+            return 2
+        in_path = None
+        for i, tok in enumerate(argv):
+            if tok == "-i" and i + 1 < len(argv):
+                in_path = Path(argv[i + 1])
+        if in_path is None or not in_path.is_file() or in_path.stat().st_size == 0:
+            print("perf evlist: missing or empty perf.data", file=sys.stderr)
+            return 1
+        raw = in_path.read_text(encoding="utf-8", errors="replace")
+        for tok in raw.split():
+            if tok.startswith("event="):
+                print(tok.split("=", 1)[1])
+                return 0
         return 0
 
     if subcmd == "report":
@@ -437,6 +462,48 @@ class ProfileScriptTest(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, msg=proc.stderr)
         meta = json.loads((out_dir / "metadata.json").read_text(encoding="utf-8"))
         self.assertEqual(meta["perf_event"], "cpu-clock")
+
+    def test_event_auto_detects_silent_cycles_downgrade_via_evlist(self):
+        out_dir = self.tmp_path / "downgrade_out"
+        proc = self.run_profile(
+            [
+                "--planner", "informed_rrt_star",
+                "--scene", "scenes/test/c1_b.scene",
+                "--seed", "0",
+                "--time-ms", "500",
+                "--out-dir", str(out_dir),
+                "--binary", str(self.fake_bench),
+                "--skip-build",
+            ],
+            {
+                "PERF_BIN": str(self.fake_perf),
+                "FAKE_PERF_DOWNGRADE_MAP": "cycles:cpu-clock",
+            },
+        )
+        self.assertEqual(proc.returncode, 0, msg=proc.stderr)
+        meta = json.loads((out_dir / "metadata.json").read_text(encoding="utf-8"))
+        self.assertEqual(meta["perf_event"], "cpu-clock")
+
+    def test_event_auto_succeeds_when_evlist_unsupported(self):
+        out_dir = self.tmp_path / "no_evlist_out"
+        proc = self.run_profile(
+            [
+                "--planner", "informed_rrt_star",
+                "--scene", "scenes/test/c1_b.scene",
+                "--seed", "0",
+                "--time-ms", "500",
+                "--out-dir", str(out_dir),
+                "--binary", str(self.fake_bench),
+                "--skip-build",
+            ],
+            {
+                "PERF_BIN": str(self.fake_perf),
+                "FAKE_PERF_DISABLE_EVLIST": "1",
+            },
+        )
+        self.assertEqual(proc.returncode, 0, msg=proc.stderr)
+        meta = json.loads((out_dir / "metadata.json").read_text(encoding="utf-8"))
+        self.assertEqual(meta["perf_event"], "cycles")
 
     def test_resolves_linux_tools_perf_when_path_perf_fails(self):
         broken_dir = self.tmp_path / "broken_bin"

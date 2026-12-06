@@ -429,6 +429,15 @@ resolve_event() {
         local rc=0
         "$PERF_BIN_RESOLVED" record -e "$candidate" -o "$probe_data" -- true >"$probe_log" 2>&1 || rc=$?
         if [[ $rc -eq 0 ]]; then
+            local evlist_rc=0
+            local evlist_out=""
+            evlist_out="$("$PERF_BIN_RESOLVED" evlist -i "$probe_data" 2>/dev/null)" || evlist_rc=$?
+            if [[ $evlist_rc -eq 0 && -n "${evlist_out//[[:space:]]/}" ]]; then
+                if ! printf '%s\n' "$evlist_out" | grep -qE "(^|[/[:space:]])${candidate}([:/[:space:]]|$)"; then
+                    rm -f -- "$probe_data"
+                    continue
+                fi
+            fi
             rm -f -- "$probe_data"
             chosen="$candidate"
             break
