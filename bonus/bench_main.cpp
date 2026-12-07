@@ -139,6 +139,7 @@ int runBench(int argc, char** argv) {
       settings.optimize = false;
       result = vamp::planning::FCIT<Robot, rake, Robot::resolution>::solve(start, goal, env, settings, rng);
     }
+    const bool solved = !result.path.empty();
     const bool is_aorrtc = planner == "vamp_aorrtc";
     const double first_ms = is_aorrtc ? imp_bonus::profile::counters.first_solution_nanoseconds / 1e6
                                       : result.nanoseconds / 1e6;
@@ -147,8 +148,9 @@ int runBench(int argc, char** argv) {
     std::ostringstream smoke;
     smoke << "planner,problem_id,dim,seed,iter,total_ms,first_solution_ms,best_cost,final_cost,cc_ms,cc_calls,cc_fraction\n";
     smoke << planner << ",upstream_panda_cage,7," << seed << ',' << result.iterations << ','
-              << std::fixed << std::setprecision(6) << result.nanoseconds / 1e6 << ','
-              << first_ms << ',' << first_cost << ',' << result.path.cost() << ','
+          << std::fixed << std::setprecision(6) << result.nanoseconds / 1e6 << ',';
+    if (solved) smoke << first_ms;
+    smoke << ',' << first_cost << ',' << result.path.cost() << ','
               << imp_bonus::profile::counters.nanoseconds / 1e6 << ','
               << imp_bonus::profile::counters.calls << ','
               << (result.nanoseconds ? static_cast<double>(imp_bonus::profile::counters.nanoseconds) /
@@ -180,8 +182,10 @@ int runBench(int argc, char** argv) {
 #else
            << ",\n  \"profile_enabled\": false"
 #endif
-           << ",\n  \"first_solution_ms\": " << first_ms
-           << ",\n  \"final_cost\": ";
+           << ",\n  \"first_solution_ms\": ";
+      if (solved) meta << first_ms;
+      else meta << "null";
+      meta << ",\n  \"final_cost\": ";
       if (result.path.empty()) meta << "null";
       else meta << result.path.cost();
       meta << "\n}\n";

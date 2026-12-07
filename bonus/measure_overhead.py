@@ -3,6 +3,7 @@
 import argparse
 import csv
 import io
+import math
 import statistics
 import subprocess
 import sys
@@ -19,7 +20,15 @@ def run(binary, planner, seed, iterations):
     rows = list(csv.DictReader(io.StringIO(result.stdout)))
     if len(rows) != 1:
         raise RuntimeError(f"Expected one CSV row from {binary}: {result.stdout}")
-    return rows[0]
+    row = rows[0]
+    solved = row["best_cost"] != "inf"
+    if solved != (result.returncode == 0):
+        raise RuntimeError(f"Inconsistent solve status from {binary}: exit={result.returncode}, "
+                           f"best_cost={row['best_cost']}")
+    elapsed = float(row["total_ms"])
+    if not math.isfinite(elapsed) or elapsed <= 0:
+        raise RuntimeError(f"Invalid total_ms from {binary}: {row['total_ms']}")
+    return row
 
 
 def main():
@@ -36,8 +45,8 @@ def main():
 
     writer = csv.writer(sys.stdout)
     writer.writerow(("planner", "seed", "off_ms", "on_ms", "overhead_pct", "off_solved", "on_solved"))
-    percentages = []
-    off_times, on_times = [], []
+    matched = {True: ([], []), False: ([], [])}
+    mismatched = 0
     for seed in range(args.seeds):
         # Alternate order to reduce systematic warm-up effects.
         order = (("off", args.off), ("on", args.on)) if seed % 2 == 0 else (
@@ -46,15 +55,29 @@ def main():
                         for name, binary in order}
         off, on = measurements["off"], measurements["on"]
         off_ms, on_ms = float(off["total_ms"]), float(on["total_ms"])
-        off_times.append(off_ms)
-        on_times.append(on_ms)
-        percentage = 100 * (on_ms / off_ms - 1) if off_ms > 0 else float("nan")
-        percentages.append(percentage)
+        off_solved, on_solved = off["best_cost"] != "inf", on["best_cost"] != "inf"
+        if off_solved == on_solved:
+            matched[off_solved][0].append(off_ms)
+            matched[off_solved][1].append(on_ms)
+            percentage = 100 * (on_ms / off_ms - 1)
+        else:
+            mismatched += 1
+            percentage = ""
         writer.writerow((args.planner, seed, off_ms, on_ms, percentage,
-                         off["best_cost"] != "inf", on["best_cost"] != "inf"))
-    median_off, median_on = statistics.median(off_times), statistics.median(on_times)
-    print(f"median_off_ms={median_off:.6f} median_on_ms={median_on:.6f} "
-          f"median_overhead_pct={100 * (median_on / median_off - 1):.3f}", file=sys.stderr)
+                         off_solved, on_solved))
+    for solved, label in ((True, "solved"), (False, "unsolved")):
+        off_times, on_times = matched[solved]
+        if off_times:
+            median_off, median_on = statistics.median(off_times), statistics.median(on_times)
+            print(f"status={label} pairs={len(off_times)} median_off_ms={median_off:.6f} "
+                  f"median_on_ms={median_on:.6f} "
+                  f"median_overhead_pct={100 * (median_on / median_off - 1):.3f}",
+                  file=sys.stderr)
+            if len(off_times) < 2:
+                print(f"status={label} warning=single_pair_not_representative", file=sys.stderr)
+    print(f"mismatched_pairs={mismatched} (excluded)", file=sys.stderr)
+    if not any(off_times for off_times, _ in matched.values()):
+        raise RuntimeError("No ON/OFF pairs with matching solve status")
 
 
 if __name__ == "__main__":

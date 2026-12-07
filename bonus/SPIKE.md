@@ -1,6 +1,6 @@
 # AS19 VAMP spike — technical evidence
 
-Status: in progress. The AS16 GO/NO-GO decision belongs to Bảo and is not recorded here yet.
+Status: AS19 integration and profiler are runnable on the upstream Panda cage. The `table_pick` feasibility check and official overhead measurement remain open for AS16/AS20. The AS16 GO/NO-GO decision belongs to Bảo and is not recorded here yet.
 
 ## Source and environment
 
@@ -17,6 +17,8 @@ Status: in progress. The AS16 GO/NO-GO decision belongs to Bảo and is not reco
 - A clean `BUILD_BONUS=OFF` configure/build produced core `imp_bench` and its `--help` succeeded. Existing core CTest: 238/238 passed (13.32 s). The OFF bonus build produced the same costs as ON and zero `cc_calls`, `cc_ms`, `cc_fraction`.
 - After switching to the design's ratio of median ON/OFF times, a new 10-seed pilot yielded `+13.892%` (RRTC), `+4.211%` (FCIT*), and `−3.784%` (AORRTC). These short runs are noisy. RRTC exceeds 10% in this pilot; do not publish its raw `cc_fraction` as final without separate clock-cost correction or a representative AS16 repeat. Raw pilot CSV is in ignored `results/raw/as19_smoke/`.
 - AORRTC first-solution cost/time is captured before optimization. With XORShift seed 0 and 10,000 iterations, first cost was `7.568182`, final cost `5.687351`. The CSV `best_cost` records the first cost. A run writes profile CSV and JSON meta before the main CSV completion marker.
+- A run without a solution records `best_cost=inf`, missing first-solution time (empty diagnostic CSV field and JSON `null`), and exit code 4. The overhead script compares only ON/OFF pairs with matching solve status and reports solved and unsolved groups separately.
+- After that filter, a 10-seed RRTC cage repeat (Release ON/OFF, 10,000 iterations, all 10 pairs solved) measured a ratio of median times of `+0.224%`. Individual paired ratios ranged from about `−43%` to `+42%`, confirming that the 1–3 ms cage timings are too noisy to resolve the 10% threshold reliably. This repeat does not replace the representative AS16 overhead measurement or clock-cost correction if its overhead exceeds 10%.
 
 ## Collision-check call sites at pinned source
 
