@@ -1,0 +1,78 @@
+diff --git a/src/impl/vamp/planning/aorrtc.hh b/src/impl/vamp/planning/aorrtc.hh
+index 692ac40..0d1021e 100644
+--- a/src/impl/vamp/planning/aorrtc.hh
++++ b/src/impl/vamp/planning/aorrtc.hh
+@@ -14,6 +14,7 @@
+ #include <vamp/random/rng.hh>
+ #include <vamp/utils.hh>
+ #include <vamp/vector.hh>
++#include <imp_bonus/profile.hpp>
+ 
+ namespace vamp::planning
+ {
+@@ -402,6 +403,12 @@ namespace vamp::planning
+                 iters += result.iterations;
+             } while (result.path.empty() and iters < settings.max_iterations);
+ 
++            if (not result.path.empty())
++            {
++                imp_bonus::profile::firstSolution(
++                    result.path.cost(), vamp::utils::get_elapsed_nanoseconds(start_time));
++            }
++
+             // Simplify solution if enabled
+             if (settings.simplify_intermediate and not result.path.empty())
+             {
+diff --git a/src/impl/vamp/planning/fcit.hh b/src/impl/vamp/planning/fcit.hh
+index 23fd65d..5f5020c 100644
+--- a/src/impl/vamp/planning/fcit.hh
++++ b/src/impl/vamp/planning/fcit.hh
+@@ -13,6 +13,7 @@
+ #include <vamp/random/rng.hh>
+ #include <vamp/utils.hh>
+ #include <vamp/vector.hh>
++#include <imp_bonus/profile.hpp>
+ #include <vector>
+ 
+ #include <pdqsort.h>
+@@ -330,7 +331,7 @@ namespace vamp::planning
+                         temp_block[i] = rng_temp.broadcast(i);
+                     }
+ 
+-                    if (not Robot::template fkcc<rake>(environment, temp_block))
++                    if (not imp_bonus::profile::fkcc<Robot, rake>(environment, temp_block))
+                     {
+                         continue;
+                     }
+diff --git a/src/impl/vamp/planning/validate.hh b/src/impl/vamp/planning/validate.hh
+index 0f011d6..226bad1 100644
+--- a/src/impl/vamp/planning/validate.hh
++++ b/src/impl/vamp/planning/validate.hh
+@@ -5,6 +5,7 @@
+ #include <vamp/utils.hh>
+ #include <vamp/vector.hh>
+ #include <vamp/collision/environment.hh>
++#include <imp_bonus/profile.hpp>
+ 
+ namespace vamp::planning
+ {
+@@ -40,8 +41,7 @@ namespace vamp::planning
+ 
+         const std::size_t n = std::max(std::ceil(distance / static_cast<float>(rake) * resolution), 1.F);
+ 
+-        bool valid = (environment.attachments) ? Robot::template fkcc_attach<rake>(environment, block) :
+-                                                 Robot::template fkcc<rake>(environment, block);
++        bool valid = imp_bonus::profile::fkcc<Robot, rake>(environment, block, bool(environment.attachments));
+         if (not valid or n == 1)
+         {
+             return valid;
+@@ -55,8 +55,7 @@ namespace vamp::planning
+                 block[j] = block[j] - backstep.broadcast(j);
+             }
+ 
+-            bool valid = (environment.attachments) ? Robot::template fkcc_attach<rake>(environment, block) :
+-                                                     Robot::template fkcc<rake>(environment, block);
++            bool valid = imp_bonus::profile::fkcc<Robot, rake>(environment, block, bool(environment.attachments));
+             if (not valid)
+             {
+                 return false;
