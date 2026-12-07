@@ -1,6 +1,6 @@
 # AS19 VAMP spike — technical evidence
 
-Status: AS19 integration and profiler are runnable on the upstream Panda cage. The `table_pick` feasibility check and official overhead measurement remain open for AS16/AS20. The AS16 GO/NO-GO decision belongs to Bảo and is not recorded here yet.
+Status: AS19 integration and profiler are runnable on the upstream Panda cage; the upstream `table_pick` feasibility spike has passed. The official C++ `.prob` integration and representative overhead measurement remain open for AS20/AS16. The AS16 GO/NO-GO decision belongs to Bảo and is not recorded here yet.
 
 ## Source and environment
 
@@ -20,6 +20,35 @@ Status: AS19 integration and profiler are runnable on the upstream Panda cage. T
 - A run without a solution records `best_cost=inf`, missing first-solution time (empty diagnostic CSV field and JSON `null`), and exit code 4. The overhead script compares only ON/OFF pairs with matching solve status and reports solved and unsolved groups separately.
 - After that filter, a 10-seed RRTC cage repeat (Release ON/OFF, 10,000 iterations, all 10 pairs solved) measured a ratio of median times of `+0.224%`. Individual paired ratios ranged from about `−43%` to `+42%`, confirming that the 1–3 ms cage timings are too noisy to resolve the 10% threshold reliably. This repeat does not replace the representative AS16 overhead measurement or clock-cost correction if its overhead exceeds 10%.
 
+## Upstream `table_pick` feasibility spike (07/12/2026)
+
+- Source: VAMP v0.6.4 at the pinned commit above, using its bundled `resources/panda/problems.tar.bz2`. The upstream converter `resources/problem_tar_to_pkl_json.py` produced `problems.pkl`; the evaluator marks zero-based list position 40 (source problem index 41) invalid, leaving 99/100 valid problems. VAMP Python bindings were built locally in an ignored build directory with Python 3.10 headers and the AS19 patch include path. This is a Python upstream spike, not an `imp_bonus_bench` `.prob` run.
+- `scripts/evaluate_mbm.py` with `robot=panda`, `problem=table_pick`, one trial and upstream default Halton sampler solved 99/99 valid problems with FCIT*. Its default budget is 1,000,000 iterations, so this broad check is feasibility evidence only.
+- For a bounded comparison, selected the first five valid problems (upstream indices 1–5), set `max_iterations=max_samples=10000`, `rrtc_max_iterations=10000` for AORRTC, `optimize=false` for FCIT* and `true` for AORRTC. The upstream script reported FCIT* 5/5, AORRTC 5/5 and RRTC 5/5 solved. Its post-planning simplification time is separate from planning time; these outputs are not benchmark results for the project.
+- Reproduce after installing the pinned VAMP Python package with its `examples` dependencies and converting the bundled Panda archive (commands run from the VAMP checkout):
+
+  ```bash
+  python resources/problem_tar_to_pkl_json.py --robot panda
+  python - <<'PY'
+  import pickle
+  from pathlib import Path
+  from scripts.evaluate_mbm import main
+
+  root = Path('resources/panda')
+  data = pickle.loads((root / 'problems.pkl').read_bytes())
+  selected = [item for item in data['problems']['table_pick'] if item['valid']][:5]
+  data['problems'] = {'table_pick': selected}
+  (root / 'table_pick_five.pkl').write_bytes(pickle.dumps(data))
+  for planner in ('fcit', 'aorrtc', 'rrtc'):
+      extra = {'rrtc_max_iterations': 10000} if planner == 'aorrtc' else {}
+      main(robot='panda', planner=planner, dataset='table_pick_five.pkl',
+           problem='table_pick', trials=1, max_iterations=10000,
+           max_samples=10000, optimize=(planner == 'aorrtc'), **extra)
+  PY
+  ```
+
+- The bundled archive and this spike remove the need to wait for AS20 merely to check planner feasibility on `table_pick`. AS20 still owns the official `.prob` conversion and C++/Python collision-validity cross-check; AS16 owns the representative ON/OFF overhead run and GO/NO-GO decision.
+
 ## Collision-check call sites at pinned source
 
 - `src/impl/vamp/planning/validate.hh`: `validate_vector` calls `Robot::fkcc` or `fkcc_attach` at its initial block and each later block.
@@ -34,6 +63,5 @@ VAMP `rrtc` is its own RRT-Connect implementation, distinct from core `ompl_rrtc
 
 ## Remaining spike evidence
 
-- Smoke run on Panda `table_pick` for `fcit`, `aorrtc`, `rrtc`; all three have run only on upstream Panda cage so far.
-- Load the official `.prob` dataset when Hoàng/AS20 supplies its schema; the current AS19 harness uses the upstream Panda cage example and deterministic XORShift seed on x86.
+- Load the official `.prob` dataset when Hoàng/AS20 supplies its schema; the current AS19 C++ harness uses the upstream Panda cage example and deterministic XORShift seed on x86.
 - Bảo records the AS16 GO/NO-GO decision, with technical evidence from this file, by 08/12.
