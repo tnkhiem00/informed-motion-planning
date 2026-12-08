@@ -17,7 +17,7 @@ index 692ac40..0d1021e 100644
 +            if (not result.path.empty())
 +            {
 +                imp_bonus::profile::firstSolution(
-+                    result.path.cost(), vamp::utils::get_elapsed_nanoseconds(start_time));
++                    result.path.cost(), vamp::utils::get_elapsed_nanoseconds(start_time), iters);
 +            }
 +
              // Simplify solution if enabled
