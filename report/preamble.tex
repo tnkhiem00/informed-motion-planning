@@ -1,0 +1,132 @@
+% ============================================================================
+% preamble.tex — Cấu hình gói, font tiếng Việt (pdflatex + T5), định dạng
+% trang và cơ chế ghép file \inputpart / \ifpart cho khung báo cáo AS17.
+% ============================================================================
+
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+
+% Bố cục trang & giãn dòng
+\usepackage[a4paper, margin=2.5cm]{geometry}
+\usepackage{setspace}
+\setstretch{1.15}
+\usepackage{parskip}
+\setlength{\parindent}{0pt}
+
+% Toán học & Định lý
+\usepackage{amsmath, amssymb, amsthm, mathtools}
+
+% Bảng biểu & Hình ảnh
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{tabularx}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\usepackage{float}
+\usepackage[table]{xcolor}
+\usepackage{tikz}
+
+% Đường dẫn đồ thị: dùng trực tiếp 34 PDF trong results/figures/ và ảnh bổ sung trong report/figures/
+\graphicspath{{../results/figures/}{figures/}}
+
+% Thuật toán (mã giả)
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\floatname{algorithm}{Thuật toán}
+\renewcommand{\algorithmicrequire}{\textbf{Đầu vào:}}
+\renewcommand{\algorithmicensure}{\textbf{Đầu ra:}}
+
+% Danh sách, trích dẫn & siêu liên kết
+\usepackage{enumitem}
+\usepackage{cite}
+\usepackage{url}
+\usepackage[
+  unicode=true,
+  pdfencoding=auto,
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=teal!70!black,
+  urlcolor=blue!70!black,
+  pdftitle={Lập kế hoạch chuyển động dựa trên lấy mẫu có thông tin và theo lô},
+  pdfauthor={Tạ Ngọc Khiêm, Đào Châu Gia Bảo, Hồ Ngọc Long, Nguyễn Hoàng Vương, Lê Huy Hoàng},
+  pdfsubject={Bài tập lớn môn Giải thuật Nâng cao}
+]{hyperref}
+
+% Đồng nhất tiêu đề Tài liệu tham khảo với Mục lục (thay vì mặc định "Tài liệu")
+\addto\captionsvietnamese{%
+  \renewcommand{\refname}{Tài liệu tham khảo (References)}%
+}
+
+% Đầu trang & chân trang
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\nouppercase{\leftmark}}
+\fancyhead[R]{\small Giải thuật Nâng cao --- Đề tài 1}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\setlength{\headheight}{14pt}
+
+% Môi trường định lý tiếng Việt
+\newtheorem{theorem}{Định lý}[section]
+\newtheorem{lemma}[theorem]{Bổ đề}
+\newtheorem{corollary}[theorem]{Hệ quả}
+\newtheorem{definition}[theorem]{Định nghĩa}
+\newtheorem{invariant}[theorem]{Bất biến}
+\renewcommand{\proofname}{Chứng minh}
+
+% ============================================================================
+% Cơ chế ghép 5 file sections/<tên>.tex vào 9 chương SRS (thuần TeX, 0 xung đột)
+% Cách dùng trong main.tex:
+%   \inputpart{sections/khiem}{intro}
+% Cách dùng trong sections/khiem.tex:
+%   \ifpart{intro}
+%   ... nội dung ...
+%   \fi
+% Lưu ý: không dùng lệnh TeX nguyên thuỷ \if... chưa đóng trong khối \ifpart;
+% các lệnh của algpseudocode (\If, \Else, \EndIf) viết hoa nên hoàn toàn an toàn.
+% ============================================================================
+\makeatletter
+\newcommand{\@currentpart}{}
+\newcommand{\@targetpart}{}
+\newcommand{\inputpart}[2]{%
+  \def\@currentpart{#2}%
+  \input{#1}%
+  \def\@currentpart{}%
+}
+\newcommand{\ifpart}[1]{%
+  \def\@targetpart{#1}%
+  \ifx\@currentpart\@targetpart
+}
+\makeatother
+
+% ============================================================================
+% Hộp checklist nội dung nháp cho từng mục (xoá khi đã viết xong nội dung)
+% Cách dùng: \todooutline{Tên người phụ trách}{Danh sách gạch đầu dòng...}
+% ============================================================================
+\definecolor{outlinebg}{RGB}{246, 248, 250}
+\definecolor{outlineborder}{RGB}{180, 194, 210}
+\definecolor{outlineaccent}{RGB}{30, 64, 120}
+
+\newcommand{\todooutline}[2]{%
+  \par\smallskip
+  \noindent\fcolorbox{outlineborder}{outlinebg}{%
+    \begin{minipage}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
+      {\small\bfseries\color{outlineaccent}[Khung dàn ý --- Phụ trách: #1]}\par\smallskip
+      {\small #2}
+    \end{minipage}%
+  }\par\medskip
+}
+
+% Khung giữ chỗ cho hình chưa chèn (vd. ảnh AS12 hoặc hình Phần II)
+\newcommand{\figureplaceholder}[2]{%
+  \fcolorbox{outlineborder}{outlinebg}{%
+    \begin{minipage}[c][3.2cm][c]{0.92\linewidth}
+      \centering\small\color{outlineaccent}\textbf{#1}\\[0.4em]
+      \color{black!75}#2
+    \end{minipage}%
+  }%
+}
