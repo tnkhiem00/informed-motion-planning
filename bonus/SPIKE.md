@@ -1,6 +1,10 @@
-# AS19 VAMP spike — technical evidence
+# Panda VAMP spike — AS16 decision and AS19 evidence
 
-Status: AS19 integration and profiler are runnable on the upstream Panda cage; the upstream `table_pick` feasibility spike has passed. The official C++ `.prob` integration and representative overhead measurement remain open for AS20/AS16. The AS16 GO/NO-GO decision belongs to Bảo and is not recorded here yet.
+**Status - GO.** On 9 December 2026, Bảo approved the AS16 Panda experiments on the team's x86-64-v3 machine. AS19 ran all three C++ planners with collision profiling on the upstream Panda cage. The pinned upstream Python evaluator also solved all five selected `table_pick` problems with each planner. The sections below document the collision-check call sites, planner settings and stop limits used in the spike.
+
+On Bảo's Apple M4 MacBook, Docker built the `linux/amd64` image and the Release `imp_bonus_bench` executable with `BUILD_BONUS=ON` and `VAMP_CC_PROFILE=ON`. The FCIT* cage smoke run (seed 0, 300 iterations maximum) exited before planning with code 3 and stderr `VAMP requires an x86-64-v3 CPU (AVX2, BMI2 and related features)`. The tested Apple Silicon Docker environment could compile the harness but did not expose the instruction set required to run it.
+
+Bảo will first commit and push the GO decision to the AS16 branch. Once AS20 delivers the inputs listed below, Bảo will implement the experiment runner on the MacBook on that same branch and open a PR. Long will review the PR, verify the runner on the team's x86-64-v3 machine and run the official benchmarks there.
 
 ## Review fixes (08/12/2026)
 
@@ -69,7 +73,7 @@ Count one FK+CC SIMD invocation as one `cc_call`; this is not a count of scalar 
 
 VAMP `rrtc` is its own RRT-Connect implementation, distinct from core `ompl_rrtconnect`. In `aorrtc.hh`, the initial solution is found by RRTC; `optimize=false` returns before AORRTC improvement. Keep optimization enabled for a genuine AORRTC comparison, and capture the first solution separately when reporting first-solution cost/time. FCIT* with `optimize=false` returns the first solution.
 
-## Remaining spike evidence
+## Remaining AS16 work
 
-- Load the official `.prob` dataset when Hoàng/AS20 supplies its schema; the current AS19 C++ harness uses the upstream Panda cage example and deterministic XORShift seed on x86.
-- Bảo records the AS16 GO/NO-GO decision, with technical evidence from this file, by 08/12.
+- The AS20 handover is pending. The runner requires the official Panda `.prob` dataset and the C++/Python collision-validity cross-check results for the start, goal and direct start-to-goal motion.
+- Verify valid paths for all three planners on the official `table_pick` input. The 2,250-run benchmark matrix, collision-time fractions and representative ON/OFF overhead measurement are pending. Bảo will hand the resulting CSV files, metadata and overhead measurements to Hoàng for analysis.
