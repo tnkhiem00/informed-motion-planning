@@ -1,0 +1,129 @@
+% ============================================================================
+% sections/bao.tex — Phần viết của Bảo (AS24)
+% Các mảnh: exp_setup, exp_ablation, ext_setup
+% ============================================================================
+
+% ----------------------------------------------------------------------------
+% PHẦN 5.1: BỘ BÀI TOÁN 3 LỚP, BASELINE OMPL & TÁI LẬP
+% ----------------------------------------------------------------------------
+\ifpart{exp_setup}
+\subsection{Thiết kế thực nghiệm, Baseline OMPL và Quy trình tái lập}
+\label{sec:exp_setup}
+
+\todooutline{Bảo (AS24 --- SRS FR-5, FR-6, NFR-1, NFR-2, AS05, AS09, AS13)}{%
+  \begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+    \item Mô tả 3 lớp bài toán (C1 nhiều vật cản 2D, C2 hành lang hẹp 2D với $w \in \{12,6,2\}$, C3 nhiều chiều $d \in \{2,3,4\}$ mật độ 16\%) và tách bạch tập tinh chỉnh (\texttt{tune/}, 6 scene) với tập đánh giá (\texttt{test/}, 12 scene) trong Bảng~\ref{tab:benchmark_scenes}.
+    \item Giải thích tích hợp baseline OMPL \RRTConnect{} \cite{sucan2012ompl, kuffner2000rrtconnect} đảm bảo công bằng: dùng chung \texttt{CollisionChecker} qua \texttt{MotionValidator} tuỳ chỉnh, cùng $\eta=2{,}0$, tắt \textit{path simplification}, cùng ngân sách thời gian, 1 process/run (seed sạch và đo đúng $\Mpeak$ qua \texttt{VmHWM}), tạm dừng đồng hồ khi tính metric, lặp đủ 50 seed (2\,150 run tổng cộng).
+    \item Trình bày cấu hình máy (Bảng~\ref{tab:hardware_env}) và quy trình tái lập 1 lệnh (\texttt{scripts/reproduce\_all.sh {-}{-}full}, xác minh sạch 1h\,20m\,30s trong \texttt{docs/acceptance-phase1.md}, hỗ trợ Planner Arena).
+  \end{itemize}
+}
+
+\begin{table}[htbp]
+  \centering
+  \caption[Tổng quan bộ bài toán benchmark 3 lớp (AS04)]{Tổng quan bộ bài toán benchmark 3 lớp (AS04): 6 scene tinh chỉnh (\texttt{tune/}) và 12 scene đánh giá (\texttt{test/}).}
+  \label{tab:benchmark_scenes}
+  \small
+  \begin{tabularx}{\linewidth}{@{} l c c c c L @{}}
+    \toprule
+    \textbf{Lớp} & \textbf{Chiều $d$} & \textbf{Số scene (\texttt{tune}/\texttt{test})} & \textbf{Ngân sách} & \textbf{Seed} & \textbf{Đặc trưng hình học} \\
+    \midrule
+    C1 (Cluttered) & 2 & 2 / 3 & 2\,s & 0--49 & 45, 60, 75 hộp ngẫu nhiên (\texttt{c1\_a/b/c}), $\cmin=70$. \\
+    C2 (Narrow) & 2 & 1 / 3 & 2\,s & 0--49 & Tường chắn giữa, 1 khe lệch trục $w \in \{12,6,2\}$ (\texttt{c2\_w12/w06/w02}). \\
+    C3 (High-dim) & 2, 3, 4 & 3 / 6 & 2\,s / 5\,s & 0--49 & 16 hộp rời nhau chiếm đúng 16\% thể tích $\Xspace$, 2 scene mỗi chiều. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption[Cấu hình phần cứng, phần mềm và tham số cố định (Phần I)]{Cấu hình phần cứng, phần mềm và tham số cố định dùng cho thực nghiệm Phần I (trích từ \texttt{docs/acceptance-phase1.md}).}
+  \label{tab:hardware_env}
+  \small
+  \begin{tabularx}{\linewidth}{@{} l L @{}}
+    \toprule
+    \textbf{Hạng mục} & \textbf{Giá trị} \\
+    \midrule
+    CPU / RAM & Intel Core Ultra 7 155H (x86\_64, 22 luồng, L3 24\,MiB) / 16\,GB RAM \\
+    Hệ điều hành / Container & Host WSL2 (Linux 6.6.87), Docker Ubuntu 22.04.5 LTS (\texttt{imp-dev}) \\
+    Trình biên dịch & GCC 11.4.0, CMake 3.22.1, \texttt{-O3 -DNDEBUG -std=c++17} (Release) \\
+    Thư viện & Eigen 3.4.0, OMPL 1.5.2, Python 3.10.12 (SciPy/NumPy/Matplotlib) \\
+    Tham số cố định & $\eta=2{,}0$, $\gammafac=1{,}1$, $\pgoal=0{,}2$, \texttt{log\_interval\_ms=20}, \texttt{clearance\_step=0.2} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+\fi
+
+% ----------------------------------------------------------------------------
+% PHẦN 5.2: PHÂN TÍCH ABLATION (SRS 5.2.5)
+% ----------------------------------------------------------------------------
+\ifpart{exp_ablation}
+\subsection{Phân tích Ablation (OFAT trên \texttt{c1\_b})}
+\label{sec:exp_ablation}
+
+\todooutline{Bảo (AS24 --- SRS 5.2.5)}{%
+  \begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+    \item Giải thích thiết kế thí nghiệm OFAT trên \texttt{c1\_b} cho \IRRTstar{} (50 seed, 2\,s/run): cấu hình tham chiếu (\texttt{ablation\_reference}: $\gammafac=1{,}1$, $\pgoal=0{,}2$, \texttt{rewire=ON}) so với 6 biến thể ($\gammafac \in \{0{,}5, 2, 4\}$, $\pgoal \in \{0, 0{,}05\}$, \texttt{no\_rewire}).
+    \item Hoàn thiện Bảng~\ref{tab:ablation_summary} (rút gọn từ \texttt{as11\_summary.csv} và \texttt{as11\_mann\_whitney.csv}) và bình luận Hình~\ref{fig:ablation}: tác động mạnh của \texttt{no\_rewire} ($p=7{,}07\times 10^{-18}$), ảnh hưởng của $\gammafac=0{,}5$ dưới ngưỡng lý thuyết ($p=9{,}37\times 10^{-11}$), và ảnh hưởng của $\pgoal$ lên $\tfirst$ ($p=3{,}11\times 10^{-14}$).
+  \end{itemize}
+}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{c1_b_ablation.pdf}
+  \caption[Kết quả thí nghiệm Ablation OFAT trên \texttt{c1\_b}]{Kết quả thí nghiệm Ablation OFAT của \IRRTstar{} trên scene \texttt{c1\_b} (50 lần chạy/cấu hình, ngân sách 2\,s).}
+  \label{fig:ablation}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+  \caption[Tóm tắt kết quả Ablation OFAT trên \texttt{c1\_b}]{Tóm tắt kết quả Ablation OFAT trên \texttt{c1\_b} (median [IQR] trên 50 lần chạy và $p$-value Mann--Whitney U so với cấu hình tham chiếu).}
+  \label{tab:ablation_summary}
+  \small
+  \begin{tabular}{@{} l r r r r r @{}}
+    \toprule
+    \textbf{Cấu hình} & \textbf{Cost (med.)} & \textbf{$\tfirst$ (ms)} & \textbf{Smooth.} & \textbf{$\Mpeak$ (KB)} & \textbf{$p$ (Cost vs Ref)} \\
+    \midrule
+    \texttt{ablation\_reference} & 70{,}833 & 0{,}125 & 0{,}044 & 14\,288 & --- \\
+    \texttt{ablation\_no\_rewire} & 70{,}930 & 0{,}125 & 0{,}360 & 31\,272 & $7{,}07\times 10^{-18}$ \\
+    \texttt{ablation\_gamma\_05} & 70{,}835 & 0{,}126 & 0{,}068 & 31\,778 & $9{,}37\times 10^{-11}$ \\
+    \texttt{ablation\_gamma\_2} & 70{,}834 & 0{,}129 & 0{,}043 & 13\,640 & $0{,}697$ \\
+    \texttt{ablation\_gamma\_4} & 70{,}834 & 0{,}124 & 0{,}043 & 13\,652 & \textit{[Điền]} \\
+    \texttt{ablation\_bias\_005} & 70{,}833 & 0{,}202 & 0{,}043 & 14\,426 & $0{,}097$ \\
+    \texttt{ablation\_bias\_0} & 70{,}833 & 0{,}673 & 0{,}044 & 19\,084 & $0{,}091$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+\fi
+
+% ----------------------------------------------------------------------------
+% PHẦN 6.1: THIẾT KẾ PHẦN MỞ RỘNG (VAMP / FCIT* / PANDA 7-DOF)
+% ----------------------------------------------------------------------------
+\ifpart{ext_setup}
+\subsection{Mở rộng trên Panda 7-DoF với VAMP và Bộ đo Collision Checking}
+\label{sec:ext_setup}
+
+\todooutline{Bảo (AS24 --- SRS FR-8, AS16, AS19; cập nhật theo kết luận GO/NO-GO trong \texttt{bonus/SPIKE.md})}{%
+  \begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+    \item Động lực nối từ \S\ref{sec:analysis_profiling}: trên robot 7-DoF, FK+CC phức tạp kết hợp tìm láng giềng gần nhất; VAMP \cite{thomason2024vamp} tăng tốc FK+CC bằng SIMD (AVX2/BMI2) và \FCITstar{} \cite{wilson2025fcitstar} loại bỏ cấu trúc \textit{nearest-neighbor}.
+    \item Minh bạch ranh giới ``tái hiện thực nghiệm'': dùng lõi planner VAMP v0.6.4 (ghim commit \texttt{8fd768f9}) cho benchmark MotionBenchMaker \cite{chamzas2022motionbenchmaker}; phần nhóm tự viết gồm patch profiler \texttt{VAMP\_CC\_PROFILE}, harness \texttt{imp\_bonus\_bench}, chuyển đổi \texttt{.prob} và kịch bản đo overhead.
+    \item \textbf{Nếu GO}: trình bày thiết lập 3 môi trường (\texttt{table\_pick}, \texttt{bookshelf\_small}, \texttt{cage}) $\times$ 5 bài $\times$ 3 planner (\texttt{vamp\_fcit}, \texttt{vamp\_aorrtc}, \texttt{vamp\_rrtc}) $\times$ 50 seed, timeout 10\,s/100\,s, và điền Bảng~\ref{tab:bonus_overhead} (overhead ON/OFF).
+    \item \textbf{Nếu NO-GO}: xoá Bảng~\ref{tab:bonus_overhead} và trình bày rõ bằng chứng kỹ thuật cùng lý do dừng từ \texttt{bonus/SPIKE.md} (không trình bày như kết quả thí nghiệm đã hoàn thành).
+  \end{itemize}
+}
+
+\begin{table}[htbp]
+  \centering
+  \caption[Đánh giá overhead bộ đo \texttt{VAMP\_CC\_PROFILE}]{Đánh giá overhead của bộ đo kiểm tra va chạm \texttt{VAMP\_CC\_PROFILE} (so sánh median thời gian ON/OFF --- chỉ giữ lại khi Phần II ở trạng thái GO).}
+  \label{tab:bonus_overhead}
+  \small
+  \begin{tabular}{@{} l r r r c @{}}
+    \toprule
+    \textbf{Planner (VAMP)} & \textbf{Median OFF (ms)} & \textbf{Median ON (ms)} & \textbf{Overhead (\%)} & \textbf{Hiệu chỉnh?} \\
+    \midrule
+    \texttt{vamp\_fcit} & \textit{[Điền]} & \textit{[Điền]} & \textit{[Điền]} & \textit{[Có/Không]} \\
+    \texttt{vamp\_aorrtc} & \textit{[Điền]} & \textit{[Điền]} & \textit{[Điền]} & \textit{[Có/Không]} \\
+    \texttt{vamp\_rrtc} & \textit{[Điền]} & \textit{[Điền]} & \textit{[Điền]} & \textit{[Có/Không]} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+\fi

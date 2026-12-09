@@ -1,0 +1,299 @@
+% ============================================================================
+% sections/khiem.tex — Phần viết của Khiêm (AS21 + Khung AS17)
+% Các mảnh: intro, problem, algo_ds, analysis_complexity, analysis_profiling,
+%           ext_core_improvements, conclusion, appendix
+% ============================================================================
+
+% ----------------------------------------------------------------------------
+% PHẦN 1: GIỚI THIỆU (INTRODUCTION)
+% ----------------------------------------------------------------------------
+\ifpart{intro}
+\todooutline{Khiêm (AS21 --- \S1 Introduction)}{%
+  \begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+    \item Động lực bài toán lập kế hoạch chuyển động trong không gian cấu hình liên tục $\R^d$.
+    \item Tổng quan các hướng tiếp cận: hình học chính xác (\textit{Visibility Graph}), rời rạc hoá lưới (A$^*$/Dijkstra) và lấy mẫu ngẫu nhiên (RRT \cite{lavalle1998rrt}, \RRTConnect{} \cite{kuffner2000rrtconnect}, \RRTstar{} \cite{karaman2011sampling}, \IRRTstar{} \cite{gammell2014informed}, \BITstar{} \cite{gammell2015bitstar}, \FCITstar{} \cite{wilson2025fcitstar}).
+    \item Câu hỏi nghiên cứu cốt lõi (hội tụ theo mật độ vật cản/khe hẹp/số chiều $d$; đối chiếu độ phức tạp $O(\log n)$ bằng log--log \& CPU profiling; vai trò \textit{collision checking} vs \textit{nearest-neighbor} ở 7-DoF).
+    \item Tóm tắt phạm vi tự cài đặt (C++17) tách bạch với thư viện hạ tầng (OMPL \cite{sucan2012ompl}, Eigen3, VAMP \cite{thomason2024vamp}) và bố cục 9 phần của báo cáo.
+  \end{itemize}
+}
+\fi
+
+% ----------------------------------------------------------------------------
+% PHẦN 2: PHÁT BIỂU BÀI TOÁN & ĐỘ PHỨC TẠP
+% ----------------------------------------------------------------------------
+\ifpart{problem}
+\subsection{Định nghĩa hình thức bài toán lập kế hoạch chuyển động tối ưu}
+\label{sec:problem_formulation}
+
+\todooutline{Khiêm (AS21 --- SRS 5.2.1)}{%
+  \begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+    \item Định nghĩa hình thức: $\Xspace \subseteq \R^d$, tập vật cản $\Xobs$ (hợp hộp AABB), không gian tự do $\Xfree = \Xspace \setminus \Xobs$, trạng thái đầu $\xstart$, tập/điểm đích $\Xgoal$.
+    \item Quỹ đạo hợp lệ $\sigma: [0,1] \to \Xfree$, hàm mục tiêu độ dài Euclid $c(\sigma)$ và bài toán tìm $\sigma^* = \arg\min_{\sigma \in \Sigmafree} c(\sigma)$ với chi phí $\cstar$ \cite{karaman2011sampling}.
+    \item Định nghĩa 3 tiêu chí chất lượng đường đi (SRS FR-2.3): độ dài quỹ đạo, $\clearance$ tối thiểu và $\smoothness = \sum \theta_i^2$.
+  \end{itemize}
+}
+
+\subsection{Độ khó tính toán \texorpdfstring{$\mathrm{PSPACE}$-hard}{PSPACE-hard}}
+\label{sec:problem_pspace}
+
+\todooutline{Khiêm (AS21 --- SRS 5.2.1)}{%
+  \begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+    \item Nêu định lý độ khó $\mathrm{PSPACE}$-hard của bài toán \textit{Generalized Mover's Problem} \cite{reif1979complexity} và \textit{Warehouseman's Problem} \cite{hopcroft1984complexity}.
+    \item Giải thích sự bùng nổ hàm mũ theo $d$ của các thuật toán chính xác và lý do chuyển sang thuật toán lấy mẫu với đảm bảo xác suất.
+  \end{itemize}
+}
+
+\subsection{Bảng ký hiệu chung}
+\label{sec:notation}
+
+Bảng~\ref{tab:notation} thống nhất toàn bộ ký hiệu toán học và ký hiệu chỉ số thực nghiệm được sử dụng xuyên suốt báo cáo.
+
+\begin{table}[htbp]
+  \centering
+  \caption[Bảng ký hiệu toán học và thực nghiệm chung]{Bảng ký hiệu toán học và thực nghiệm dùng chung trong toàn báo cáo.}
+  \label{tab:notation}
+  \small
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabularx}{\linewidth}{@{} l l L @{}}
+    \toprule
+    \textbf{Ký hiệu} & \textbf{Nhóm} & \textbf{Ý nghĩa} \\
+    \midrule
+    $d$ & Bài toán & Số chiều không gian cấu hình ($d \in \{2,3,4\}$ ở Phần I; $d=7$ ở Panda Phần II). \\
+    $\Xspace, \Xobs, \Xfree$ & Bài toán & Không gian trạng thái ($\Xspace \subseteq \R^d$), tập vật cản và không gian tự do ($\Xspace \setminus \Xobs$). \\
+    $\xstart, \xgoal, \Xgoal$ & Bài toán & Trạng thái xuất phát, trạng thái đích và tập vùng đích. \\
+    $\sigma, \Sigmafree$ & Bài toán & Quỹ đạo liên tục hợp lệ và tập mọi quỹ đạo hợp lệ từ $\xstart$ đến $\Xgoal$. \\
+    $c(\sigma), \cstar$ & Chi phí & Độ dài Euclid của quỹ đạo $\sigma$ và chi phí tối ưu toàn cục. \\
+    $\cmin, \cbest$ & Chi phí & Cận dưới thẳng $\|\xgoal - \xstart\|_2$ và chi phí lời giải hợp lệ tốt nhất hiện tại. \\
+    $T=(V,E), n=|V|$ & Cây & Cây tìm đường gồm tập đỉnh $V$, tập cạnh $E$ và số nút hiện tại $n$. \\
+    $g(v)$ & Cây & Chi phí tích lũy (\textit{cost-to-come}) từ gốc $\xstart$ tới đỉnh $v$ trên cây $T$. \\
+    $\eta, \pgoal$ & Tham số & Bước mở rộng tối đa (\textit{step size}, $\eta=2{,}0$) và xác suất \textit{goal bias} ($\pgoal=0{,}2$). \\
+    $\rn, \gammastar, \gammafac$ & Tham số & Bán kính láng giềng $\rn = \min\{\gamma (\log n / n)^{1/d}, \eta\}$ với $\gamma = \gammafac \gammastar$ ($\gammafac=1{,}1$). \\
+    $\zetad, \lebesgue{\cdot}$ & Hình học & Thể tích quả cầu đơn vị $d$-chiều $\pi^{d/2}/\Gamma(d/2+1)$ và độ đo Lebesgue. \\
+    $\fhat(x), \Xinf$ & Informed & Heuristic $\fhat(x)=\|x-\xstart\|_2+\|\xgoal-x\|_2$ và tập Informed $\{x \in \Xspace : \fhat(x) \le \cbest\}$. \\
+    $a, b, \xcenter$ & Informed & Bán trục lớn $a=\cbest/2$, bán trục nhỏ $b=\sqrt{\cbest^2-\cmin^2}/2$, tâm $(\xstart+\xgoal)/2$. \\
+    $C, L, \xball$ & Informed & Ma trận xoay $C \in SO(d)$, ma trận tỉ lệ $L$, mẫu đều trong quả cầu đơn vị $d$-chiều. \\
+    $P(d)$ & Informed & Xác suất mẫu đều rơi vào tập informed: $\lebesgue{\Xinf}/\lebesgue{\Xspace}$. \\
+    $\optgap$ & Đánh giá & Khoảng cách tối ưu tương đối trên 2D: $(c_{\mathrm{alg}} - \cstar)/\cstar$. \\
+    $\clearance, \smoothness$ & Đánh giá & Khoảng cách an toàn tối thiểu tới vật cản và tổng bình phương góc ngoặt $\sum \theta_i^2$. \\
+    $\Ncc, \Nnodes, \Mpeak$ & Tài nguyên & Số lần kiểm tra va chạm, số nút mở rộng và bộ nhớ đỉnh (\texttt{peak\_memory\_kb}). \\
+    $\tfirst, \IQR, \CI$ & Thống kê & Thời gian tới lời giải đầu, khoảng tứ phân vị ($Q_{75}-Q_{25}$), khoảng tin cậy 95\%. \\
+    $U, p$ & Thống kê & Thống kê kiểm định phi tham số Mann--Whitney U và giá trị $p$-value hai phía. \\
+    $\tcc, \ttotal, \ccfrac$ & Mở rộng & Thời gian kiểm tra va chạm, tổng thời gian chạy và tỷ trọng $\ccfrac = \tcc/\ttotal$. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+\fi
+
+% ----------------------------------------------------------------------------
+% PHẦN 3.1: CẤU TRÚC DỮ LIỆU CỐT LÕI (KD-TREE & TREE)
+% ----------------------------------------------------------------------------
+\ifpart{algo_ds}
+\subsection{Cấu trúc dữ liệu cốt lõi: \texttt{kd-tree} và \texttt{Tree}}
+\label{sec:algo_ds}
+
+\todooutline{Khiêm (AS21 --- SRS FR-1, AS03, AS10)}{%
+  \begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+    \item Thiết kế \texttt{KdTree<D>} \cite{bentley1975kdtree} lưu mảng phẳng: luân phiên trục phân chia theo độ sâu, truy vấn \texttt{nearest(q)} và \texttt{near(q, r\_n)} bằng bình phương khoảng cách $L_2$ với điều kiện cắt tỉa nhánh xa.
+    \item Cơ chế chèn động và tái cân bằng định kỳ (\textit{periodic rebuild} dùng \texttt{std::nth\_element}) để duy trì độ sâu $O(\log n)$.
+    \item Thiết kế \texttt{Tree<D>}: lưu \texttt{parent}, danh sách \texttt{children} và chi phí $g(v)$; thao tác \texttt{changeParent} lan truyền $\Delta g$ xuống toàn bộ cây con bằng DFS không đệ quy, bảo toàn không chu trình.
+  \end{itemize}
+}
+\fi
+
+% ----------------------------------------------------------------------------
+% PHẦN 4.1: BÁN KÍNH r_n & ĐỘ PHỨC TẠP THỜI GIAN / BỘ NHỚ
+% ----------------------------------------------------------------------------
+\ifpart{analysis_complexity}
+\subsection{Bán kính \texorpdfstring{$\rn$}{rn}, số láng giềng \texorpdfstring{$O(\log n)$}{O(log n)} và độ phức tạp mỗi vòng lặp}
+\label{sec:analysis_complexity}
+
+\todooutline{Khiêm (AS21 --- SRS 5.1.3 \& 5.2.3)}{%
+  \begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+    \item Chứng minh từ $\rn = \min\{\gamma (\log n / n)^{1/d}, \eta\}$ suy ra thể tích $\lebesgue{B_{\rn}} = \zetad \rn^d = O(\frac{\log n}{n})$ và số nút lân cận kỳ vọng $\mathbb{E}[|\Xnear|] = O(\log n)$ \cite{karaman2011sampling}.
+    \item Phân tích chi phí từng bước trong vòng lặp (trung bình vs worst-case) và hoàn thiện Bảng~\ref{tab:complexity}; nêu rõ độ phức tạp bộ nhớ $O(n \cdot d)$ và ảnh hưởng của hệ số ẩn $2^d$ trên \texttt{kd-tree}.
+  \end{itemize}
+}
+
+\begin{table}[htbp]
+  \centering
+  \caption[Độ phức tạp thời gian và bộ nhớ các thao tác lõi]{Độ phức tạp thời gian (mỗi vòng lặp) và bộ nhớ của các thao tác lõi trong \RRTstar{}/\IRRTstar{} (với $n$ nút, số chiều $d$, $M$ vật cản hộp).}
+  \label{tab:complexity}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabularx}{\linewidth}{@{} l l l L @{}}
+    \toprule
+    \textbf{Thao tác} & \textbf{Trung bình} & \textbf{Xấu nhất} & \textbf{Ghi chú cài đặt} \\
+    \midrule
+    \texttt{Sample} (\textit{Unif./Inf.}) & $O(d^2)$ & $O(d^2)$ & Nhân ma trận $C L \xball$ (Eigen) \\
+    \texttt{Nearest} (\texttt{KdTree}) & $O(\log n)$ & $O(n)$ & Cắt tỉa yếu dần khi $d$ tăng \\
+    \texttt{Near($\rn$)} (\texttt{KdTree}) & $O(\log n + k)$ & $O(n)$ & Kỳ vọng $k = |\Xnear| = O(\log n)$ \\
+    \texttt{isMotionValid} & $O(M d)$ & $O(M d)$ & Slab test AABB có \textit{early-out} \\
+    \texttt{ChooseParent} & $O(k M d)$ & $O(n M d)$ & Kiểm tra va chạm với ứng viên tốt hơn \\
+    \texttt{Insert} + \texttt{Rebuild} & $O(\log n)$ & $O(n)$ & Khấu hao; \texttt{nth\_element} định kỳ \\
+    \texttt{Rewire} + \texttt{changeParent} & $O(k M d + \Delta_{\mathrm{sub}})$ & $O(n M d + n)$ & Lan truyền $\Delta g$ xuống cây con \\
+    \midrule
+    \textbf{Bộ nhớ tổng} & \multicolumn{3}{l}{$O(n \cdot d + M \cdot d)$ cho \texttt{KdTree}, \texttt{Tree} và danh sách vật cản} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+\fi
+
+% ----------------------------------------------------------------------------
+% PHẦN 4.2: KIỂM CHỨNG THỰC NGHIỆM (LOG-LOG & CPU PROFILING)
+% ----------------------------------------------------------------------------
+\ifpart{analysis_profiling}
+\subsection{Kiểm chứng thực nghiệm: Đồ thị log--log và CPU Profiling}
+\label{sec:analysis_profiling}
+
+\todooutline{Khiêm (AS21 --- SRS 5.2.4, AS15)}{%
+  \begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+    \item Phân tích Hình~\ref{fig:runtime_loglog}: đối chiếu độ dốc thực tế thời gian/vòng lặp theo $n$ với đường tham chiếu $O(\log n)$ trên $d=2,3,4$.
+    \item Phân tích Bảng~\ref{tab:profiling_summary} (dữ liệu thật từ \texttt{results/profiling/README.md}): sự chi phối của \texttt{KdTree} ($36{,}79\% \to 38{,}57\% \to 72{,}72\%$), bùng nổ \texttt{nearestRec} ở 4D ($45{,}02\%$ do \textit{curse of dimensionality}), tăng chi phí \texttt{Tree::changeParent} ở khe hẹp C2 ($10{,}10\%$), tỷ trọng nhỏ của AABB \texttt{isMotionValid} ($<0{,}5\%$--$2{,}03\%$), và phát hiện phụ về \texttt{beforeValidation} ($34{,}61\%$ ở C1, $22{,}47\%$ ở C2).
+  \end{itemize}
+}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{runtime_loglog.pdf}
+  \caption[Đồ thị log--log thời gian mỗi vòng lặp theo số nút $n$]{Đồ thị log--log thời gian trung bình mỗi vòng lặp theo số nút $n$ đối chiếu với đường tham chiếu $O(\log n)$ (dữ liệu thực nghiệm AS11).}
+  \label{fig:runtime_loglog}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+  \caption[Tổng hợp CPU profiling trên 3 lớp bài toán C1, C2, C3]{Tổng hợp CPU profiling (\texttt{perf record -e cpu-clock -F 999 {-}{-}call-graph fp}, 10\,s/scene, \texttt{seed=0}, \texttt{informed\_rrt\_star}) trên 3 lớp bài toán C1, C2, C3 (trích từ \texttt{results/profiling/README.md}).}
+  \label{tab:profiling_summary}
+  \footnotesize
+  \begin{tabularx}{\linewidth}{@{} L r r r @{}}
+    \toprule
+    \textbf{Thành phần / Hàm nóng (Self\% / Incl\%)} & \textbf{C1 (\texttt{c1\_b}, 2D)} & \textbf{C2 (\texttt{c2\_w02}, 2D)} & \textbf{C3 (\texttt{c3\_4d\_a}, 4D)} \\
+    \midrule
+    Số vòng lặp (\texttt{iter}) / Số nút ($\Nnodes$) & 300\,239 / 168\,539 & 578\,316 / 426\,902 & 1\,182\,166 / 807\,141 \\
+    Số lượt kiểm tra va chạm ($\Ncc$) & 1\,642\,794 & 2\,953\,552 & 1\,889\,174 \\
+    \midrule
+    \texttt{KdTree<D>::nearRec} & 32{,}95\% / 32{,}96\% & 31{,}78\% / 31{,}80\% & 24{,}09\% / 24{,}09\% \\
+    \texttt{KdTree<D>::nearestRec} & 3{,}19\% / 3{,}19\% & 5{,}15\% / 5{,}15\% & \textbf{45{,}02\% / 45{,}06\%} \\
+    \texttt{KdTree<D>::insert} (gồm \texttt{rebuild}) & $<$0{,}5\% / 0{,}67\% & 0{,}53\% / 1{,}63\% & 0{,}63\% / 3{,}58\% \\
+    \textbf{Tổng nhóm \texttt{KdTree} dưới \texttt{solve}} & \textbf{36{,}79\%} & \textbf{38{,}57\%} & \textbf{72{,}72\%} \\
+    \midrule
+    \texttt{Tree<D>::changeParent} & 3{,}19\% / 3{,}23\% & \textbf{10{,}10\% / 10{,}13\%} & 5{,}36\% / 5{,}40\% \\
+    \texttt{CollisionChecker::isMotionValid} & 2{,}03\% / 2{,}37\% & $<$0{,}5\% & 1{,}47\% / 1{,}53\% \\
+    \texttt{HyperellipsoidSampler::sample} & $<$0{,}5\% & $<$0{,}5\% / 0{,}55\% & $<$0{,}5\% / 1{,}55\% \\
+    \texttt{BenchmarkControl::beforeValidation} & 12{,}31\% / 34{,}61\% & 8{,}31\% / 22{,}47\% & 0{,}51\% / 1{,}37\% \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+\fi
+
+% ----------------------------------------------------------------------------
+% PHẦN 6.3: ĐỀ XUẤT CẢI TIẾN KỸ THUẬT CHO HỆ THỐNG LÕI
+% ----------------------------------------------------------------------------
+\ifpart{ext_core_improvements}
+\subsection{Đề xuất cải tiến kỹ thuật cho hệ thống lõi từ bằng chứng profiling}
+\label{sec:ext_core_improvements}
+
+\todooutline{Khiêm (AS21 --- \S6.3)}{%
+  \begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+    \item Lọc điều kiện cải thiện chi phí trước khi gọi \texttt{beforeValidation()} (\texttt{steady\_clock::now()}) trong vòng lặp \texttt{Rewire} để loại bỏ phần lớn 22\%--34\% overhead kiểm tra đồng hồ ở 2D.
+    \item Tối ưu \texttt{Tree::changeParent} bằng \textit{swap-and-pop} trên vector con và tái sử dụng bộ đệm DFS để giảm điểm nóng 10{,}1\% ở môi trường khe hẹp C2.
+    \item Bổ sung \textit{tree pruning} cho \IRRTstar{} (giảm $n$ khi $\cbest$ co lại) và hướng mở rộng sang thuật toán tìm kiếm theo lô (\BITstar{} \cite{gammell2015bitstar}) trong không gian nhiều chiều.
+  \end{itemize}
+}
+\fi
+
+% ----------------------------------------------------------------------------
+% PHẦN 7: KẾT LUẬN & HẠN CHẾ
+% ----------------------------------------------------------------------------
+\ifpart{conclusion}
+\todooutline{Khiêm chủ trì tổng hợp (AS21 --- \S7, cả nhóm rà soát)}{%
+  \begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+    \item Tổng kết các phát hiện cốt lõi liên kết chặt giữa lý thuyết (\S\ref{sec:analysis}) và thực nghiệm (\S\ref{sec:experiments}--\S\ref{sec:extensions}).
+    \item Nêu trung thực các hạn chế: môi trường lõi chỉ xét vật cản AABB không ràng buộc động học; tối ưu độ dài thuần làm $\clearance$ nhỏ; chưa cài \textit{tree pruning}; profiling trên WSL2 dùng \texttt{cpu-clock}; ràng buộc phần cứng AVX2/BMI2 của phần mở rộng VAMP.
+    \item Hướng phát triển tương lai: hàm chi phí kết hợp \textit{clearance}, \textit{tree pruning}, lập kế hoạch theo lô (\BITstar{}/\EITstar{} \cite{strub2022aitstar}) và kiểm tra va chạm SIMD.
+  \end{itemize}
+}
+\fi
+
+% ----------------------------------------------------------------------------
+% PHẦN 9: PHỤ LỤC (BẮT BUỘC THEO SRS §6.2)
+% ----------------------------------------------------------------------------
+\ifpart{appendix}
+\section[Phân công \& Đóng góp]{Bảng phân công công việc và Tỷ lệ \% đóng góp}
+\label{app:contribution}
+
+\todooutline{Cả nhóm điền và xác nhận trước ngày 22/12 (SRS \S6.2 bắt buộc)}{%
+  Cập nhật đầy đủ họ tên, tỷ lệ \% đóng góp thực tế đối chiếu lịch sử commit Git và chữ ký/xác nhận của đủ 5 thành viên trước khi xuất PDF nộp LMS.
+}
+
+\begin{table}[htbp]
+  \centering
+  \caption[Bảng phân công công việc và tỷ lệ đóng góp]{Bảng phân công công việc chi tiết (mã nguồn, báo cáo, video) và xác nhận tỷ lệ đóng góp.}
+  \label{tab:contribution}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabularx}{\linewidth}{@{} >{\raggedright\arraybackslash}p{3.1cm} L L c c @{}}
+    \toprule
+    \textbf{Thành viên (MSSV)} & \textbf{Mã nguồn (Phase 1 \& 2)} & \textbf{Báo cáo \& Video (Phase 2 \& 3)} & \textbf{\% Đóng góp} & \textbf{Xác nhận} \\
+    \midrule
+    Tạ Ngọc Khiêm\newline\texttt{2670308} & AS03 (\texttt{kd-tree}), AS10 (\texttt{Tree}), AS15 (profiling \& nghiệm thu) & AS17 (dàn ý \& khung LaTeX), AS21 (\S1, \S2, \S3.1, \S4.1--4.2, \S6.3, \S7, \S9) & \textit{[Điền \%]} & \textit{[OK]} \\
+    Đào Châu Gia Bảo\newline\texttt{2670255} & AS02 (\texttt{CollisionChecker}), AS05 (\texttt{imp\_bench}), AS09 (OMPL baseline), AS13 (batch \& tái lập), AS16 (VAMP spike/Panda) & AS24 (\S5.1--5.2, \S6.1) & \textit{[Điền \%]} & \textit{[OK]} \\
+    Hồ Ngọc Long\newline\texttt{2670322} & AS06 (\RRTstar{}/\IRRTstar{}), AS14 (tuning), AS19 (tích hợp VAMP \& profiler) & AS23 (\S3.3, \S4.4) & \textit{[Điền \%]} & \textit{[OK]} \\
+    Nguyễn Hoàng Vương\newline\texttt{2670399} & AS01 (khung CMake/scene), AS08 (sampler), AS12 (animation) & AS18 (mẫu slide \& kịch bản video), AS22 (\S3.2, \S4.3) & \textit{[Điền \%]} & \textit{[OK]} \\
+    Lê Huy Hoàng\newline\texttt{2670286} & AS07 (\texttt{imp\_optimal} $\cstar$), AS04 (bộ scene 3 lớp), AS11 (thống kê \& đồ thị), AS20 (Panda \texttt{.prob} \& phân tích) & AS25 (\S5.3--5.4, \S6.2) & \textit{[Điền \%]} & \textit{[OK]} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section[Khai báo AI]{Khai báo sử dụng công cụ AI và Minh bạch học thuật}
+\label{app:ai_disclosure}
+
+\todooutline{Cả nhóm rà soát và điền trung thực trước ngày 22/12 (SRS \S2.2 \& \S6.2 bắt buộc)}{%
+  Liệt kê đầy đủ công cụ AI đã sử dụng, mục đích/phạm vi hỗ trợ, và cách nhóm tự kiểm thử/xác minh kết quả; khẳng định ranh giới tự viết C++17 lõi so với thư viện hạ tầng (OMPL, Eigen3, VAMP).
+}
+
+\begin{table}[H]
+  \centering
+  \caption[Khai báo công cụ AI và phạm vi sử dụng]{Khai báo công cụ AI và phạm vi sử dụng trong bài tập lớn.}
+  \label{tab:ai_disclosure}
+  \small
+  \begin{tabularx}{\linewidth}{@{} l L L @{}}
+    \toprule
+    \textbf{Công cụ / Mô hình} & \textbf{Phạm vi sử dụng} & \textbf{Biện pháp kiểm chứng của nhóm} \\
+    \midrule
+    \textit{[Điền tên công cụ]} & Hỗ trợ rà soát kịch bản kiểm thử đơn vị, gỡ lỗi biên dịch C++/CMake, chuẩn hoá định dạng LaTeX và rà soát diễn đạt. & Mọi thuật toán lõi được chạy qua 238 CTest + 74 Python test, đối chiếu brute-force và tái lập sạch toàn phần (\texttt{verify\_phase1.py {-}{-}strict}). \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section[Tái lập \& Dữ liệu đầy đủ]{Hướng dẫn tái lập và Liên kết dữ liệu đầy đủ trên Repository}
+\label{app:reproducibility}
+
+Để giữ báo cáo gọn và dễ đọc, các bảng số liệu chi tiết toàn phần (34 cột tổng hợp, 114 cặp kiểm định Mann--Whitney U, 840 dòng tinh chỉnh tham số và đầy đủ 34 đồ thị PDF) không nhúng nguyên bản vào báo cáo mà được lưu trữ và kiểm chứng tái lập công khai trên GitHub repository tại \url{\repourl}.
+
+\paragraph{Lệnh tái lập toàn bộ Phần I từ bản clone sạch.}
+Sau khi cài đặt Docker theo hướng dẫn tại \repofile{docs/setup.md}, toàn bộ chuỗi biên dịch, kiểm thử đơn vị (238 CTest + 74 Python test), chạy thực nghiệm 2\,150 lượt và sinh lại toàn bộ bảng/hình được thực hiện bằng một lệnh duy nhất:
+\begin{quote}
+  \texttt{bash scripts/reproduce\_all.sh {-}{-}full}
+\end{quote}
+Biên bản nghiệm thu đầy đủ được lưu tại \repofile{docs/acceptance-phase1.md} và checksum SHA-256 của bộ dữ liệu chuẩn tại \repofile{results/datasets/SHA256SUMS}.
+
+\begin{table}[htbp]
+  \centering
+  \caption[Danh mục tài nguyên và dữ liệu đầy đủ trên Repository]{Danh mục đường dẫn tới bảng số liệu đầy đủ, đồ thị và hồ sơ profiling trên GitHub repository.}
+  \label{tab:repo_links}
+  \small
+  \begin{tabularx}{\linewidth}{@{} l L @{}}
+    \toprule
+    \textbf{Tài nguyên trên Repository} & \textbf{Nội dung chi tiết} \\
+    \midrule
+    \repofile{results/tables/as11\_summary.csv} & Bảng tổng hợp đầy đủ 34 cột (median, IQR, mean, CI95, success CI, clearance, smoothness, memory, $\Ncc$, $\Nnodes$) cho toàn bộ thí nghiệm chính và ablation. \\
+    \repofile{results/tables/as11\_mann\_whitney.csv} & Toàn bộ 114 cặp kiểm định Mann--Whitney U ($U$, $p$-value) cho 12 scene chính và 7 cấu hình ablation. \\
+    \repofile{results/tables/as11\_optimality\_gap.csv} & Bảng optimality gap đầy đủ so với $\cstar$ trên 8 scene 2D (chính + ablation). \\
+    \repofile{results/tables/as14\_tuning.csv} & Toàn bộ 840 dòng kết quả tinh chỉnh tham số trên 6 scene \texttt{scenes/tune/}. \\
+    \repofile{results/figures/} & Trọn bộ 34 đồ thị PDF (\texttt{*\_cost\_time.pdf}, \texttt{*\_success\_time.pdf}, \texttt{*\_gap.pdf}, \texttt{runtime\_loglog.pdf}, \texttt{c1\_b\_ablation.pdf}). \\
+    \repofile{results/profiling/README.md} & Báo cáo CPU profiling đầy đủ kèm \texttt{perf\_report.txt} và \texttt{metadata.json} cho C1, C2, C3. \\
+    \repofile{bonus/SPIKE.md} & Bằng chứng kỹ thuật tích hợp VAMP/FCIT$^*$ và kết luận khả thi Phần II. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+\fi

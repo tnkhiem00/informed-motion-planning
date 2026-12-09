@@ -1,0 +1,95 @@
+% ============================================================================
+% sections/vuong.tex — Phần viết của Vương (AS22)
+% Các mảnh: algo_sampling, analysis_informed
+% ============================================================================
+
+% ----------------------------------------------------------------------------
+% PHẦN 3.2: KIỂM TRA VA CHẠM & BỘ LẤY MẪU INFORMED
+% ----------------------------------------------------------------------------
+\ifpart{algo_sampling}
+\subsection{Bộ kiểm tra va chạm chính xác và Bộ lấy mẫu Informed}
+\label{sec:algo_sampling}
+
+\todooutline{Vương (AS22 --- SRS FR-2, FR-3, AS08, AS12)}{%
+  \begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+    \item Trình bày \texttt{CollisionChecker<D>}: kiểm tra điểm \texttt{isValid(q)} và đoạn thẳng \texttt{isMotionValid($q_1, q_2$)} chính xác bằng \textit{Slab Test} (không rời rạc hoá), tính khoảng cách an toàn tối thiểu cho $\clearance$, tách bạch bộ đếm $\Ncc$.
+    \item Trình bày \texttt{HyperellipsoidSampler<D>} (Thuật toán 2, Gammell et al. \cite{gammell2014informed}): lấy mẫu đều kết hợp \textit{goal bias} khi $\cbest=\infty$; khi $\cbest<\infty$, biến đổi trực tiếp $\xrand = C L \xball + \xcenter$ (SVD bảo đảm $C \in SO(d)$, lấy mẫu cầu đơn vị $d$-chiều, xử lý suy biến $\cbest \approx \cmin$ và lọc biên $\Xspace$).
+    \item Hoàn thiện Thuật toán~\ref{alg:hyperellipsoid} và thay khung Hình~\ref{fig:as12_demo} bằng 2 ảnh tĩnh trích từ video animation AS12 (copy từ \texttt{results/raw/as12/} sang \texttt{report/figures/}).
+  \end{itemize}
+}
+
+\begin{algorithm}[H]
+  \caption{Lấy mẫu trực tiếp trong Hyperellipsoid (\texttt{HyperellipsoidSampler::sample}) \cite{gammell2014informed}}
+  \label{alg:hyperellipsoid}
+  \begin{algorithmic}[1]
+    \Require $\xstart, \xgoal, \cbest$, miền biên $\Xspace$, xác suất $\pgoal$
+    \Ensure Mẫu hợp lệ trong miền $\xrand \in \Xspace$
+    \If{$\cbest = \infty$}
+      \State \Return Lấy mẫu đều trên $\Xspace$ (với xác suất $\pgoal$ trả về $\xgoal$)
+    \EndIf
+    \State $\cmin \gets \|\xgoal - \xstart\|_2$; \quad $\xcenter \gets (\xstart + \xgoal)/2$
+    \State Tính ma trận xoay $C \in SO(d)$ từ phân rã SVD theo trục $a_1 = (\xgoal - \xstart)/\cmin$
+    \State $L \gets \mathrm{diag}\!\left(\cbest/2,\; \sqrt{\max(0, \cbest^2 - \cmin^2)}/2,\; \dots\right)$
+    \Repeat
+      \State $\xball \gets \mathrm{SampleUnitBall}(d)$
+      \State $\xrand \gets C L \xball + \xcenter$
+    \Until{$\xrand \in \Xspace$}
+    \State \Return $\xrand$
+  \end{algorithmic}
+\end{algorithm}
+
+\begin{figure}[htbp]
+  \centering
+  \figureplaceholder{Hình minh hoạ animation AS12 (C1 \& C2)}{%
+    Thay khung này bằng 2 \texttt{subfigure}: \texttt{c1\_a\_informed\_seed7.png} và \texttt{c2\_w06\_informed\_seed7.png} (copy vào \texttt{report/figures/}) thể hiện cây mở rộng, \texttt{Rewire}, đường đi tốt nhất và elip $\Xinf$ co lại theo $\cbest$.
+  }
+  \caption[Minh hoạ mở rộng cây và thu hẹp miền $\Xinf$ trên C1 và C2]{Minh hoạ quá trình mở rộng cây và sự thu hẹp miền lấy mẫu hyperellipsoid $\Xinf$ của \IRRTstar{} trên bài toán C1 (\texttt{c1\_a}) và C2 (\texttt{c2\_w06}).}
+  \label{fig:as12_demo}
+\end{figure}
+\fi
+
+% ----------------------------------------------------------------------------
+% PHẦN 4.3: CHỨNG MINH TẬP INFORMED & HIỆU ỨNG SỐ CHIỀU d
+% ----------------------------------------------------------------------------
+\ifpart{analysis_informed}
+\subsection{Tính bao phủ của tập Informed và Hiệu ứng số chiều \texorpdfstring{$d$}{d}}
+\label{sec:analysis_informed}
+
+\todooutline{Vương (AS22 --- SRS 5.1.1 \& 5.1.2)}{%
+  \begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+    \item Phát biểu và chứng minh chi tiết Định lý~\ref{thm:informed_set} bằng bất đẳng thức tam giác Euclid: mọi trạng thái $x$ nằm trên quỹ đạo có chi phí $c(\sigma) < \cbest$ đều thuộc phần trong của hyperellipsoid $\Xinf$ \cite{gammell2014informed}.
+    \item Dẫn xuất công thức thể tích Lebesgue $\lebesgue{\Xinf}$ và xác suất $P(d) = \lebesgue{\Xinf}/\lebesgue{\Xspace}$.
+    \item Điền giá trị giải tích vào Bảng~\ref{tab:dim_probability} với kích thước chuẩn của scene C3 ($\Xspace = [0,100]^d$, $\cmin = 70$) cho $d=2,3,4,7$ để chứng minh xác suất rơi vào tập hữu ích suy giảm theo cấp số nhân theo $d$.
+  \end{itemize}
+}
+
+\begin{theorem}[Tính bao phủ của tập Informed \cite{gammell2014informed}]
+  \label{thm:informed_set}
+  Với mọi trạng thái $x \in \Xfree$ nằm trên một quỹ đạo hợp lệ $\sigma$ từ $\xstart$ đến $\xgoal$ có chi phí $c(\sigma) < \cbest$, ta luôn có
+  \[
+    \fhat(x) \coloneqq \|x - \xstart\|_2 + \|\xgoal - x\|_2 \le c(\sigma) < \cbest,
+  \]
+  tức $x$ nằm trọn trong phần trong của tập hyperellipsoid $\Xinf$.
+\end{theorem}
+
+\begin{proof}
+  \textit{[Vương điền chứng minh đầy đủ bằng bất đẳng thức tam giác trên hai đoạn quỹ đạo $\sigma_1$ (từ $\xstart$ đến $x$) và $\sigma_2$ (từ $x$ đến $\xgoal$).]}
+\end{proof}
+
+\begin{table}[htbp]
+  \centering
+  \caption[Thể tích $\lebesgue{\Xinf}$ và xác suất $P(d)$ theo số chiều $d$]{Thể tích $\lebesgue{\Xinf}$ và xác suất mẫu đều rơi vào tập informed $P(d)=\lebesgue{\Xinf}/\lebesgue{\Xspace}$ theo số chiều $d$ (với $\Xspace=[0,100]^d$, $\cmin=70$).}
+  \label{tab:dim_probability}
+  \small
+  \begin{tabular}{@{} c r r r @{}}
+    \toprule
+    \textbf{Số chiều $d$} & \textbf{$P(d)$ khi $\cbest = 75$} & \textbf{$P(d)$ khi $\cbest = 85$} & \textbf{$P(d)$ khi $\cbest = 100$} \\
+    \midrule
+    2 & \textit{[Điền]} & \textit{[Điền]} & \textit{[Điền]} \\
+    3 & \textit{[Điền]} & \textit{[Điền]} & \textit{[Điền]} \\
+    4 & \textit{[Điền]} & \textit{[Điền]} & \textit{[Điền]} \\
+    7 (ngoại suy) & \textit{[Điền]} & \textit{[Điền]} & \textit{[Điền]} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+\fi

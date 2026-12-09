@@ -1,0 +1,217 @@
+% ============================================================================
+% sections/hoang.tex — Phần viết của Hoàng (AS25)
+% Các mảnh: exp_results, exp_stats_gap, ext_results
+% ============================================================================
+
+% ----------------------------------------------------------------------------
+% PHẦN 5.3: KẾT QUẢ THỰC NGHIỆM CỐT LÕI (3 LỚP BÀI TOÁN)
+% ----------------------------------------------------------------------------
+\ifpart{exp_results}
+\subsection{Kết quả thực nghiệm cốt lõi theo ba lớp bài toán}
+\label{sec:exp_results}
+
+\todooutline{Hoàng (AS25 --- SRS NFR-2, AS11)}{%
+  \begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+    \item Trình bày tỷ lệ thành công (kèm Clopper--Pearson 95\% CI \cite{clopper1934ci}) và thời gian tới lời giải đầu $\tfirst$ (median + IQR) trên 12 scene; phân tích xu hướng khi khe hẹp thu nhỏ (C2) và khi số chiều tăng (C3).
+    \item Hoàn thiện Bảng~\ref{tab:main_summary} (tóm gọn các chỉ số chính thay vì nhúng bảng raw 34 cột) và Bảng~\ref{tab:quality_metrics} (chất lượng $\clearance$, $\smoothness$ và tài nguyên $\Ncc$, $\Nnodes$, $\Mpeak$); dẫn người đọc tới Phụ lục~\ref{app:reproducibility} để xem bảng đầy đủ trên repo.
+    \item Bình luận Hình~\ref{fig:c1_c2_curves} và Hình~\ref{fig:c3_dim_curves}: ưu thế hội tụ chi phí, độ trơn và tiết kiệm RAM 35\%--70\% của \IRRTstar{} so với \RRTstar{}, sự đánh đổi $\clearance$ vs độ dài đường đi, và tốc độ tìm nghiệm đầu của \RRTConnect{}.
+  \end{itemize}
+}
+
+\begin{table}[htbp]
+  \centering
+  \caption[Tóm tắt kết quả thực nghiệm chính trên 3 lớp C1, C2, C3]{Tóm tắt kết quả thực nghiệm chính trên các scene đại diện thuộc 3 lớp C1, C2, C3 (50 lần chạy/cấu hình; bảng đầy đủ 12 scene $\times$ 34 cột xem tại Phụ lục~\ref{app:reproducibility}).}
+  \label{tab:main_summary}
+  \footnotesize
+  \begin{tabular}{@{} l l c r r r @{}}
+    \toprule
+    \textbf{Scene ($d$)} & \textbf{Planner} & \textbf{Succ. (CI95)} & \textbf{$\tfirst$ med. (ms)} & \textbf{Cost med. [IQR]} & \textbf{$\Mpeak$ (MB)} \\
+    \midrule
+    \texttt{c1\_b} (2D) & \IRRTstar{} & 100\% [92{,}9; 100] & 0{,}127 & 70{,}833 [0{,}002] & 14{,}0 \\
+                        & \RRTstar{}  & 100\% [92{,}9; 100] & 0{,}133 & 70{,}889 [0{,}012] & 52{,}6 \\
+                        & \RRTConnect{} & 100\% [92{,}9; 100] & 0{,}209 & 87{,}011 [17{,}32] & 8{,}6 \\
+    \midrule
+    \texttt{c2\_w02} (2D) & \IRRTstar{} & 100\% [92{,}9; 100] & 0{,}347 & 98{,}239 [0{,}012] & 31{,}5 \\
+                          & \RRTstar{}  & 100\% [92{,}9; 100] & 0{,}348 & 98{,}340 [0{,}030] & 53{,}4 \\
+                          & \RRTConnect{} & 100\% [92{,}9; 100] & 0{,}389 & 130{,}93 [8{,}550] & 8{,}6 \\
+    \midrule
+    \texttt{c3\_3d\_a} (3D) & \IRRTstar{} & 100\% [92{,}9; 100] & 0{,}186 & 76{,}333 [0{,}061] & 58{,}5 \\
+                            & \RRTstar{}  & 100\% [92{,}9; 100] & 0{,}184 & 81{,}223 [0{,}809] & 106{,}7 \\
+                            & \RRTConnect{} & 100\% [92{,}9; 100] & 0{,}274 & 110{,}09 [8{,}560] & 8{,}8 \\
+    \midrule
+    \texttt{c3\_4d\_a} (4D) & \IRRTstar{} & 100\% [92{,}9; 100] & 0{,}279 & 116{,}07 [14{,}08] & 143{,}3 \\
+                            & \RRTstar{}  & 100\% [92{,}9; 100] & 0{,}276 & 117{,}04 [12{,}98] & 236{,}0 \\
+                            & \RRTConnect{} & 100\% [92{,}9; 100] & 0{,}374 & 122{,}09 [18{,}17] & 8{,}8 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption[Chỉ số chất lượng quỹ đạo và khối lượng tính toán]{Chỉ số chất lượng quỹ đạo ($\clearance$, $\smoothness$) và khối lượng tính toán ($\Ncc$, $\Nnodes$) trên các scene đại diện (median trên 50 lần chạy).}
+  \label{tab:quality_metrics}
+  \small
+  \begin{tabular}{@{} l l r r r r @{}}
+    \toprule
+    \textbf{Scene} & \textbf{Planner} & \textbf{$\clearance$} & \textbf{$\smoothness$} & \textbf{$\Ncc$} & \textbf{$\Nnodes$} \\
+    \midrule
+    \texttt{c1\_b} & \IRRTstar{} / \RRTstar{} / \RRTConnect{} & \textit{[Điền]} & \textit{[Điền]} & \textit{[Điền]} & \textit{[Điền]} \\
+    \texttt{c2\_w02} & \IRRTstar{} / \RRTstar{} / \RRTConnect{} & \textit{[Điền]} & \textit{[Điền]} & \textit{[Điền]} & \textit{[Điền]} \\
+    \texttt{c3\_3d\_a} & \IRRTstar{} / \RRTstar{} / \RRTConnect{} & \textit{[Điền]} & \textit{[Điền]} & \textit{[Điền]} & \textit{[Điền]} \\
+    \texttt{c3\_4d\_a} & \IRRTstar{} / \RRTstar{} / \RRTConnect{} & \textit{[Điền]} & \textit{[Điền]} & \textit{[Điền]} & \textit{[Điền]} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[b]{0.48\linewidth}
+    \includegraphics[width=\linewidth]{c1_b_cost_time.pdf}
+    \caption{Lớp C1 (\texttt{c1\_b}, 2D nhiều vật cản)}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.48\linewidth}
+    \includegraphics[width=\linewidth]{c2_w02_cost_time.pdf}
+    \caption{Lớp C2 (\texttt{c2\_w02}, 2D khe hẹp $w=2$)}
+  \end{subfigure}
+  \caption[Đường cong hội tụ chi phí theo thời gian (C1 và C2)]{Đường cong hội tụ chi phí theo thời gian (median và dải IQR) trên bài toán đại diện lớp C1 và C2.}
+  \label{fig:c1_c2_curves}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[b]{0.48\linewidth}
+    \includegraphics[width=\linewidth]{c3_2d_a_cost_time.pdf}
+    \caption{C3 --- 2D (\texttt{c3\_2d\_a})}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.48\linewidth}
+    \includegraphics[width=\linewidth]{c3_3d_a_cost_time.pdf}
+    \caption{C3 --- 3D (\texttt{c3\_3d\_a})}
+  \end{subfigure}
+
+  \medskip
+  \begin{subfigure}[b]{0.48\linewidth}
+    \includegraphics[width=\linewidth]{c3_4d_a_cost_time.pdf}
+    \caption{C3 --- 4D (\texttt{c3\_4d\_a})}
+  \end{subfigure}
+  \caption[Tác động của số chiều $d \in \{2,3,4\}$ lên đường cong hội tụ (C3)]{Tác động của số chiều $d \in \{2,3,4\}$ lên đường cong hội tụ chi phí của 3 thuật toán trên lớp bài toán C3.}
+  \label{fig:c3_dim_curves}
+\end{figure}
+\fi
+
+% ----------------------------------------------------------------------------
+% PHẦN 5.4: KIỂM ĐỊNH MANN-WHITNEY U, OPTIMALITY GAP & ĐỐI CHIẾU PAPER
+% ----------------------------------------------------------------------------
+\ifpart{exp_stats_gap}
+\subsection{Kiểm định Mann--Whitney U, Optimality Gap và Đối chiếu lý thuyết}
+\label{sec:exp_stats_gap}
+
+\todooutline{Hoàng (AS25 --- SRS NFR-2, 5.2.6, AS07, AS11)}{%
+  \begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+    \item Giải thích lựa chọn kiểm định phi tham số Mann--Whitney U hai phía \cite{mann1947test} và hoàn thiện Bảng~\ref{tab:mann_whitney_main} tóm gọn cho 12 scene chính (bảng 114 cặp đầy đủ dẫn link ở Phụ lục~\ref{app:reproducibility}).
+    \item Trình bày cách tính $\cstar$ chính xác trên 8 scene 2D bằng Visibility Graph + Dijkstra (\texttt{imp\_optimal}), phân tích Bảng~\ref{tab:optimality_gap} và Hình~\ref{fig:gap_curves}: \IRRTstar{} đạt median gap $0{,}008\%$--$0{,}081\%$, thấp hơn \RRTstar{} $3$--$11\times$, trong khi \RRTConnect{} ở mức $19{,}8\%$--$33{,}4\%$.
+    \item Đối chiếu xu hướng với paper gốc \cite{karaman2011sampling, gammell2014informed} và giải thích các khác biệt cài đặt (AABB slab test, không pruning, $\pgoal=0{,}2$).
+  \end{itemize}
+}
+
+\begin{table}[htbp]
+  \centering
+  \caption[Tóm tắt kiểm định Mann--Whitney U trên chi phí cuối]{Tóm tắt kiểm định Mann--Whitney U ($p$-value hai phía trên chi phí cuối; viết tắt: IRRT$^*$ = \IRRTstar{}, RRT-C = OMPL \RRTConnect{}; đầy đủ 114 cặp xem tại Phụ lục~\ref{app:reproducibility}).}
+  \label{tab:mann_whitney_main}
+  \footnotesize
+  \begin{tabularx}{\linewidth}{@{} L r r r @{}}
+    \toprule
+    \textbf{Lớp / Scene} & \textbf{IRRT$^*$ vs RRT$^*$} & \textbf{IRRT$^*$ vs RRT-C} & \textbf{RRT$^*$ vs RRT-C} \\
+    \midrule
+    C1 (\texttt{c1\_a/b/c}) & \textit{[Điền $p$]} & \textit{[Điền $p$]} & \textit{[Điền $p$]} \\
+    C2 (\texttt{c2\_w12/06/02}) & \textit{[Điền $p$]} & \textit{[Điền $p$]} & \textit{[Điền $p$]} \\
+    C3 2D (\texttt{c3\_2d\_a/b}) & \textit{[Điền $p$]} & \textit{[Điền $p$]} & \textit{[Điền $p$]} \\
+    C3 3D (\texttt{c3\_3d\_a/b}) & \textit{[Điền $p$]} & \textit{[Điền $p$]} & \textit{[Điền $p$]} \\
+    C3 4D (\texttt{c3\_4d\_a/b}) & \textit{[Điền $p$]} & \textit{[Điền $p$]} & \textit{[Điền $p$]} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption[Optimality gap (median, \%) trên 8 scene 2D]{Optimality gap $\optgap = (c_{\mathrm{alg}} - \cstar)/\cstar$ (median, \%) trên 8 scene 2D tại mốc $t=2000$\,ms (trích từ \texttt{results/tables/as11\_optimality\_gap.csv}).}
+  \label{tab:optimality_gap}
+  \small
+  \begin{tabular}{@{} l r r r r @{}}
+    \toprule
+    \textbf{Scene 2D} & \textbf{$\cstar$ (VG+Dijkstra)} & \textbf{\IRRTstar{} (\%)} & \textbf{\RRTstar{} (\%)} & \textbf{\RRTConnect{} (\%)} \\
+    \midrule
+    \texttt{c1\_a} & 71{,}236 & 0{,}038 & 0{,}181 & 19{,}83 \\
+    \texttt{c1\_b} & 70{,}828 & 0{,}008 & 0{,}086 & 22{,}85 \\
+    \texttt{c1\_c} & 72{,}756 & 0{,}081 & 0{,}243 & 24{,}90 \\
+    \texttt{c2\_w02} & 98{,}196 & 0{,}045 & 0{,}147 & 33{,}34 \\
+    \texttt{c2\_w06} & 96{,}620 & 0{,}038 & 0{,}145 & 33{,}37 \\
+    \texttt{c2\_w12} & 94{,}544 & 0{,}028 & 0{,}141 & 29{,}57 \\
+    \texttt{c3\_2d\_a} & 73{,}568 & 0{,}049 & 0{,}183 & 29{,}72 \\
+    \texttt{c3\_2d\_b} & 73{,}060 & 0{,}022 & 0{,}132 & 27{,}97 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[b]{0.48\linewidth}
+    \includegraphics[width=\linewidth]{c1_b_gap.pdf}
+    \caption{\texttt{c1\_b}}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.48\linewidth}
+    \includegraphics[width=\linewidth]{c2_w02_gap.pdf}
+    \caption{\texttt{c2\_w02}}
+  \end{subfigure}
+
+  \medskip
+  \begin{subfigure}[b]{0.48\linewidth}
+    \includegraphics[width=\linewidth]{c3_2d_a_gap.pdf}
+    \caption{\texttt{c3\_2d\_a}}
+  \end{subfigure}
+  \caption[Hội tụ optimality gap $\optgap$ trên 3 scene 2D đại diện]{Sự hội tụ của optimality gap $\optgap$ theo thời gian trên 3 scene 2D đại diện.}
+  \label{fig:gap_curves}
+\end{figure}
+\fi
+
+% ----------------------------------------------------------------------------
+% PHẦN 6.2: KẾT QUẢ THỰC NGHIỆM MỞ RỘNG PANDA 7-DOF (KHI GO)
+% ----------------------------------------------------------------------------
+\ifpart{ext_results}
+\subsection{Kết quả mở rộng trên Panda 7-DoF và Tỷ trọng Collision Checking}
+\label{sec:ext_results}
+
+\todooutline{Hoàng (AS25 --- SRS FR-8, AS20; chỉ điền đầy đủ bảng/hình khi Phần II kết luận GO ngày 13/12)}{%
+  \begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+    \item \textbf{Nếu GO}: điền Bảng~\ref{tab:panda_results} theo bố cục Table I của paper \FCITstar{} \cite{wilson2025fcitstar} (success \%, median thời gian lời giải đầu, median cost + $p$-value Mann--Whitney U), chèn biểu đồ $\ccfrac$ (median + IQR) và CDF thời gian giải tại Hình~\ref{fig:panda_cc_fraction}, đối chiếu xu hướng với paper gốc.
+    \item \textbf{Nếu NO-GO}: lược gọn mục này thành một đoạn tóm tắt trạng thái dừng theo \texttt{bonus/SPIKE.md} và xoá bảng/hình giữ chỗ bên dưới.
+  \end{itemize}
+}
+
+\begin{table}[htbp]
+  \centering
+  \caption[Kết quả thực nghiệm trên Panda 7-DoF (MotionBenchMaker)]{Kết quả thực nghiệm trên Panda 7-DoF (MotionBenchMaker --- bố cục theo Table I của \FCITstar{} \cite{wilson2025fcitstar}; giữ lại khi GO).}
+  \label{tab:panda_results}
+  \footnotesize
+  \begin{tabularx}{\linewidth}{@{} l L c r r r @{}}
+    \toprule
+    \textbf{Môi trường} & \textbf{Planner} & \textbf{Success (\%)} & \textbf{Time (ms)} & \textbf{Cost} & \textbf{$\ccfrac$ (\%)} \\
+    \midrule
+    \texttt{table\_pick} & \texttt{vamp\_fcit} / \texttt{aorrtc} / \texttt{rrtc} & \textit{[Điền]} & \textit{[Điền]} & \textit{[Điền]} & \textit{[Điền]} \\
+    \texttt{bookshelf\_small} & \texttt{vamp\_fcit} / \texttt{aorrtc} / \texttt{rrtc} & \textit{[Điền]} & \textit{[Điền]} & \textit{[Điền]} & \textit{[Điền]} \\
+    \texttt{cage} & \texttt{vamp\_fcit} / \texttt{aorrtc} / \texttt{rrtc} & \textit{[Điền]} & \textit{[Điền]} & \textit{[Điền]} & \textit{[Điền]} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \figureplaceholder{Biểu đồ tỷ trọng thời gian kiểm tra va chạm $\ccfrac$ \& CDF (AS20)}{%
+    Chèn đồ thị xuất từ \texttt{analysis/bonus.py} khi Phần II kết luận GO (copy vào \texttt{report/figures/}).
+  }
+  \caption[Tỷ trọng kiểm tra va chạm $\ccfrac$ trên Panda 7-DoF]{Tỷ trọng thời gian kiểm tra va chạm $\ccfrac$ (median và IQR) giữa \FCITstar{}, AORRTC và VAMP \RRTConnect{} trên Panda 7-DoF.}
+  \label{fig:panda_cc_fraction}
+\end{figure}
+\fi

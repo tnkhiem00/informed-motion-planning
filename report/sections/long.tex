@@ -1,0 +1,98 @@
+% ============================================================================
+% sections/long.tex — Phần viết của Long (AS23)
+% Các mảnh: algo_rrtstar, analysis_correctness
+% ============================================================================
+
+% ----------------------------------------------------------------------------
+% PHẦN 3.3: THUẬT TOÁN RRT*, INFORMED RRT* & TINH CHỈNH THAM SỐ
+% ----------------------------------------------------------------------------
+\ifpart{algo_rrtstar}
+\subsection{Thuật toán \RRTstar{}, \IRRTstar{} và Lựa chọn tham số}
+\label{sec:algo_rrtstar}
+
+\todooutline{Long (AS23 --- SRS FR-4, AS06, AS14)}{%
+  \begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+    \item Hoàn thiện mã giả Thuật toán~\ref{alg:informed_rrt_star} bao quát đầy đủ vòng lặp \texttt{Sample} $\to$ \texttt{Nearest} $\to$ \texttt{Steer($\eta$)} $\to$ \texttt{isMotionValid} $\to$ \texttt{Near($\rn$)} $\to$ \texttt{ChooseParent} $\to$ \texttt{InsertNode} $\to$ \texttt{Rewire} \cite{karaman2011sampling, gammell2014informed}.
+    \item Giải thích các lựa chọn thiết kế: công thức $\gammastar = (2(1+1/d))^{1/d}(\lebesgue{\Xspace}/\zetad)^{1/d}$ dùng cận trên $\lebesgue{\Xspace}$ (tương tự \BITstar{} \cite{gammell2015bitstar}); cơ chế nối đích không chèn $\xgoal$ vào \texttt{kd-tree}; cờ \texttt{informed}/\texttt{rewire}; lý do không thực hiện \textit{tree pruning}; tạm dừng đồng hồ khi tính metric/ghi log.
+    \item Trình bày quy trình tinh chỉnh tham số trên 6 scene \texttt{scenes/tune/} (AS14, tách biệt tuyệt đối khỏi \texttt{scenes/test/}) và hoàn thiện Bảng~\ref{tab:as14_tuning} từ \texttt{results/tables/as14\_summary.csv}.
+  \end{itemize}
+}
+
+\begin{algorithm}[H]
+  \caption{Khung thống nhất \RRTstar{} và \IRRTstar{} (\texttt{RRTStar::solve})}
+  \label{alg:informed_rrt_star}
+  \begin{algorithmic}[1]
+    \Require $\xstart, \xgoal$, cờ \texttt{informed}, cờ \texttt{rewire}, tham số $(\eta, \gammafac, \pgoal)$, ngân sách dừng
+    \Ensure Quỹ đạo tốt nhất và chi phí $\cbest$
+    \State Khởi tạo cây $T \gets (\{\xstart\}, \emptyset)$, \texttt{KdTree} chứa $\xstart$, $\cbest \gets \infty$
+    \While{chưa hết ngân sách dừng}
+      \State $\xrand \gets \mathrm{Sample}(\cbest \text{ nếu \texttt{informed} else } \infty)$
+      \State $\xnearest \gets \mathrm{Nearest}(T, \xrand)$; \quad $\xnew \gets \mathrm{Steer}(\xnearest, \xrand, \eta)$
+      \If{$\mathrm{isMotionValid}(\xnearest, \xnew)$}
+        \State $\rn \gets \min\!\left\{\gammafac \gammastar (\log n / n)^{1/d},\; \eta\right\}$; \quad $\Xnear \gets \mathrm{Near}(T, \xnew, \rn)$
+        \State $\xmin \gets \mathrm{ChooseParent}(\Xnear, \xnearest, \xnew)$
+        \State Chèn $\xnew$ vào $T$ dưới cha $\xmin$ và vào \texttt{KdTree}
+        \If{\texttt{rewire}}
+          \State $\mathrm{Rewire}(T, \Xnear, \xnew)$ \Comment{Cập nhật cha qua \texttt{Tree::changeParent}}
+        \EndIf
+        \State Cập nhật tập nút nối đích (trong bán kính $\eta$ quanh $\xgoal$) và $\cbest$
+      \EndIf
+    \EndWhile
+    \State \Return Đường đi đạt $\cbest$
+  \end{algorithmic}
+\end{algorithm}
+
+\begin{table}[htbp]
+  \centering
+  \caption[Không gian tham số tinh chỉnh (AS14) và cấu hình đã chốt]{Không gian tham số đã thử nghiệm trên tập tinh chỉnh \texttt{scenes/tune/} (AS14) và cấu hình được chốt cho toàn bộ thực nghiệm chính.}
+  \label{tab:as14_tuning}
+  \small
+  \begin{tabularx}{\linewidth}{@{} l l c L @{}}
+    \toprule
+    \textbf{Tham số} & \textbf{Các giá trị đã thử} & \textbf{Chốt} & \textbf{Lý do lựa chọn (từ \texttt{as14\_summary.csv})} \\
+    \midrule
+    Bước mở rộng $\eta$ & \textit{[Điền miền thử]} & $2{,}0$ & \textit{[Long tóm tắt hiệu quả trên tune/]} \\
+    Hệ số bán kính $\gammafac$ & \textit{[Điền miền thử]} & $1{,}1$ & Lớn hơn ngưỡng lý thuyết $\gammastar$ (Theorem 38), cân bằng chi phí và $\Ncc$. \\
+    Xác suất \textit{goal bias} $\pgoal$ & $\{0,\; 0{,}05,\; 0{,}2\}$ & $0{,}2$ & $\pgoal=0$ thất bại 0/3 ở 4D; $\pgoal=0{,}2$ đạt 3/3 và cải thiện median cost 4D. \\
+    Ngân sách thời gian & 2D / 3D--4D & 2\,s / 5\,s & Đủ hội tụ ổn định cho cả 3 lớp bài toán. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+\fi
+
+% ----------------------------------------------------------------------------
+% PHẦN 4.4: TÍNH ĐÚNG ĐẮN, BẤT BIẾN VÒNG LẶP & PC VS AO
+% ----------------------------------------------------------------------------
+\ifpart{analysis_correctness}
+\subsection{Tính đúng đắn, Bất biến vòng lặp và Phân biệt PC với AO}
+\label{sec:analysis_correctness}
+
+\todooutline{Long (AS23 --- SRS 5.2.2 \& 5.1.4)}{%
+  \begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+    \item Phát biểu và chứng minh quy nạp 4 bất biến vòng lặp (hợp lệ trong $\Xfree$, cây không chu trình sau \texttt{Rewire}, nhất quán $g(v)$, tính đơn điệu của $\cbest$) và điều kiện dừng hữu hạn.
+    \item Đối chiếu công thức toán học giữa \textit{Probabilistic Completeness} (PC: $\lim_{n\to\infty}\mathbb{P}(\text{tìm thấy nghiệm})=1$) và \textit{Asymptotic Optimality} (AO: $\mathbb{P}(\lim_{n\to\infty} Y_n^* = \cstar)=1$) theo Karaman \& Frazzoli \cite{karaman2011sampling} và Gammell et al. \cite{gammell2014informed}.
+    \item Hoàn thiện Bảng~\ref{tab:pc_vs_ao} so sánh RRT/\RRTConnect{} \cite{kuffner2000rrtconnect}, \RRTstar{} và \IRRTstar{}.
+  \end{itemize}
+}
+
+\begin{invariant}[Bất biến vòng lặp của \RRTstar{} và \IRRTstar{}]
+  \label{inv:rrtstar}
+  Sau mỗi vòng lặp $t \ge 0$, cây $T_t = (V_t, E_t)$ thoả mãn đồng thời: (i) mọi cạnh $(u,v) \in E_t$ nằm trọn trong $\Xfree$; (ii) $T_t$ là cây có gốc $\xstart$ không chứa chu trình; (iii) với mọi $v \in V_t$, $g(v)$ bằng tổng độ dài Euclid dọc đường đi duy nhất từ $\xstart$ đến $v$; và (iv) $\cbest^{(t)}$ không tăng theo $t$.
+\end{invariant}
+
+\begin{table}[htbp]
+  \centering
+  \caption[So sánh đảm bảo lý thuyết giữa RRT/\RRTConnect{}, \RRTstar{} và \IRRTstar{}]{So sánh đảm bảo lý thuyết giữa RRT/\RRTConnect{}, \RRTstar{} và \IRRTstar{}.}
+  \label{tab:pc_vs_ao}
+  \small
+  \begin{tabularx}{\linewidth}{@{} l c c c L @{}}
+    \toprule
+    \textbf{Thuật toán} & \textbf{PC} & \textbf{AO} & \textbf{Anytime} & \textbf{Đặc điểm cốt lõi} \\
+    \midrule
+    RRT / \RRTConnect{} \cite{lavalle1998rrt, kuffner2000rrtconnect} & Có & Không & Không & Dừng khi có lời giải đầu; hội tụ hầu chắc chắn tới nghiệm dưới tối ưu. \\
+    \RRTstar{} \cite{karaman2011sampling} & Có & Có & Có & \texttt{ChooseParent} + \texttt{Rewire} với bán kính $\rn \ge \gammastar (\log n/n)^{1/d}$; lấy mẫu đều toàn $\Xspace$. \\
+    \IRRTstar{} \cite{gammell2014informed} & Có & Có & Có & Kế thừa khung \RRTstar{}, tập trung lấy mẫu trực tiếp trong $\Xinf$ khi $\cbest < \infty$. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+\fi
