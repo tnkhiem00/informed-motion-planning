@@ -25,11 +25,11 @@
 
 ## 2. Quy ước slide chung
 
-File mẫu: [`slide-template.pptx`](slide-template.pptx), 19 slide xếp theo thứ tự video: mở đầu, rồi mỗi phần gồm slide chuyển phần và các slide mẫu của người đó, cuối cùng là kết luận và tài liệu tham khảo. Mỗi slide mẫu có ghi chú (speaker notes) hướng dẫn cách dùng; muốn thêm slide thì nhân bản slide mẫu cùng loại (chuột phải → Duplicate Slide) rồi thay nội dung.
+File mẫu: [`slide-template.pptx`](slide-template.pptx), 20 slide xếp theo thứ tự video: mở đầu, rồi mỗi phần gồm slide chuyển phần và các slide mẫu của người đó, cuối cùng là kết luận, tài liệu tham khảo và trang cảm ơn. Phong cách: nền trắng, tông xanh dương và xanh navy, tiêu đề in hoa, thẻ bo góc, chân trang navy. Mỗi slide mẫu có ghi chú (speaker notes) hướng dẫn cách dùng; muốn thêm slide thì nhân bản slide mẫu cùng loại (chuột phải → Duplicate Slide) rồi thay nội dung.
 
 * **Khổ 16:9.** Mỗi slide chỉ một ý; chữ thân bài ≥ 18 pt; công thức ít, chỉ giữ dòng cần thiết.
-* **Tên người trình bày**: thẻ tên cố định ở góc dưới mọi slide của phần đó, ví dụ `Vương · Informed sampling`. Đây là cách chắc chắn nhất để thoả yêu cầu *hiển thị tên*, kể cả khi chỉ quay màn hình. Khi dựng, thêm lower-third lúc đổi người.
-* **Dòng phần đang nói**: trên tiêu đề mọi slide nội dung có một dòng nhỏ cùng màu với số phần ở slide chuyển phần, ví dụ `2. Informed sampling`, để người xem biết đang ở phần nào. Dòng này là ô "part" của layout, nên slide nhân bản hay slide mới tạo từ layout đều có sẵn; chỉ cần gõ đúng tên phần.
+* **Tên người trình bày**: ở chân trang navy của mọi slide trong phần đó, ví dụ `Vương · Informed sampling`. Đây là cách chắc chắn nhất để thoả yêu cầu *hiển thị tên*, kể cả khi chỉ quay màn hình. Khi dựng, thêm lower-third lúc đổi người.
+* **Nhãn phần đang nói**: nhãn xanh bo tròn ở góc trên bên trái mọi slide nội dung, ví dụ `PHẦN 02 · INFORMED SAMPLING`, để người xem biết đang ở phần nào. Nhãn này là ô "part" của layout, nên slide nhân bản hay slide mới tạo từ layout đều có sẵn; chỉ cần gõ đúng tên phần. Tiêu đề tự hiện in hoa, gõ chữ thường như bình thường.
 * **Ký hiệu** theo OUTLINE §3: `X`, `X_obs`, `X_free`, `x_start`, `x_goal`, `c*`, `c_min`, `c_best`, `g(v)`, `η`, `r_n`, `γ = α_γ·γ*`, `p_goal`, `X_f̂`, `P(d)`, `Gap`, `N_cc`, `t_first`. Tên thuật toán viết **RRT\***, **Informed RRT\***, **OMPL RRT-Connect**, **FCIT\***; tên trong CSV/CLI viết monospace (`informed_rrt_star`).
 * **Các loại trang mẫu cần có**: tiêu đề (môn học, giảng viên, bảng họ tên + MSHV) · mục lục 5 phần kèm tên người · chuyển phần (số phần, tên phần, người trình bày) · lý thuyết (định nghĩa / định lý / chứng minh gọn) · mã giả · hình kết quả (1 hình + 1 câu kết luận) · bảng · demo video · tài liệu tham khảo.
 * **Hình/bảng dùng lại của báo cáo**: cùng tên nhãn với OUTLINE (ví dụ `tab:dim_probability`, `fig:ablation`) để người xem video và người đọc báo cáo thấy cùng một kết quả.
