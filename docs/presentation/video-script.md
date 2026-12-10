@@ -25,7 +25,7 @@
 
 ## 2. Quy ước slide chung
 
-File mẫu: [`slide-template.pptx`](slide-template.pptx), 20 slide xếp theo thứ tự video: mở đầu, rồi mỗi phần gồm slide chuyển phần và các slide mẫu của người đó, cuối cùng là kết luận, tài liệu tham khảo và trang cảm ơn. Phong cách: nền trắng, tông xanh dương và xanh navy, tiêu đề in hoa, thẻ bo góc, chân trang navy. Mỗi slide mẫu có ghi chú (speaker notes) hướng dẫn cách dùng; muốn thêm slide thì nhân bản slide mẫu cùng loại (chuột phải → Duplicate Slide) rồi thay nội dung.
+File mẫu: [`slide-template.pptx`](slide-template.pptx), 20 slide xếp theo thứ tự video: mở đầu, rồi mỗi phần gồm slide chuyển phần và các slide mẫu của người đó, cuối cùng là kết luận, tài liệu tham khảo và phụ lục mã nguồn (khớp §7, §8, §9 của báo cáo). Phong cách: nền trắng, tông xanh dương và xanh navy, tiêu đề in hoa, thẻ bo góc, chân trang navy. Mỗi slide mẫu có ghi chú (speaker notes) hướng dẫn cách dùng; muốn thêm slide thì nhân bản slide mẫu cùng loại (chuột phải → Duplicate Slide) rồi thay nội dung.
 
 * **Khổ 16:9.** Mỗi slide chỉ một ý; chữ thân bài ≥ 18 pt; công thức ít, chỉ giữ dòng cần thiết.
 * **Tên người trình bày**: ở chân trang navy của mọi slide trong phần đó, ví dụ `Vương · Informed sampling`. Đây là cách chắc chắn nhất để thoả yêu cầu *hiển thị tên*, kể cả khi chỉ quay màn hình. Khi dựng, thêm lower-third lúc đổi người.
@@ -128,7 +128,7 @@ Mỗi phần gồm: sườn slide (thời lượng), demo/kết quả minh hoạ
 | Slide | Nội dung | Thời lượng |
 | :---: | :--- | :---: |
 | 6.1 | **Kết luận** (§7): Informed RRT\* đạt gap < 0.08% ở 2D; vượt trội RRT\* rõ rệt ở 3D, ở 4D giảm bộ nhớ khoảng 40%; kd-tree là điểm nghẽn khi `d` tăng. **Hạn chế**: chỉ AABB, không ràng buộc động học, clearance nhỏ, chưa prune cây, profiling trên WSL2. **Cải tiến** (§6.3): lọc chi phí trước khi đọc đồng hồ trong Rewire, tối ưu `changeParent`, tree pruning, BIT\*. | 0:45 |
-| 6.2 | Link repo, link video, tài liệu tham khảo. | 0:15 |
+| 6.2 | Tài liệu tham khảo; phụ lục: link repo và 3 lệnh tái lập (Phụ lục C). | 0:15 |
 
 ## 4. Danh sách demo và hình minh hoạ
 
