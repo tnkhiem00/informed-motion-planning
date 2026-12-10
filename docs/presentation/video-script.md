@@ -20,7 +20,7 @@
 
 * **4:00 là mức sàn của rubric**, tính riêng phần trình bày chủ đề. Mở đầu và kết luận không tính vào 4 phút của Khiêm.
 * **Thứ tự theo báo cáo**: chương 3 và 4 của OUTLINE đi Khiêm → Vương → Long. Phần 2 giới thiệu *lấy mẫu ở đâu*, phần 3 cho thấy *cây dùng mẫu đó thế nào* trong vòng lặp.
-* **Mỗi phần mở bằng slide chuyển phần** (số phần, tên phần, người trình bày, thời lượng; khoảng 5 giây), tính trong 4:15 của phần đó.
+* **Mỗi phần mở bằng slide chuyển phần** (số phần, tên phần, một câu mô tả, người trình bày; khoảng 5 giây), tính trong 4:15 của phần đó.
 * Nhịp khoảng 40 giây/slide. Phần nào quá 4:40 thì cắt slide, không nói nhanh hơn.
 
 ## 2. Quy ước slide chung
