@@ -27,13 +27,13 @@
 
 ## 2. Quy ước slide chung
 
-File mẫu: [`slide-template.pptx`](slide-template.pptx), 22 slide xếp theo thứ tự video: mở đầu, rồi mỗi phần gồm slide chuyển phần và các slide mẫu của người đó (Phần 6 hiện chỉ có slide chuyển phần, chờ số liệu AS16/AS20), cuối cùng là kết luận, hạn chế & cải tiến, tài liệu tham khảo và phụ lục mã nguồn (khớp §7, §8, §9 của báo cáo). Phong cách: nền trắng, tông xanh dương và xanh navy, tiêu đề in hoa, thẻ bo góc, chân trang navy. Mỗi slide mẫu có ghi chú (speaker notes) hướng dẫn cách dùng; muốn thêm slide thì nhân bản slide mẫu cùng loại (chuột phải → Duplicate Slide) rồi thay nội dung.
+File mẫu: [`slide-template.pptx`](slide-template.pptx), 23 slide xếp theo thứ tự video: mở đầu, rồi mỗi phần gồm slide chuyển phần và các slide mẫu của người đó (Phần 6 hiện chỉ có slide chuyển phần, chờ số liệu AS16/AS20), cuối cùng là kết luận, hạn chế & cải tiến, tài liệu tham khảo và phụ lục mã nguồn (khớp §7, §8, §9 của báo cáo). Phong cách: nền trắng, tông xanh dương và xanh navy, tiêu đề in hoa, thẻ bo góc, chân trang navy. Mỗi slide mẫu có ghi chú (speaker notes) hướng dẫn cách dùng; muốn thêm slide thì nhân bản slide mẫu cùng loại (chuột phải → Duplicate Slide) rồi thay nội dung.
 
 * **Khổ 16:9.** Mỗi slide chỉ một ý; chữ thân bài ≥ 18 pt; công thức ít, chỉ giữ dòng cần thiết.
 * **Tên người trình bày**: ở chân trang navy của mọi slide trong phần đó, ví dụ `Vương · Va chạm & informed sampling`. Ở Phần 6, slide của Bảo ghi `Bảo · Phần mở rộng`, slide của Hoàng ghi `Hoàng · Phần mở rộng`. Đây là cách chắc chắn nhất để thoả yêu cầu *hiển thị tên*, kể cả khi chỉ quay màn hình. Khi dựng, thêm lower-third lúc đổi người.
 * **Nhãn phần đang nói**: nhãn xanh bo tròn ở góc trên bên trái mọi slide nội dung, ví dụ `PHẦN 03 · KIỂM TRA VA CHẠM & INFORMED SAMPLING`, để người xem biết đang ở phần nào. Nhãn này là ô "part" của layout, nên slide nhân bản hay slide mới tạo từ layout đều có sẵn; chỉ cần gõ đúng tên phần. Tiêu đề tự hiện in hoa, gõ chữ thường như bình thường.
 * **Ký hiệu** theo OUTLINE §3: `X`, `X_obs`, `X_free`, `x_start`, `x_goal`, `c*`, `c_min`, `c_best`, `g(v)`, `η`, `r_n`, `γ = α_γ·γ*`, `p_goal`, `X_f̂`, `P(d)`, `Gap`, `N_cc`, `t_first`. Tên thuật toán viết **RRT\***, **Informed RRT\***, **OMPL RRT-Connect**, **FCIT\***; tên trong CSV/CLI viết monospace (`informed_rrt_star`).
-* **Các loại trang mẫu cần có**: tiêu đề (môn học, giảng viên, bảng họ tên + MSHV) · mục lục 6 phần kèm tên người · chuyển phần (số phần, tên phần, người trình bày) · lý thuyết (định nghĩa / định lý / chứng minh gọn) · mã giả · hình kết quả (1 hình + 1 câu kết luận) · bảng · demo video · kết luận · hạn chế & cải tiến · tài liệu tham khảo · phụ lục mã nguồn.
+* **Các loại trang mẫu cần có**: tiêu đề (môn học, giảng viên, bảng họ tên + MSHV) · mục lục 6 phần kèm tên người · chuyển phần (số phần, tên phần, người trình bày) · lý thuyết (định nghĩa / định lý / chứng minh gọn) · hình vẽ bằng shape (slab test) · mã giả · hình kết quả (1 hình + 1 câu kết luận) · bảng · demo video · kết luận · hạn chế & cải tiến · tài liệu tham khảo · phụ lục mã nguồn.
 * **Hình/bảng dùng lại của báo cáo**: cùng tên nhãn với OUTLINE (ví dụ `tab:dim_probability`, `fig:ablation`) để người xem video và người đọc báo cáo thấy cùng một kết quả.
 * **Trích dẫn** ở chân slide dạng `[Gammell 2014]`, `[Karaman & Frazzoli 2011]`; danh sách đầy đủ ở slide tài liệu tham khảo, khớp `report/references.bib` (năm theo hội nghị/tạp chí: BIT\* 2015, AIT\*/EIT\* 2022, VAMP 2024, FCIT\* 2025).
 * **Màu thống nhất với animation AS12**: cây `#4c78a8` (xanh), rewire `#f58518` (cam), đường tốt nhất `#e45756` (đỏ), elip informed `#9467bd` (tím), vật cản `#6b6b6b` (xám). Màu planner giữ như đồ thị AS11.
@@ -100,7 +100,7 @@ Mỗi phần gồm: sườn slide (thời lượng), demo/kết quả minh hoạ
 
 | Slide | Nội dung | Thời lượng |
 | :---: | :--- | :---: |
-| 4.0 | **Chuyển phần**: `04 · Thiết kế thực nghiệm, baseline & ablation`, Bảo. | 0:05 |
+| 4.0 | **Chuyển phần**: `04 · Thiết kế thực nghiệm, baseline & ablation (Phần I)`, Bảo. | 0:05 |
 | 4.1 | **Ba lớp bài toán** (`tab:benchmark_scenes`): C1 nhiều vật cản (45 / 60 / 75 hộp), C2 khe hẹp (`w = 12 / 6 / 2`), C3 2D–4D (16 hộp, `c_min = 70`). Tập `tune/` tách khỏi `test/`. | 0:45 |
 | 4.2 | **Baseline OMPL RRT-Connect & công bằng**: chung `CollisionChecker` và bộ đếm, `range = η = 2.0`, tắt simplification, cùng ngân sách 2 s (2D) / 5 s (3–4D), 1 process/run; 50 seed → 2.150 run. | 0:45 |
 | 4.3 | **Môi trường & tái lập** (`tab:hardware_env`): `reproduce_all.sh --full` trên clone sạch (1 giờ 20 phút), `verify_phase1.py --strict` 5/5 PASS, checksum dữ liệu. | 0:40 |
@@ -114,7 +114,7 @@ Mỗi phần gồm: sườn slide (thời lượng), demo/kết quả minh hoạ
 
 | Slide | Nội dung | Thời lượng |
 | :---: | :--- | :---: |
-| 5.0 | **Chuyển phần**: `05 · Kết quả & thống kê`, Hoàng. | 0:05 |
+| 5.0 | **Chuyển phần**: `05 · Kết quả, thống kê & đối chiếu paper gốc (Phần I)`, Hoàng. | 0:05 |
 | 5.1 | **Tỉ lệ thành công & lời giải đầu**: 100% trên cả 12 scene (CI 95% `[0.929, 1]`); `t_first` của Informed RRT\* và RRT\* khác nhau không có ý nghĩa, vì elip chỉ có tác dụng sau lời giải đầu. | 0:30 |
 | 5.2 | **Chi phí theo thời gian C1, C2** (`fig:c1_c2_curves`): `c1_b_cost_time`, `c2_w02_cost_time`. | 0:35 |
 | 5.3 | **Hiệu ứng số chiều ở C3** (`fig:c3_dim_curves`): 3D chi phí 76.33 so với 81.22, độ trơn 1.64 so với 11.55; 4D chi phí chênh lệch không có ý nghĩa (p ≈ 0.6) nhưng bộ nhớ giảm khoảng 40%. Nối lại với `P(d)` ở phần 3. | 0:40 |
@@ -132,7 +132,7 @@ Số liệu và biểu đồ điền sau khi AS16/AS20 hoàn tất.
 
 | Slide | Người | Nội dung | Thời lượng |
 | :---: | :---: | :--- | :---: |
-| 6.0 | Bảo | **Chuyển phần**: `06 · Phần mở rộng: FCIT* trên Panda 7-DoF`, Bảo & Hoàng. | 0:05 |
+| 6.0 | Bảo | **Chuyển phần**: `06 · Phần mở rộng: FCIT* trên Panda 7-DoF (VAMP)`, Bảo & Hoàng. | 0:05 |
 | 6.1 | Bảo | **Cầu nối**: profiling Phần I cho thấy kiểm tra va chạm chỉ chiếm < 2% thời gian ở AABB. Chuyển sang VAMP v0.6.4 (ghim commit), Panda 7-DoF, 15 bài MotionBenchMaker; planner FCIT\* / AORRTC / RRTC. | 0:20 |
 | 6.2 | Bảo | **Phần tự viết & cách đo**: ranh giới giữa mã VAMP và phần nhóm viết (patch profiler `VAMP_CC_PROFILE`); đo overhead bằng cách chạy ON/OFF cùng seed. | 0:25 |
 | 6.3 | Hoàng | **Bảng kết quả kiểu Table I** của paper FCIT\*: tỉ lệ giải, thời gian, chi phí theo planner; kiểm định Mann–Whitney. | 0:30 |
