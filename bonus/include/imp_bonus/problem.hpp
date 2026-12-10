@@ -10,6 +10,7 @@
 
 #include <vamp/collision/factory.hh>
 #include <vamp/robots/panda.hh>
+#include <vamp/planning/validate.hh>
 
 namespace imp_bonus {
 
@@ -17,6 +18,17 @@ struct PandaProblem {
   vamp::robots::Panda::ConfigurationArray start{}, goal{};
   vamp::collision::Environment<float> environment;
 };
+
+template <std::size_t resolution, typename Environment>
+bool validPandaMotion(const vamp::robots::Panda::Configuration& from,
+                      const vamp::robots::Panda::Configuration& to, const Environment& env) {
+  using Robot = vamp::robots::Panda;
+  for (auto q : {from.trim(), to.trim()}) {
+    Robot::descale_configuration(q);
+    if (!(q >= 0.f).all() || !(q <= 1.f).all()) return false;
+  }
+  return vamp::planning::validate_motion<Robot, vamp::FloatVectorWidth, resolution>(from, to, env);
+}
 
 template <std::size_t N>
 std::array<float, N> readValues(std::istream& input) {

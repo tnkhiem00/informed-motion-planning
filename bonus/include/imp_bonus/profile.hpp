@@ -6,6 +6,10 @@
 #include <limits>
 
 namespace imp_bonus::profile {
+// Capture the initial path only for a dedicated validation run
+template <typename Path>
+inline thread_local void (*captureFirstPath)(const Path&) = nullptr;
+
 struct Counters {
   std::uint64_t calls = 0;
   std::uint64_t nanoseconds = 0;

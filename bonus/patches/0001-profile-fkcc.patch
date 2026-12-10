@@ -10,7 +10,7 @@ index 692ac40..0d1021e 100644
  
  namespace vamp::planning
  {
-@@ -402,6 +403,12 @@ namespace vamp::planning
+@@ -402,6 +403,15 @@ namespace vamp::planning
                  iters += result.iterations;
              } while (result.path.empty() and iters < settings.max_iterations);
  
@@ -18,6 +18,9 @@ index 692ac40..0d1021e 100644
 +            {
 +                imp_bonus::profile::firstSolution(
 +                    result.path.cost(), vamp::utils::get_elapsed_nanoseconds(start_time), iters);
++                auto capture = imp_bonus::profile::captureFirstPath<decltype(result.path)>;
++                if (capture)
++                    capture(result.path);
 +            }
 +
              // Simplify solution if enabled
