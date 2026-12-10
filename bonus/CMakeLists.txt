@@ -35,6 +35,10 @@ separate_arguments(VAMP_ARCH_FLAGS NATIVE_COMMAND "${VAMP_ARCH}")
 # needs strict infinity checks to distinguish an unsolved FCIT path.
 set_source_files_properties(bench_main.cpp PROPERTIES COMPILE_OPTIONS "${VAMP_ARCH_FLAGS};-Wno-ignored-attributes")
 
+add_executable(imp_check_panda_problem check_problem.cpp)
+target_link_libraries(imp_check_panda_problem PRIVATE vamp::vamp)
+target_compile_options(imp_check_panda_problem PRIVATE ${VAMP_ARCH_FLAGS} -Wno-ignored-attributes)
+
 if(IMP_BUILD_TESTS)
   find_package(Python3 COMPONENTS Interpreter QUIET)
   if(Python3_Interpreter_FOUND)

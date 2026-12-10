@@ -10,7 +10,7 @@ build-as19/bonus/imp_bonus_bench --planner vamp_fcit --seed 0 --max-iterations 1
   --run-id 0 --out results/raw/as19_smoke/fcit.csv
 ```
 
-`imp_bonus_bench` currently uses the Panda cage problem from the upstream C++ example. It runs `vamp_fcit`, `vamp_aorrtc`, or `vamp_rrtc`. With `--out FILE.csv`, it writes one core-format CSV row, `FILE.csv.profile.csv`, and `FILE.csv.meta`; without `--out`, it prints a diagnostic CSV to stdout. The official AS20 `.prob` dataset is a later integration input. The cage output is technical evidence for AS19, not AS16 experimental data.
+`imp_bonus_bench` currently uses the Panda cage problem from the upstream C++ example. It runs `vamp_fcit`, `vamp_aorrtc`, or `vamp_rrtc`. With `--out FILE.csv`, it writes one core-format CSV row, `FILE.csv.profile.csv`, and `FILE.csv.meta`; without `--out`, it prints a diagnostic CSV to stdout. See the AS20 section below for the official `.prob` dataset and loader. The cage output is technical evidence for AS19, not AS16 experimental data.
 
 The `.meta` file is JSON. An existing CSV or sidecar path is rejected before planning. The main CSV is published last as the completion marker. In a profiler OFF build, the core-format `collision_checks` field is blank because the checks were not counted.
 A completed unsolved run exits with code 0 for batch compatibility, uses `best_cost=inf`, leaves `first_solution_ms` empty in the diagnostic CSV, and writes `first_solution_ms: null` and `final_cost: null` in metadata. Its elapsed time and collision profile remain available. Invalid arguments exit 2; output I/O errors exit 1.
@@ -26,4 +26,30 @@ python3 bonus/measure_overhead.py --off build-as19-off/bonus/imp_bonus_bench \
 
 Build the ON and OFF binaries from the same source commit and Release flags. The script requires OFF to have zero collision counts and ON to count checks; matching outcomes must also have matching iterations and costs. It reports the ratio of median ON/OFF times for paired seeds with the same solve outcome, separately for solved and unsolved runs. Mismatched outcomes are excluded with a warning. Short cage timings are noisy. Earlier 10-seed pilots measured +13.9% and +0.224% for RRTC, with the latter's individual paired ratios spanning about −43% to +42%. These pilot numbers predate the seed and output-contract fixes and do not resolve the design's 10% threshold. An official AS16 `cc_fraction` requires a representative overhead measurement and, if that exceeds 10%, separate clock-cost calibration and correction. Current CSV values remain raw measurements.
 
-The pinned VAMP Python evaluator has also passed an upstream `table_pick` feasibility spike for all three planners on five valid problems with a 10,000-iteration budget. This does not yet validate the project's C++ `.prob` loader or official overhead. See [SPIKE.md](SPIKE.md) for the exact scope, build evidence and remaining work.
+The pinned VAMP Python evaluator has also passed an upstream `table_pick` feasibility spike for all three planners on five valid problems with a 10,000-iteration budget. The AS20 section below documents the separate C++/Python comparison. See [SPIKE.md](SPIKE.md) for the exact scope, build evidence and remaining work.
+
+## Bài toán Panda AS20
+
+`bonus/problems/` chứa 15 bài MotionBenchMaker cho Panda, gồm các bài nguồn
+1–5 của `table_pick`, `bookshelf_small` và `cage`. Dữ liệu lấy từ
+`resources/panda/problems.tar.bz2` của [VAMP v0.6.4](https://github.com/KavrakiLab/vamp/tree/8fd768f9974a185a8aa2b4f370e595a8c3ca13cf).
+
+Mỗi file `.prob` có hai dòng `start` và `goal`, mỗi dòng chứa bảy góc
+khớp theo thứ tự Panda của VAMP. Các dòng vật cản dùng mét và radian.
+
+| Dòng | Thứ tự giá trị |
+| --- | --- |
+| `sphere` | Tâm XYZ, bán kính |
+| `box` | Tâm XYZ, Euler XYZ, nửa kích thước XYZ |
+| `capsule` | Tâm XYZ, Euler XYZ, bán kính, chiều dài đoạn trục |
+
+Loader `imp_bonus::loadPandaProblem` dùng được từ harness. Để sinh lại
+và đối chiếu start, goal và đoạn thẳng với Python, chạy converter upstream
+`python resources/problem_tar_to_pkl_json.py --robot panda` trong checkout
+VAMP đã ghim. Sau đó chạy từ thư mục gốc của dự án với cùng môi trường Python.
+
+```bash
+cmake --build build-bonus --target imp_check_panda_problem
+python bonus/convert_problems.py /path/to/vamp/resources/panda/problems.json \
+  --checker build-bonus/bonus/imp_check_panda_problem
+```
