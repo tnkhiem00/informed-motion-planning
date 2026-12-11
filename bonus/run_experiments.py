@@ -19,6 +19,7 @@ HEADER = "planner scene_id dim seed run_id iter elapsed_ms best_cost clearance s
 PROFILE = "planner problem_id seed total_ms cc_ms cc_calls cc_fraction".split()
 ITERATIONS = 5000
 SAMPLES = 100000
+VOLATILE_PROVENANCE = ("ram",)
 
 
 def matrix(pilot):
@@ -36,31 +37,64 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def provenance(binary, runs):
-    revision = subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True).strip()
+def build_provenance(binary):
+    binary = binary.resolve()
+    if not binary.is_file():
+        raise ValueError(f"Benchmark binary not found: {binary}")
+    if binary.name != "imp_bonus_bench":
+        raise ValueError(f"Expected imp_bonus_bench executable, got {binary}")
     cache = binary.parent.parent / "CMakeCache.txt"
     flags = binary.parent / "CMakeFiles/imp_bonus_bench.dir/flags.make"
-    cache_lines = []
-    if cache.exists():
-        cache_lines = cache.read_text().splitlines()
-        if "CMAKE_BUILD_TYPE:STRING=Release" not in cache_lines:
-            raise ValueError("The batch requires a Release build")
-        if "VAMP_CC_PROFILE:BOOL=ON" not in cache_lines:
-            raise ValueError("The batch requires the profiler ON build")
+    if not cache.is_file() or not flags.is_file():
+        raise ValueError(
+            f"Missing CMake build provenance ({cache} and {flags} are required); "
+            "use a binary from a Release profiler ON build directory such as "
+            "build-panda-on/bonus/imp_bonus_bench"
+        )
+    cache_lines = cache.read_text().splitlines()
+    if "CMAKE_BUILD_TYPE:STRING=Release" not in cache_lines:
+        raise ValueError("The batch requires a Release build (CMAKE_BUILD_TYPE=Release)")
+    if "VAMP_CC_PROFILE:BOOL=ON" not in cache_lines:
+        raise ValueError("The batch requires the profiler ON build (VAMP_CC_PROFILE=ON)")
+    compile_flags = flags.read_text()
+    cxx_flags, cxx_defines = [], []
+    for line in compile_flags.splitlines():
+        if line.startswith("CXX_FLAGS ="):
+            cxx_flags.extend(line.split("=", 1)[1].split())
+        elif line.startswith("CXX_DEFINES ="):
+            cxx_defines.extend(line.split("=", 1)[1].split())
+    optimizations = [flag for flag in cxx_flags if flag.startswith("-O")]
+    if optimizations[-1:] != ["-O3"] or "-DNDEBUG" not in cxx_flags:
+        raise ValueError(f"Expected Release compile flags (-O3 -DNDEBUG) in {flags}")
+    if "-DVAMP_CC_PROFILE=1" not in cxx_defines:
+        raise ValueError(f"Expected profiler ON compile definition (-DVAMP_CC_PROFILE=1) in {flags}")
+    keys = ("CMAKE_BUILD_TYPE:", "VAMP_CC_PROFILE:", "VAMP_ARCH:", "CMAKE_CXX_COMPILER:")
+    return [line for line in cache_lines if line.startswith(keys)], compile_flags, True
+
+
+def provenance(binary, runs):
+    build_cache, compile_flags, profile_enabled = build_provenance(binary)
+    revision = subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True).strip()
     cpu = Path("/proc/cpuinfo").read_text().splitlines()
     memory = Path("/proc/meminfo").read_text().splitlines()
-    keys = ("CMAKE_BUILD_TYPE:", "VAMP_CC_PROFILE:", "VAMP_ARCH:", "CMAKE_CXX_COMPILER:")
-    return dict(build_cache=[line for line in cache_lines if line.startswith(keys)],
-                compile_flags=flags.read_text() if flags.exists() else None,
+    return dict(build_cache=build_cache,
+                compile_flags=compile_flags,
                 os_release=Path("/etc/os-release").read_text(), revision=revision,
                 binary_sha256=digest(binary), runner_sha256=digest(Path(__file__)),
                 problems={p.stem: digest(p) for p in sorted({r[0] for r in runs})},
-                planners=PLANNERS, runs=len(runs), seeds=sorted({r[2] for r in runs}),
+                planners=list(PLANNERS), runs=len(runs), seeds=sorted({r[2] for r in runs}),
                 timeouts=TIMEOUTS, max_iterations=ITERATIONS, max_samples=SAMPLES,
-                profile_enabled=True, system=platform.platform(), machine=platform.node(),
+                profile_enabled=profile_enabled, system=platform.platform(), machine=platform.node(),
                 cpu=next((s for s in cpu if s.startswith("model name")), platform.machine()),
                 ram=next(s for s in memory if s.startswith("MemTotal")),
                 compiler=subprocess.check_output(["c++", "--version"], text=True).splitlines()[0])
+
+
+def resume_key(record):
+    if not isinstance(record, dict):
+        raise ValueError("Invalid manifest provenance")
+    stable = {key: value for key, value in record.items() if key not in VOLATILE_PROVENANCE}
+    return json.dumps(stable, sort_keys=True)
 
 
 def one_row(path, header):
@@ -156,12 +190,13 @@ def main():
         raise ValueError("Choose an output location outside Phase 1 results")
     binary = args.binary.resolve()
     snapshot = json.dumps(provenance(binary, runs), indent=2) + "\n"
+    current = json.loads(snapshot)
     root.mkdir(parents=True, exist_ok=True)
     with (root / ".lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         manifest = root / "manifest.json"
         if manifest.exists():
-            if manifest.read_text() != snapshot:
+            if resume_key(json.loads(manifest.read_text())) != resume_key(current):
                 raise ValueError("Resume provenance mismatch")
         elif any(p.name not in (".lock", ".manifest.tmp") for p in root.iterdir()):
             raise ValueError("Existing outputs without a manifest")
