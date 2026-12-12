@@ -2,7 +2,7 @@
 set -euo pipefail
 
 usage() {
-    echo "Usage: bash scripts/reproduce_all.sh {--quick | --full [--raw-only]}"
+    echo "Usage: bash scripts/reproduce_all.sh {--quick | --full [--raw-only] | --bonus [runner options]}"
 }
 
 parse_mode() {
@@ -101,5 +101,21 @@ main() {
 }
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+    if [[ ${1:-} == --bonus ]]; then
+        shift
+        cd "$(dirname "$0")/.."
+        for arg in "$@"; do
+            case "$arg" in
+                --dry-run|--help|-h) exec python3 -B bonus/run_experiments.py "$@" ;;
+            esac
+        done
+
+        cmake -S . -B build-panda-on -DCMAKE_BUILD_TYPE=Release -DBUILD_BONUS=ON \
+            -DVAMP_CC_PROFILE=ON -DIMP_USE_SYSTEM_GTEST=ON -DIMP_BUILD_TESTS=ON
+        cmake --build build-panda-on --target imp_bonus_bench --parallel 2
+        ctest --test-dir build-panda-on -R '^as19_' --output-on-failure --no-tests=error
+        python3 -B -m unittest discover -s bonus/tests -p test_as16_runner.py -v
+        exec python3 -B bonus/run_experiments.py "$@"
+    fi
     main "$@"
 fi

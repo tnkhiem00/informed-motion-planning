@@ -1,6 +1,10 @@
-# AS19 VAMP spike — technical evidence
+# Panda VAMP spike — AS16 decision and AS19 evidence
 
-Status: AS19 integration and profiler are runnable on the upstream Panda cage; the upstream `table_pick` feasibility spike has passed. The official C++ `.prob` integration and representative overhead measurement remain open for AS20/AS16. The AS16 GO/NO-GO decision belongs to Bảo and is not recorded here yet.
+**Status - GO.** On 9 December 2026, Bảo approved the AS16 Panda experiments in the team's Ubuntu 22.04 development environment on an x86-64-v3-compatible machine. AS19 ran all three C++ planners with collision profiling on the upstream Panda cage. The pinned upstream Python evaluator also solved all five selected `table_pick` problems with each planner. The sections below document the collision-check call sites, planner settings and stop limits used in the spike.
+
+On Bảo's Apple M4 MacBook (macOS host, Apple Silicon ARM64 CPU), Docker built the Ubuntu 22.04 `linux/amd64` image and the Release `imp_bonus_bench` executable with `BUILD_BONUS=ON` and `VAMP_CC_PROFILE=ON`. The FCIT* cage smoke run (seed 0, 300 iterations maximum) exited before planning with code 3 and stderr `VAMP requires an x86-64-v3 CPU (AVX2, BMI2 and related features)`. The tested Apple Silicon Docker environment could compile the harness but did not expose the x86-64-v3 instruction set required to run it.
+
+AS20's 15 official Panda problems and parity checker have been merged and integrated into the AS16 harness and runner. Bảo completed the AS16 implementation and local verification on the MacBook (bonus Python tests, AS13 regression tests, pilot/official matrix dry-runs and Docker `linux/amd64` Release ON/OFF compilation checks). Bảo will open the AS16 branch as one PR for Long to review, verify at runtime and run the official benchmarks in the team's Ubuntu 22.04 development environment on an x86-64-v3-compatible machine.
 
 ## Review fixes (08/12/2026)
 
@@ -69,7 +73,8 @@ Count one FK+CC SIMD invocation as one `cc_call`; this is not a count of scalar 
 
 VAMP `rrtc` is its own RRT-Connect implementation, distinct from core `ompl_rrtconnect`. In `aorrtc.hh`, the initial solution is found by RRTC; `optimize=false` returns before AORRTC improvement. Keep optimization enabled for a genuine AORRTC comparison, and capture the first solution separately when reporting first-solution cost/time. FCIT* with `optimize=false` returns the first solution.
 
-## Remaining spike evidence
+## Remaining AS16 work
 
-- Load the official `.prob` dataset when Hoàng/AS20 supplies its schema; the current AS19 C++ harness uses the upstream Panda cage example and deterministic XORShift seed on x86.
-- Bảo records the AS16 GO/NO-GO decision, with technical evidence from this file, by 08/12.
+- Independently verify the 45/45 C++/Python collision-validity parity check on x86-64-v3 (start, goal and direct motion for each of the 15 official problems, plus diff against `bonus/problems/`).
+- Run runtime path validation (`--check-path`) for all three planners on the official `table_pick_01.prob` input, including both initial and optimized AORRTC paths.
+- Run the pilot, the 2,250-run official benchmark matrix and the representative ON/OFF overhead measurements on x86-64-v3; dataset verification and handover (full run artifacts and overhead measurements) to Hoàng remain pending.

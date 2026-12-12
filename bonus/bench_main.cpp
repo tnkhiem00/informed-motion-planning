@@ -22,6 +22,7 @@
 #include <vamp/random/xorshift.hh>
 #include <vamp/robots/panda.hh>
 #include <imp_bonus/profile.hpp>
+#include <imp_bonus/problem.hpp>
 
 namespace {
 struct OutputError : std::runtime_error {
@@ -32,8 +33,7 @@ using Robot = vamp::robots::Panda;
 constexpr std::size_t rake = vamp::FloatVectorWidth;
 using Environment = vamp::collision::Environment<vamp::FloatVector<rake>>;
 
-// Upstream Panda cage example. This is an integration smoke problem until AS20
-// supplies the converted MotionBenchMaker .prob files.
+// Default fixture for the upstream cage smoke test
 Environment cage() {
   vamp::collision::Environment<float> input;
   constexpr std::array<std::array<float, 3>, 13> centers{{
@@ -51,7 +51,7 @@ Environment cage() {
 void usage() {
   std::cout << "Usage: imp_bonus_bench --planner vamp_fcit|vamp_aorrtc|vamp_rrtc "
                "--seed N [--max-iterations N] [--max-samples N] [--run-id N] [--out FILE.csv]\n"
-               "Current problem: upstream Panda cage smoke case only.\n";
+               "[--problem FILE.prob] [--check-path]\n";
 }
 
 void publish(const std::filesystem::path& path, const std::string& content) {
@@ -89,15 +89,19 @@ int runBench(int argc, char** argv) {
   std::size_t max_samples = 100000;
   std::uint64_t run_id = 0;
   std::string output;
+  std::filesystem::path problem_file;
+  bool check_path = false;
   bool seed_seen = false;
   bool output_seen = false;
   try {
     for (int i = 1; i < argc; ++i) {
       const std::string flag = argv[i];
       if (flag == "--help") { usage(); return 0; }
+      if (flag == "--check-path") { check_path = true; continue; }
       if (++i >= argc) throw std::invalid_argument("Missing value for " + flag);
       const std::string value = argv[i];
       if (flag == "--planner") planner = value;
+      else if (flag == "--problem") problem_file = value;
       else if (flag == "--seed") {
         const auto parsed = unsignedValue(value, flag);
         if (parsed > std::numeric_limits<std::uint32_t>::max())
@@ -121,10 +125,23 @@ int runBench(int argc, char** argv) {
         (std::filesystem::exists(output) || std::filesystem::exists(output + ".profile.csv") ||
          std::filesystem::exists(output + ".meta")))
       throw std::invalid_argument("Output or sidecar already exists: " + output);
-    const Robot::ConfigurationArray start_array{0, -0.785f, 0, -2.356f, 0, 1.571f, 0.785f};
-    const Robot::ConfigurationArray goal_array{2.35f, 1, 0, -0.8f, 0, 2.5f, 0.785f};
-    const Robot::Configuration start(start_array), goal(goal_array);
-    const auto env = cage();
+    imp_bonus::PandaProblem problem;
+    std::string id = "upstream_panda_cage";
+    if (problem_file.empty()) {
+      problem.start = {0, -0.785f, 0, -2.356f, 0, 1.571f, 0.785f};
+      problem.goal = {2.35f, 1, 0, -0.8f, 0, 2.5f, 0.785f};
+    } else {
+      id = problem_file.stem().string();
+      if (id.empty() || id.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-") != std::string::npos)
+        throw std::invalid_argument("Invalid problem ID: " + id);
+      problem = imp_bonus::loadPandaProblem(problem_file);
+    }
+    const Robot::Configuration start(problem.start), goal(problem.goal);
+    const auto env = problem_file.empty() ? cage() : Environment(problem.environment);
+    using Path = vamp::planning::Path<Robot>;
+    static Path initial_path;
+    if (check_path && planner == "vamp_aorrtc")
+      imp_bonus::profile::captureFirstPath<Path> = [](const Path& path) { initial_path = path; };
     vamp::rng::RNG<Robot>::Ptr rng = std::make_shared<vamp::rng::XORShift<Robot>>(
         static_cast<std::uint64_t>(seed) + 2, static_cast<std::uint64_t>(seed) + 0x9e3779b97f4a7c15ULL);
     rng->dist.rng.seed(seed);
@@ -171,9 +188,25 @@ int runBench(int argc, char** argv) {
         : imp_bonus::profile::counters.nanoseconds;
     const std::size_t csv_iterations = solved ? first_iterations : result.iterations;
     const std::uint64_t csv_calls = solved ? first_calls : imp_bonus::profile::counters.calls;
+    if (check_path) {
+      if (!solved) throw std::runtime_error("Path check requires a solution");
+      const auto planning_counters = imp_bonus::profile::counters;
+      auto validate = [&](const Path& path) {
+        if (path.size() < 2 || path.front().distance(start) > 1e-5f ||
+            path.back().distance(goal) > 1e-5f)
+          throw std::runtime_error("Path endpoints differ from the problem");
+        for (std::size_t i = 0; i < path.size(); ++i) {
+          if (!imp_bonus::validPandaMotion<Robot::resolution>(path[i == 0 ? 0 : i - 1], path[i], env))
+            throw std::runtime_error("Invalid configuration or path edge");
+        }
+      };
+      validate(result.path);
+      if (is_aorrtc) validate(initial_path);
+      imp_bonus::profile::counters = planning_counters;
+    }
     std::ostringstream smoke;
     smoke << "planner,problem_id,dim,seed,iter,total_ms,first_solution_ms,best_cost,final_cost,cc_ms,cc_calls,cc_fraction\n";
-    smoke << planner << ",upstream_panda_cage,7," << seed << ',' << result.iterations << ','
+    smoke << planner << ',' << id << ",7," << seed << ',' << result.iterations << ','
           << std::fixed << std::setprecision(6) << result.nanoseconds / 1e6 << ',';
     if (solved) smoke << first_ms;
     smoke << ',' << first_cost << ',' << final_cost << ','
@@ -189,7 +222,7 @@ int runBench(int argc, char** argv) {
       csv << std::fixed << std::setprecision(6);
       profile << std::fixed << std::setprecision(6);
       meta << std::fixed << std::setprecision(6);
-      csv << planner << ",upstream_panda_cage,7," << seed << ',' << run_id << ','
+      csv << planner << ',' << id << ",7," << seed << ',' << run_id << ','
           << csv_iterations << ',' << (solved ? first_ms : result.nanoseconds / 1e6) << ',' << first_cost
           << ",,,";
 #if defined(VAMP_CC_PROFILE) && VAMP_CC_PROFILE
@@ -197,13 +230,13 @@ int runBench(int argc, char** argv) {
 #endif
       csv << ",,\n";
       profile << "planner,problem_id,seed,total_ms,cc_ms,cc_calls,cc_fraction\n";
-      profile << planner << ",upstream_panda_cage," << seed << ',' << result.nanoseconds / 1e6
+      profile << planner << ',' << id << ',' << seed << ',' << result.nanoseconds / 1e6
               << ',' << imp_bonus::profile::counters.nanoseconds / 1e6 << ','
               << imp_bonus::profile::counters.calls << ','
               << (result.nanoseconds ? static_cast<double>(imp_bonus::profile::counters.nanoseconds) /
                                            static_cast<double>(result.nanoseconds) : 0.0) << '\n';
       meta << "{\n  \"vamp_commit\": \"8fd768f9974a185a8aa2b4f370e595a8c3ca13cf\",\n"
-           << "  \"problem\": \"upstream_panda_cage\",\n  \"planner\": \"" << planner
+           << "  \"problem\": \"" << id << "\",\n  \"planner\": \"" << planner
            << "\",\n  \"seed\": " << seed << ",\n  \"run_id\": " << run_id
            << ",\n  \"max_iterations\": " << max_iterations
            << ",\n  \"max_samples\": " << max_samples
