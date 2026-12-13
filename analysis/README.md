@@ -55,3 +55,32 @@ có ít hơn hai cost hữu hạn.
 ```bash
 python3 -m unittest discover -s analysis/tests -p test_as11.py
 ```
+
+## Phân tích Panda AS20
+
+Dùng thư mục `full/` và thư mục overhead cùng revision theo hướng dẫn AS16
+trong [bonus/README.md](../bonus/README.md). Chạy từ gốc repo.
+
+```bash
+python3 analysis/bonus.py --runs build-panda-results/full \
+  --overhead build-panda-results/overhead.TEN_PHIEN --out build-panda-analysis
+```
+
+Bảng tổng hợp trình bày tỉ lệ thành công, trung vị thời gian và độ dài
+của lời giải đầu tiên theo môi trường và planner. Run unsolved và timeout
+nhận `inf` khi tính trung vị và Mann–Whitney. Kiểm định hai phía so FCIT*
+với từng baseline trên từng bài, dùng Holm cho toàn bộ họ kiểm định.
+CDF chia cho toàn bộ số run, kể cả timeout.
+
+Tỷ trọng collision checking dùng thời gian của toàn bộ lần chạy đã hoàn
+tất, gồm cả tối ưu của AORRTC. Timeout chỉ có trạng thái nên vắng mặt ở
+thống kê này. Overhead là tỉ số trung vị ON/OFF trên các cặp cùng kết quả,
+chia theo planner, môi trường và trạng thái solved hay unsolved.
+
+Khi overhead vượt 10%, đo median chi phí gọi đồng hồ trên cùng máy sau
+benchmark bằng `c++ -O3 -std=c++17 analysis/bonus_clock.cpp -o /tmp/bonus_clock`
+và truyền kết quả `/tmp/bonus_clock` qua `--clock-ns`. Ước lượng trừ một
+lần gọi khỏi thời gian collision checking và hai lần khỏi tổng thời gian
+cho mỗi lần đếm FK+CC. Cả tỷ trọng đo trực tiếp và giá trị dùng sau hiệu
+chỉnh đều có trong bảng CSV. Nếu thiếu hiệu chuẩn, ô tương ứng ở cột
+hiệu chỉnh để trống và hình dùng số đo trực tiếp.
