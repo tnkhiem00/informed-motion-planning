@@ -3,7 +3,7 @@
 * **Đề tài**: Nhóm I — Chủ đề 1: *Informed & Batch Sampling-based Planning* (RRT\*, Informed RRT\*, đối chiếu OMPL RRT-Connect và mở rộng FCIT\* trên Panda 7-DoF qua VAMP)
 * **Nhánh thực hiện**: `p2/khiem/AS17-report-outline` (tạo từ `phase2-extension`)
 * **Phụ trách khung & dàn ý**: Khiêm (AS17) · **Cả nhóm đóng góp nội dung**: Khiêm (AS21), Vương (AS22), Long (AS23), Bảo (AS24), Hoàng (AS25)
-* **Tham chiếu chuẩn**: [SRS](docs/requirements/SRS.md) (§5.1, §5.2, §6.2, §6.3) · [Kế hoạch tổng thể](docs/specifications/plans/2026-11-18-master-plan.md) · [Thiết kế Phần I](docs/specifications/design/2026-11-17-part1-core-design.md) · [Thiết kế Phần II](docs/specifications/design/2026-11-17-part2-bonus-design.md) · [Biên bản nghiệm thu Phần I](docs/acceptance-phase1.md)
+* **Tham chiếu chuẩn**: [SRS](../docs/requirements/SRS.md) (§5.1, §5.2, §6.2, §6.3) · [Kế hoạch tổng thể](../docs/specifications/plans/2026-11-18-master-plan.md) · [Thiết kế Phần I](../docs/specifications/design/2026-11-17-part1-core-design.md) · [Thiết kế Phần II](../docs/specifications/design/2026-11-17-part2-bonus-design.md) · [Biên bản nghiệm thu Phần I](../docs/acceptance-phase1.md)
 
 > **Trạng thái tài liệu**: Đã chốt ngày 09/12/2026 — khung LaTeX `report/` được dựng đồng bộ theo các quyết định ở Mục 0.
 

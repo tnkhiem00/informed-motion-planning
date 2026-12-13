@@ -73,8 +73,9 @@ Count one FK+CC SIMD invocation as one `cc_call`; this is not a count of scalar 
 
 VAMP `rrtc` is its own RRT-Connect implementation, distinct from core `ompl_rrtconnect`. In `aorrtc.hh`, the initial solution is found by RRTC; `optimize=false` returns before AORRTC improvement. Keep optimization enabled for a genuine AORRTC comparison, and capture the first solution separately when reporting first-solution cost/time. FCIT* with `optimize=false` returns the first solution.
 
-## Remaining AS16 work
+## AS16 & AS20 completion status (13/12/2026)
 
-- Independently verify the 45/45 C++/Python collision-validity parity check on x86-64-v3 (start, goal and direct motion for each of the 15 official problems, plus diff against `bonus/problems/`).
-- Run runtime path validation (`--check-path`) for all three planners on the official `table_pick_01.prob` input, including both initial and optimized AORRTC paths.
-- Run the pilot, the 2,250-run official benchmark matrix and the representative ON/OFF overhead measurements on x86-64-v3; dataset verification and handover (full run artifacts and overhead measurements) to Hoàng remain pending.
+All follow-up tasks listed at the end of the spike have been completed and merged into `phase2-extension`:
+
+- **AS16 official benchmark & overhead (commit `f952681`):** Executed sequentially on an x86-64-v3 host (AMD EPYC 9375F, Ubuntu 24.04.2, GCC 13.3, Release) for the full 2,250-run matrix (3 environments × 5 problems × 3 planners × 50 seeds; 2,056 solved, 194 budget-exhausted unsolved, 0 external timeouts) and 90 paired ON/OFF overhead runs (all 90 matched on status and workload).
+- **AS20 analysis & calibration:** Summarized in [`results/tables/as20/README.md`](../results/tables/as20/README.md) with summary/Mann–Whitney/overhead CSVs in [`results/tables/as20/`](../results/tables/as20/), collision-fraction and success-CDF plots in [`results/figures/as20/`](../results/figures/as20/), reproducible script [`analysis/bonus.py`](../analysis/bonus.py) (with 20 ns host clock-cost calibration via [`analysis/bonus_clock.cpp`](../analysis/bonus_clock.cpp)), and regression tests in [`analysis/tests/test_as20.py`](../analysis/tests/test_as20.py).
