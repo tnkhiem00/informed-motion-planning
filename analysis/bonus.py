@@ -33,7 +33,8 @@ def load_runs(root):
         raise ValueError("Expected the complete AS16 inventory with unique run IDs")
     if (manifest["runs"] != len(runs) or manifest["profile_enabled"] is not True
             or manifest["problems"] != {
-                p.stem: hashlib.sha256(p.read_bytes()).hexdigest() for p, *_ in runs
+                p.stem: hashlib.sha256(p.read_bytes()).hexdigest()
+                for p in {problem for problem, *_ in runs}
             }):
         raise ValueError("AS16 manifest does not match the profiled Panda matrix")
     records = []
@@ -80,6 +81,8 @@ def load_overhead(root, manifest):
                 raise ValueError(f"Invalid overhead pairs in {file}")
             matched = pairs.off_solved.eq(pairs.on_solved)
             timed_out = pairs.off_solved.eq("timeout") | pairs.on_solved.eq("timeout")
+            if not (matched & ~timed_out).any():
+                raise ValueError(f"No valid ON/OFF pairs in {file}")
             for code, status in (("True", "solved"), ("False", "unsolved")):
                 group = pairs.loc[matched & pairs.off_solved.eq(code)]
                 if group.empty:
@@ -128,15 +131,29 @@ def correct_fractions(runs, overhead, clock_ns):
     required = set(needs_correction.itertuples(index=False, name=None))
     completed = runs.cc_fraction.notna()
     runs["cc_fraction_corrected"] = np.nan
-    for key, group in runs.loc[completed].groupby(GROUP + ["status"]):
+    groups = runs.loc[completed].groupby(GROUP + ["status"])
+    missing_clock = {key[:2] for key in required.intersection(groups.groups)} if clock_ns is None else set()
+    for key, group in groups:
+        if key[:2] in missing_clock:
+            continue
         if key not in required:
             runs.loc[group.index, "cc_fraction_corrected"] = group.cc_fraction
-        elif clock_ns is not None:
-            clock_ms = group.cc_calls * clock_ns / 1e6
-            total = group.total_ms - 2 * clock_ms
-            fraction = ((group.cc_ms - clock_ms).clip(lower=0) / total).clip(upper=1)
-            runs.loc[group.index, "cc_fraction_corrected"] = fraction.where(total > 0)
+            continue
+        clock_ms = group.cc_calls * clock_ns / 1e6
+        total = group.total_ms - 2 * clock_ms
+        invalid = total.le(0)
+        if invalid.any():
+            raise ValueError(f"{key}: nonpositive total after clock correction in {invalid.sum()} run(s)")
+        fraction = ((group.cc_ms - clock_ms).clip(lower=0) / total).clip(upper=1)
+        runs.loc[group.index, "cc_fraction_corrected"] = fraction
     return required
+
+
+def success_curve(times_ms, deadline):
+    times, counts = np.unique(times_ms[np.isfinite(times_ms)], return_counts=True)
+    fractions = counts.cumsum() / len(times_ms)
+    final = fractions[-1] if len(fractions) else 0.0
+    return np.r_[0, times, deadline], np.r_[0, fractions, final]
 
 
 def figures(runs, summary, out, corrected):
@@ -162,13 +179,9 @@ def figures(runs, summary, out, corrected):
     for env, ax in zip(TIMEOUTS, axes):
         for planner, label in LABELS.items():
             group = runs.loc[runs.environment.eq(env) & runs.planner.eq(planner)]
-            times, counts = np.unique(group.loc[np.isfinite(group.time_ms), "time_ms"],
-                                      return_counts=True)
-            fractions = counts.cumsum() / len(group)
-            cdf.extend((env, planner, t, f) for t, f in zip(times, fractions))
-            deadline = TIMEOUTS[env] * 1000
-            ax.step(np.r_[0, times, deadline], np.r_[0, fractions, len(times) / len(group)],
-                    where="post", label=label)
+            times, fractions = success_curve(group.time_ms.to_numpy(), TIMEOUTS[env] * 1000)
+            cdf.extend((env, planner, t, f) for t, f in zip(times[1:-1], fractions[1:-1]))
+            ax.step(times, fractions, where="post", label=label)
         ax.set_xscale("symlog", linthresh=0.01)
         ax.set(xlabel="First solution (ms)", title=env.replace("_", " "), ylim=(0, 1.04))
     axes[0].set_ylabel("Fraction of all runs solved")
@@ -177,7 +190,7 @@ def figures(runs, summary, out, corrected):
     fig.savefig(out / "panda_success_cdf.pdf", metadata={"CreationDate": None})
     plt.close(fig)
     pd.DataFrame(cdf, columns=GROUP + ["time_ms", "fraction_solved"]).to_csv(
-        out / "panda_success_cdf.csv", index=False)
+        out / "panda_success_cdf.csv", index=False, float_format="%.9g")
 
 
 def main():

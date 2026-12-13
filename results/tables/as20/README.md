@@ -42,6 +42,9 @@ paper. Cage cũng là môi trường chậm nhất của FCIT* ở cả hai bộ
 bookshelf small và 73,6% ở cage. Tỉ lệ ở đây gộp 50 seed trên mỗi bài
 trong 5 bài đã chọn, với ngân sách planner nêu ở trên. Việc khác tập bài,
 ngân sách và máy đo hạn chế so sánh trực tiếp các con số tuyệt đối.
+Paper dùng randomized shortcutting và B-spline để làm mượt đường của
+RRT-Connect, còn AS16 tắt path simplification theo §II.3. Khác biệt
+này góp phần giải thích vì sao thứ tự độ dài trung vị đảo chiều.
 AORRTC là baseline của dự án và không có hàng tương ứng trong Table I.
 [Paper FCIT*](../../../docs/papers_md/2411.17902v2.md#table-i)
 
@@ -58,7 +61,10 @@ Năm nhóm vượt 10%. Chi phí đồng hồ đo trên cùng máy là 20 ns/l�
 Bảng giữ số đo trực tiếp và số đã hiệu chỉnh ở năm nhóm vượt ngưỡng.
 Hai nhóm solved của cage với AORRTC và RRT-Connect chỉ có hai cặp seed
 mỗi nhóm, nên overhead ở hai nhóm này có độ bất định cao. Cả 90 cặp
-ON/OFF khớp về trạng thái và khối lượng công việc.
+ON/OFF khớp về trạng thái và khối lượng công việc. Trên bookshelf small,
+pilot giải được cả 10 seed với AORRTC và RRT-Connect, nên không có
+overhead riêng cho 31 lượt unsolved của mỗi planner trong ma trận.
+Các lượt này giữ tỷ trọng thô khi tính trung vị và IQR.
 
 Tỷ trọng collision checking trung vị của FCIT* trong cage là 14,8%.
 Cage đồng thời có thời gian giải trung vị dài nhất của FCIT*, nên tỷ
