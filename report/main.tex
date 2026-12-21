@@ -47,18 +47,20 @@
   \rule{0.92\linewidth}{0.5pt}
 
   \vspace{0.9cm}
-  \begin{tabular}{@{} r @{\quad} l @{}}
-    GVHD: & Lê Hồng Trang \\[0.15cm]
-    Học viên thực hiện: & Tạ Ngọc Khiêm -- 2670308 \textit{(Nhóm trưởng)} \\
-                        & Đào Châu Gia Bảo -- 2670255 \\
-                        & Hồ Ngọc Long -- 2670322 \\
-                        & Nguyễn Hoàng Vương -- 2670399 \\
-                        & Lê Huy Hoàng -- 2670286 \\[0.2cm]
-    Mã nguồn:           & \url{\repourl} \\
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{@{} l @{\hspace{1.2cm}} l @{}}
+    \textbf{GVHD:} & Lê Hồng Trang \\[0.3cm]
+    \textbf{Học viên thực hiện:} & \\[0.05cm]
+    1. Tạ Ngọc Khiêm      & 2670308 \textit{(Nhóm trưởng)} \\
+    2. Đào Châu Gia Bảo   & 2670255 \\
+    3. Hồ Ngọc Long       & 2670322 \\
+    4. Nguyễn Hoàng Vương & 2670399 \\
+    5. Lê Huy Hoàng       & 2670286 \\[0.3cm]
+    \textbf{Mã nguồn:} & {\small\url{\repourl}} \\
   \end{tabular}
 
   \vfill
-  {\small THÀNH PHỐ HỒ CHÍ MINH, THÁNG 12/2026\par}
+  {\small THÀNH PHỐ HỒ CHÍ MINH, THÁNG 12 NĂM 2026\par}
   \vspace*{0.1cm}
 \end{titlepage}
 
@@ -68,16 +70,16 @@
 \pagenumbering{roman}
 \thispagestyle{plain}
 \begin{abstract}
-  \todooutline{Khiêm (chốt sau khi ghép bản nháp 18/12)}{%
-    Viết tóm tắt ngắn gọn (150--250 từ) nêu bài toán, phạm vi tự cài đặt (\texttt{kd-tree}, \texttt{Tree}, \texttt{CollisionChecker}, \RRTstar{}, \IRRTstar{} bằng C++17), so sánh thực nghiệm với baseline OMPL \RRTConnect{} trên 3 lớp bài toán (2D--4D, 50 lần chạy/cấu hình), kết quả nổi bật (optimality gap $< 0{,}08\%$ ở 2D, kiểm chứng độ phức tạp log--log \& profiling CPU), và kết quả/trạng thái phần mở rộng \FCITstar{} trên Panda 7-DoF qua VAMP.
-  }
+  Báo cáo trình bày thiết kế, phân tích lý thuyết và thực nghiệm các thuật toán lập kế hoạch chuyển động lấy mẫu tiệm cận tối ưu trong $\R^d$. Phần lõi tự cài đặt bằng C++17 gồm \texttt{KdTree<D>} tái cân bằng định kỳ, \texttt{Tree<D>} lan truyền chi phí lặp, \texttt{CollisionChecker} trên hộp AABB chính xác, \texttt{HyperellipsoidSampler}, hai thuật toán \RRTstar{} và \IRRTstar{}, cùng công cụ tìm nghiệm tối ưu 2D \texttt{imp\_optimal}. Hệ thống được so sánh với baseline OMPL \RRTConnect{} trên 3 lớp bài toán 2D--4D (12 scene chính, 7 cấu hình ablation, 50 seed/cấu hình; tổng 2\,150 lượt chạy). Cả ba thuật toán đều đạt 100\% thành công. Ở 2D, \IRRTstar{} đạt \textit{optimality gap} trung vị $0{,}008\%\text{--}0{,}081\%$, nhỏ hơn \RRTstar{} 3--11 lần và vượt trội \RRTConnect{} ($19{,}8\%\text{--}33{,}4\%$). Ở 3D, \IRRTstar{} cải thiện rõ chi phí và độ trơn; ở 4D, bộ nhớ đỉnh giảm khoảng 40\%. Đồ thị log--log và CPU profiling (\texttt{perf}) khẳng định \texttt{KdTree} là điểm nghẽn chi phối ($36{,}79\% \to 72{,}72\%$). Ở phần mở rộng, tái hiện \FCITstar{} trên Panda 7-DoF qua VAMP (2\,250 lượt chạy, 3 môi trường MotionBenchMaker) đạt 100\% thành công với độ dài lời giải đầu ngắn hơn hai baseline, đồng thời định lượng tỷ trọng kiểm tra va chạm $\ccfrac$ kèm hiệu chỉnh overhead.
 \end{abstract}
 
 \clearpage
+{\hypersetup{linkcolor=black}
 \tableofcontents
 \clearpage
 \listoffigures
 \listoftables
+}
 \clearpage
 \pagenumbering{arabic}
 
