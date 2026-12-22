@@ -10,13 +10,45 @@
 \subsection{Thuật toán \RRTstar{}, \IRRTstar{} và Lựa chọn tham số}
 \label{sec:algo_rrtstar}
 
-\todooutline{Long (AS23 --- SRS FR-4, AS06, AS14)}{%
-  \begin{itemize}[leftmargin=1.5em, itemsep=2pt]
-    \item Hoàn thiện mã giả Thuật toán~\ref{alg:informed_rrt_star} bao quát đầy đủ vòng lặp \texttt{Sample} $\to$ \texttt{Nearest} $\to$ \texttt{Steer($\eta$)} $\to$ \texttt{isMotionValid} $\to$ \texttt{Near($\rn$)} $\to$ \texttt{ChooseParent} $\to$ \texttt{InsertNode} $\to$ \texttt{Rewire} \cite{karaman2011sampling, gammell2014informed}.
-    \item Giải thích các lựa chọn thiết kế: công thức $\gammastar = (2(1+1/d))^{1/d}(\lebesgue{\Xspace}/\zetad)^{1/d}$ dùng cận trên $\lebesgue{\Xspace}$ (tương tự \BITstar{} \cite{gammell2015bitstar}); cơ chế nối đích không chèn $\xgoal$ vào \texttt{kd-tree}; cờ \texttt{informed}/\texttt{rewire}; lý do không thực hiện \textit{tree pruning}; tạm dừng đồng hồ khi tính metric/ghi log.
-    \item Trình bày quy trình tinh chỉnh tham số trên 6 scene \texttt{scenes/tune/} (AS14, tách biệt tuyệt đối khỏi \texttt{scenes/test/}) và hoàn thiện Bảng~\ref{tab:as14_tuning} từ \texttt{results/tables/as14\_summary.csv}.
-  \end{itemize}
-}
+\RRTstar{} và \IRRTstar{} dùng cùng lớp \texttt{RRTStar<D>} với
+$d\in\{2,3,4\}$; cờ \texttt{informed} chỉ thay miền lấy mẫu sau khi có
+nghiệm đầu, còn cờ \texttt{rewire} điều khiển bước đổi cha phục vụ
+thí nghiệm ablation. Trong mỗi vòng lặp, thuật toán lấy mẫu (có xác suất
+$\pgoal$ trả về $\xgoal$), tìm đỉnh gần nhất, tiến tối đa $\eta$ về phía
+mẫu, rồi kiểm tra đoạn chuyển động. Chỉ với $\xnew$ nằm trong biên và
+cạnh nối hợp lệ, thuật toán mới tìm lân cận, chọn cha có
+$g(u)+\|u-\xnew\|_2$ nhỏ nhất trong các cạnh hợp lệ, và thêm đỉnh
+\cite{karaman2011sampling,gammell2014informed}. Thuật toán~\ref{alg:informed_rrt_star}
+nêu thêm hai ngoại lệ của mã hiện hành: kiểm tra ngân sách trước phép
+kiểm tra chuyển động, và xử lý riêng mẫu trùng đích.
+
+Với $n=|V|+1$ là kích thước cây sau khi dự kiến chèn đỉnh mới, bán kính
+lân cận được tính bằng
+\[
+  \rn=\min\!\left\{\gammafac\gammastar
+       \left(\frac{\log n}{n}\right)^{1/d},\,\eta\right\},
+  \qquad
+  \gammastar=
+  \left(\frac{2(1+1/d)\lebesgue{\Xspace}}{\zetad}\right)^{1/d}.
+\]
+Ở đây $\lebesgue{\Xspace}$ là thể tích hộp biên, dùng làm cận trên cho
+thể tích $\Xfree$ trong công thức ngưỡng; $\gammafac=1{,}1$ trong cấu
+hình đã chốt. Dùng cận trên này giúp bán kính không bị giảm do chưa biết
+chính xác thể tích không gian tự do, tương tự cách chọn hằng số bảo thủ
+trong \BITstar{} \cite{gammell2015bitstar}. $\eta$ vừa là bước
+\texttt{Steer} lớn nhất vừa là trần bán kính.
+
+Đích không được chèn vào \texttt{KdTree}. Khi $\xnew=\xgoal$ do
+\textit{goal bias}, thuật toán chỉ ghi nhận đường từ cha được chọn tới
+đích. Với một đỉnh khác đích, nó chỉ ghi nhận khả năng nối đích nếu
+khoảng cách không vượt $\eta$ và cạnh tới đích hợp lệ. Sau
+\texttt{Tree::changeParent}, chi phí của toàn bộ hậu duệ được cập nhật;
+những đỉnh đã nối đích trong nhánh đó được xét lại để giảm $\cbest$.
+Không \textit{prune} cây: lựa chọn này giữ cấu trúc cây và các phép đo
+ablation nhất quán, đổi lại vẫn tốn bộ nhớ cho đỉnh không còn hữu ích.
+Thời gian tính \textit{clearance}/\textit{smoothness} và ghi log được
+loại khỏi đồng hồ lập kế hoạch để ngân sách giữa các planner đo cùng
+một công việc chính.
 
 \begin{algorithm}[H]
   \caption{Khung thống nhất \RRTstar{} và \IRRTstar{} (\texttt{RRTStar::solve})}
@@ -26,16 +58,22 @@
     \Ensure Quỹ đạo tốt nhất và chi phí $\cbest$
     \State Khởi tạo cây $T \gets (\{\xstart\}, \emptyset)$, \texttt{KdTree} chứa $\xstart$, $\cbest \gets \infty$
     \While{chưa hết ngân sách dừng}
-      \State $\xrand \gets \mathrm{Sample}(\cbest \text{ nếu \texttt{informed} else } \infty)$
+      \State Với xác suất $\pgoal$: $\xrand\gets\xgoal$; ngược lại lấy mẫu với $\cbest$ nếu \texttt{informed}, với $\infty$ nếu không
       \State $\xnearest \gets \mathrm{Nearest}(T, \xrand)$; \quad $\xnew \gets \mathrm{Steer}(\xnearest, \xrand, \eta)$
-      \If{$\mathrm{isMotionValid}(\xnearest, \xnew)$}
+      \If{$\xnew\in\Xspace$ và $\mathrm{isMotionValid}(\xnearest, \xnew)$ còn trong ngân sách}
         \State $\rn \gets \min\!\left\{\gammafac \gammastar (\log n / n)^{1/d},\; \eta\right\}$; \quad $\Xnear \gets \mathrm{Near}(T, \xnew, \rn)$
-        \State $\xmin \gets \mathrm{ChooseParent}(\Xnear, \xnearest, \xnew)$
+        \State Thêm $\xnearest$ vào $\Xnear$ nếu cần; $\xmin\gets\mathrm{ChooseParent}(\Xnear,\xnearest,\xnew)$
+        \If{$\xnew=\xgoal$}
+          \State Cập nhật $\cbest$ qua $\xmin$; không chèn $\xgoal$ vào cây; \textbf{continue}
+        \EndIf
         \State Chèn $\xnew$ vào $T$ dưới cha $\xmin$ và vào \texttt{KdTree}
         \If{\texttt{rewire}}
-          \State $\mathrm{Rewire}(T, \Xnear, \xnew)$ \Comment{Cập nhật cha qua \texttt{Tree::changeParent}}
+          \State $\mathrm{Rewire}(T,\Xnear,\xnew)$ qua \texttt{Tree::changeParent}
+          \State Xét lại $\cbest$ cho các hậu duệ đã nối đích
         \EndIf
-        \State Cập nhật tập nút nối đích (trong bán kính $\eta$ quanh $\xgoal$) và $\cbest$
+        \If{$\|\xnew-\xgoal\|_2\leq\eta$ và $\mathrm{isMotionValid}(\xnew,\xgoal)$}
+          \State Đánh dấu $\xnew$ nối đích; cập nhật $\cbest$ nếu đường mới ngắn hơn
+        \EndIf
       \EndIf
     \EndWhile
     \State \Return Đường đi đạt $\cbest$
@@ -51,13 +89,39 @@
     \toprule
     \textbf{Tham số} & \textbf{Các giá trị đã thử} & \textbf{Chốt} & \textbf{Lý do lựa chọn (từ \texttt{as14\_summary.csv})} \\
     \midrule
-    Bước mở rộng $\eta$ & \textit{[Điền miền thử]} & $2{,}0$ & \textit{[Long tóm tắt hiệu quả trên tune/]} \\
-    Hệ số bán kính $\gammafac$ & \textit{[Điền miền thử]} & $1{,}1$ & Lớn hơn ngưỡng lý thuyết $\gammastar$ (Theorem 38), cân bằng chi phí và $\Ncc$. \\
-    Xác suất \textit{goal bias} $\pgoal$ & $\{0,\; 0{,}05,\; 0{,}2\}$ & $0{,}2$ & $\pgoal=0$ thất bại 0/3 ở 4D; $\pgoal=0{,}2$ đạt 3/3 và cải thiện median cost 4D. \\
-    Ngân sách thời gian & 2D / 3D--4D & 2\,s / 5\,s & Đủ hội tụ ổn định cho cả 3 lớp bài toán. \\
+    Bước mở rộng $\eta$ & $\{0{,}5;\,1{,}0;\,2{,}0\}$ & $2{,}0$ & Ưu tiên thời gian tới nghiệm đầu ở scene khó; chi phí cuối không thấp nhất ở mọi nhóm. \\
+    Hệ số bán kính $\gammafac$ & $\{0{,}5;\,1{,}1;\,2;\,4\}$ & $1{,}1$ & Vượt ngưỡng lý thuyết; các mức lớn hơn không cải thiện ổn định trên tune. \\
+    Xác suất \textit{goal bias} $\pgoal$ & $\{0;\,0{,}05;\,0{,}2\}$ & $0{,}2$ & Confirm C3 4D: hai mức $0{,}05$ và $0{,}2$ đều đạt $10/10$; mức $0{,}2$ có median cost thấp hơn. \\
+    Ngân sách thời gian & $2/4$\,s (2D); $5/8$\,s (3D--4D) & $2$\,s / $5$\,s & Cấu hình bàn giao AS14; cùng ngân sách cho các planner trên từng scene. \\
     \bottomrule
   \end{tabularx}
 \end{table}
+
+AS14 chỉ dùng sáu scene trong \texttt{scenes/tune/}, không dùng
+\texttt{scenes/test/} để chọn tham số. Mỗi cấu hình pilot chạy ba seed
+cho mỗi scene; các dòng C1 gộp hai scene nên có sáu lượt chạy. Vòng xác
+nhận chạy mười seed cho từng scene và planner. Ở C3 4D, $\eta=2$ cho
+\IRRTstar{} nghiệm đầu sau median $1{,}68$\,ms, so với $16{,}05$\,ms
+ở $\eta=0{,}5$; ngược lại median cost cuối tương ứng là $127{,}54$ và
+$121{,}22$. Vì vậy lựa chọn $\eta=2$ ưu tiên tốc độ có nghiệm đầu,
+không hàm ý chi phí cuối thấp nhất cho mọi nhóm. Bảng~\ref{tab:as14_tuning}
+ghi miền đã thử từ \texttt{scripts/as14\_config.py} và cấu hình cuối từ
+\texttt{scripts/as14\_selected.py}; các nhận xét định lượng lấy từ
+\texttt{results/tables/as14\_summary.csv}. Ở pilot C3 4D, $\pgoal=0$
+cho $0/3$ nghiệm, còn $0{,}05$ và $0{,}2$ đều cho $3/3$ với cả hai
+planner. Vì vậy pilot chỉ loại được mức $0$, chưa phân biệt hai mức
+còn lại. Trên vòng xác nhận C3 4D với ngân sách $5$\,s, cả hai mức
+đều đạt $10/10$ nghiệm. Với \IRRTstar{}, median cost là $129{,}45$
+ở $0{,}05$ và $121{,}34$ ở $0{,}2$; với \RRTstar{} tương ứng là
+$129{,}27$ và $121{,}40$. Những số này hỗ trợ chọn $0{,}2$ trong
+không gian tham số đã thử, nhưng mười seed vẫn chưa chứng minh khác
+biệt có ý nghĩa thống kê hoặc tối ưu cho mọi scene.
+
+Lượt minh họa AS23 trên \texttt{scenes/test/c1\_a.scene} với
+\IRRTstar{} và seed~7 dừng theo giới hạn $20\,000$ vòng lặp sau
+$108{,}69$\,ms, với chi phí cuối $71{,}44$. Đây là lượt demo để quan
+sát cây và thao tác \texttt{Rewire}, không phải lượt benchmark theo
+ngân sách $2$\,s hoặc $5$\,s ở trên; nó cũng không tham gia chọn tham số.
 \fi
 
 % ----------------------------------------------------------------------------
@@ -67,18 +131,71 @@
 \subsection{Tính đúng đắn, Bất biến vòng lặp và Phân biệt PC với AO}
 \label{sec:analysis_correctness}
 
-\todooutline{Long (AS23 --- SRS 5.2.2 \& 5.1.4)}{%
-  \begin{itemize}[leftmargin=1.5em, itemsep=2pt]
-    \item Phát biểu và chứng minh quy nạp 4 bất biến vòng lặp (hợp lệ trong $\Xfree$, cây không chu trình sau \texttt{Rewire}, nhất quán $g(v)$, tính đơn điệu của $\cbest$) và điều kiện dừng hữu hạn.
-    \item Đối chiếu công thức toán học giữa \textit{Probabilistic Completeness} (PC: $\lim_{n\to\infty}\mathbb{P}(\text{tìm thấy nghiệm})=1$) và \textit{Asymptotic Optimality} (AO: $\mathbb{P}(\lim_{n\to\infty} Y_n^* = \cstar)=1$) theo Karaman \& Frazzoli \cite{karaman2011sampling} và Gammell et al. \cite{gammell2014informed}.
-    \item Hoàn thiện Bảng~\ref{tab:pc_vs_ao} so sánh RRT/\RRTConnect{} \cite{kuffner2000rrtconnect}, \RRTstar{} và \IRRTstar{}.
-  \end{itemize}
-}
+Tính đúng của một lần chạy cần tách khỏi các bảo đảm xác suất khi số
+mẫu tăng vô hạn. Với đầu vào hợp lệ, Bất biến~\ref{inv:rrtstar} cho
+thấy mọi quỹ đạo được trả về đều hợp lệ và chi phí lưu trong cây nhất
+quán. Các phát biểu PC và AO sau đó mô tả hành vi giới hạn dưới các
+giả thiết của thuật toán, không cam kết nghiệm tối ưu ở ngân sách
+thực nghiệm hữu hạn.
 
 \begin{invariant}[Bất biến vòng lặp của \RRTstar{} và \IRRTstar{}]
   \label{inv:rrtstar}
   Sau mỗi vòng lặp $t \ge 0$, cây $T_t = (V_t, E_t)$ thoả mãn đồng thời: (i) mọi cạnh $(u,v) \in E_t$ nằm trọn trong $\Xfree$; (ii) $T_t$ là cây có gốc $\xstart$ không chứa chu trình; (iii) với mọi $v \in V_t$, $g(v)$ bằng tổng độ dài Euclid dọc đường đi duy nhất từ $\xstart$ đến $v$; và (iv) $\cbest^{(t)}$ không tăng theo $t$.
 \end{invariant}
+
+\begin{proof}
+  \textbf{Khởi tạo.} $V_0=\{\xstart\}$ với $\xstart\in\Xfree$, tập cạnh
+  rỗng, $g(\xstart)=0$ và $\cbest^{(0)}=\infty$; bốn mệnh đề đều đúng.
+
+  \textbf{Bước quy nạp.} Giả sử bốn mệnh đề đúng trước vòng lặp.
+  Một mẫu bị từ chối vì hết ngân sách, nằm ngoài biên hoặc cạnh
+  \texttt{Nearest--Steer} không hợp lệ sẽ không đổi cây. Nếu mẫu trùng
+  $\xgoal$, mã chỉ cập nhật nghiệm sau khi đã kiểm tra cạnh từ
+  $\xnearest$; \texttt{ChooseParent} chỉ nhận một cha khác khi cạnh từ
+  cha đó hợp lệ. Cây vẫn nguyên trạng.
+
+  Với mẫu khác đích, mỗi cạnh ứng viên của \texttt{ChooseParent} được
+  kiểm tra bởi \texttt{isMotionValid}; việc chèn một lá dưới một đỉnh
+  cũ giữ cây không chu trình và đặt $g(\xnew)$ bằng $g(\xmin)$ cộng
+  độ dài cạnh. Trong \texttt{Rewire}, chỉ cạnh hợp lệ có chi phí mới
+  nhỏ hơn chi phí cũ mới được chấp nhận. Một tổ tiên của $\xnew$
+  không thể thoả bất đẳng thức giảm chi phí này, vì mọi độ dài cạnh
+  không âm; do đó đổi cha không thể tạo chu trình.
+  \texttt{Tree::changeParent} lan truyền chênh lệch chi phí tới mọi
+  hậu duệ, khôi phục đẳng thức định nghĩa $g(v)$ trên toàn cây.
+  Mỗi lần \texttt{updateBest} chỉ ghi đè khi chi phí mới nhỏ hơn
+  $\cbest$; kể cả sau rewire, $\cbest$ chỉ giảm hoặc giữ nguyên.
+  Suy ra bốn mệnh đề đúng sau vòng lặp.
+\end{proof}
+
+Điều kiện dừng trong mã là ngân sách thời gian, số vòng lặp hoặc số
+lần kiểm tra va chạm (giới hạn nào đạt trước thì dừng); các phép
+kiểm tra ngân sách trước validation ngăn bắt đầu thêm cạnh mới khi
+đã hết hạn. Ngân sách số vòng lặp hữu hạn bảo đảm số vòng hữu hạn;
+thí nghiệm dùng thêm giới hạn thời gian hữu hạn. Riêng giới hạn số
+lần kiểm tra va chạm không bảo đảm số vòng hữu hạn nếu liên tục có
+vòng lặp kết thúc trước bước kiểm tra va chạm. Trường hợp
+$\xstart=\xgoal$ trả về ngay đường một điểm với chi phí bằng $0$.
+
+\textit{Probabilistic completeness} (PC) nói rằng xác suất tìm được
+một nghiệm hợp lệ tiến tới một khi số mẫu tăng:
+\[
+  \lim_{n\to\infty}
+  \mathbb{P}\!\left(Y_n^*<\infty\right)=1.
+\]
+\textit{Asymptotic optimality} (AO) mạnh hơn: chi phí nghiệm tốt nhất
+tiến tới tối ưu toàn cục gần như chắc chắn,
+\[
+  \mathbb{P}\!\left(\lim_{n\to\infty}Y_n^*=\cstar\right)=1.
+\]
+Ở đây $Y_n^*$ là chi phí nghiệm tốt nhất sau $n$ mẫu, bằng $\infty$
+nếu chưa có nghiệm. Hai bảo đảm đòi hỏi các giả thiết chuẩn về miền
+lấy mẫu, tính khả thi của đường và kiểm tra va chạm; AO của
+\RRTstar{} còn cần \texttt{Rewire} cùng bán kính lân cận có tốc độ
+thích hợp \cite{karaman2011sampling}. \IRRTstar{} giữ khung này và,
+sau nghiệm đầu, lấy mẫu trực tiếp trong tập chứa mọi trạng thái có thể
+cải thiện nghiệm \cite{gammell2014informed}. Cấu hình
+\texttt{--no-rewire} dùng cho ablation không được nhận bảo đảm AO này.
 
 \begin{table}[htbp]
   \centering
@@ -89,10 +206,15 @@
     \toprule
     \textbf{Thuật toán} & \textbf{PC} & \textbf{AO} & \textbf{Anytime} & \textbf{Đặc điểm cốt lõi} \\
     \midrule
-    RRT / \RRTConnect{} \cite{lavalle1998rrt, kuffner2000rrtconnect} & Có & Không & Không & Dừng khi có lời giải đầu; hội tụ hầu chắc chắn tới nghiệm dưới tối ưu. \\
-    \RRTstar{} \cite{karaman2011sampling} & Có & Có & Có & \texttt{ChooseParent} + \texttt{Rewire} với bán kính $\rn \ge \gammastar (\log n/n)^{1/d}$; lấy mẫu đều toàn $\Xspace$. \\
+    RRT / \RRTConnect{} \cite{lavalle1998rrt, kuffner2000rrtconnect} & Có & Không & Không & Baseline tìm nghiệm khả thi; cấu hình thực nghiệm dừng ở lời giải đầu. \\
+    \RRTstar{} \cite{karaman2011sampling} & Có & Có & Có & \texttt{ChooseParent} + \texttt{Rewire} với bán kính lý thuyết thích hợp; lấy mẫu trên toàn $\Xspace$. \\
     \IRRTstar{} \cite{gammell2014informed} & Có & Có & Có & Kế thừa khung \RRTstar{}, tập trung lấy mẫu trực tiếp trong $\Xinf$ khi $\cbest < \infty$. \\
     \bottomrule
   \end{tabularx}
 \end{table}
+
+Bảng~\ref{tab:pc_vs_ao} mô tả các thuật toán với giả thiết lý thuyết
+thích hợp và chính sách dừng của cấu hình benchmark. Một lần chạy
+2\,s hoặc 5\,s chỉ cung cấp chi phí đo được; nó không tự kiểm chứng
+giới hạn $n\to\infty$ trong định nghĩa AO.
 \fi
