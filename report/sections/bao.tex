@@ -36,7 +36,7 @@ Khác với \RRTstar{} và \IRRTstar{} tiếp tục tối ưu đến hết ngân
 \paragraph{Chỉ số đánh giá và quy ước ghi nhận.}
 Để thời gian tính chỉ số và ghi tệp không chiếm mất ngân sách của thuật toán, chương trình thực nghiệm tạm dừng đồng hồ lập kế hoạch trong các bước này. Một lượt được tính là thành công nếu tìm thấy lời giải chính xác trong ngân sách. Chất lượng đường đi gồm độ dài Euclid, \textit{clearance} nhỏ nhất lấy mẫu dọc đường với bước tối đa $0{,}2$, và tổng bình phương góc ngoặt (\textit{smoothness}) như định nghĩa ở Mục~\ref{sec:problem_formulation}. Các chỉ số tài nguyên gồm tổng lượt kiểm tra trạng thái và đoạn thẳng $\Ncc$, số nút đang lưu trong cây $\Nnodes$ (tổng hai cây đối với \RRTConnect{}), và bộ nhớ đỉnh $\Mpeak$ (đỉnh bộ nhớ RAM vật lý RSS) của tiến trình đọc từ trường \texttt{VmHWM} của Linux tại dòng hoàn tất. Mỗi lượt xuất một tệp \texttt{.csv} chứa chuỗi số đo và một tệp \texttt{.meta} lưu tham số cùng thời điểm dừng. Khi tổng hợp, bước phân tích đọc chất lượng đường đi tại mốc kết thúc ngân sách để so sánh công bằng theo thời gian, còn chỉ số tài nguyên lấy tại mốc hoàn tất thực tế. Kết quả chi tiết theo từng lớp bài toán được phân tích ở Mục~\ref{sec:exp_results}.
 
-\paragraph{Môi trường phần cứng và quy trình tái lập.}
+\paragraph{Môi trường thực nghiệm và quy trình tái lập.}
 Bộ dữ liệu chính thức được đo trên máy Apple M4 tại phiên bản mã nguồn xác định bởi mã Git commit \texttt{ff25a8e}. Lần tái lập độc lập trong biên bản nghiệm thu Phần I chạy trên máy Intel tại mã Git commit \texttt{aadf438} (Bảng~\ref{tab:hardware_env}). Một lệnh duy nhất \texttt{bash scripts/reproduce\_all.sh {-}{-}full} tự động biên dịch bản tối ưu hoá Release, chạy kiểm thử đơn vị, thực thi trọn bộ ma trận 2\,150 lượt và tái tạo toàn bộ bảng, đồ thị cùng cơ sở dữ liệu tương thích công cụ trực quan hoá Planner Arena của OMPL. Lần tái lập trên bản sao sạch mã nguồn mất 1 giờ 20 phút 30 giây và đạt toàn bộ 5/5 nhóm tiêu chí kiểm chứng tự động (kiểm thử đơn vị, đủ số lượt chạy, bảng/đồ thị, animation/profiling và tái lập sạch) bằng script \texttt{verify\_phase1.py {-}{-}strict}. Với ngân sách tính theo thời gian thực, khác biệt về phần cứng và tải hệ thống giữa hai máy có thể làm thay đổi số vòng lặp đạt được và giá trị tuyệt đối của các số đo.
 
 \begin{table}[htbp]
@@ -49,15 +49,18 @@ Bộ dữ liệu chính thức được đo trên máy Apple M4 tại phiên b�
     \textbf{Hạng mục} & \textbf{Đo chính thức} & \textbf{Tái lập độc lập} \\
     \midrule
     Mã Git commit & \texttt{ff25a8e} & \texttt{aadf438} \\
-    CPU & Apple M4, ARM64, 10 CPU logic & Intel Core Ultra 7 155H, x86-64, 22 CPU logic \\
-    RAM & 24\,GiB trên host, khoảng $7{,}75$\,GiB cấp cho Docker & Khoảng $15{,}42$\,GiB theo \texttt{MemTotal} trong container \\
-    Hệ điều hành & macOS 15.4.1, Docker Desktop & WSL2, Linux 6.6.87.2 \\
+    CPU (trong Docker) & Apple M4 (ARM64), 10 CPU logic & Intel Core Ultra 7 155H (x86-64), 22 CPU logic \\
+    RAM (trong Docker)\textsuperscript{*} & $7{,}75$\,GiB & $15{,}42$\,GiB \\
+    Môi trường chạy Docker & macOS 15.4.1, Docker Desktop & WSL2, Linux 6.6.87.2 \\
     Container & \multicolumn{2}{l@{}}{Ubuntu 22.04.5 LTS} \\
     Biên dịch & \multicolumn{2}{l@{}}{GCC 11.4.0, CMake 3.22.1, Release (\texttt{-O3 -DNDEBUG}, C++17)} \\
     Thư viện và Python & \multicolumn{2}{l@{}}{Eigen 3.4.0, OMPL 1.5.2, Python 3.10.12} \\
     Tham số cấu hình chuẩn & \multicolumn{2}{l@{}}{$\eta=2{,}0$, $\gammafac=1{,}1$, $\pgoal=0{,}2$ (họ \RRTstar{}), log $20$\,ms, bước \textit{clearance} $0{,}2$} \\
     \bottomrule
   \end{tabularx}
+  \vspace{4pt}
+  {\footnotesize\raggedright
+  \textsuperscript{*}Cả hai giá trị đều ghi nhận đồng nhất theo \texttt{MemTotal} trong container và \texttt{docker\_memory\_bytes} (cgroup \texttt{memory.max=max}). Máy Apple M4 có $24$\,GiB RAM vật lý trên host; biên bản tái lập trên WSL2 không ghi nhận dung lượng RAM vật lý của máy host Windows.\par}
 \end{table}
 
 Bộ dữ liệu thô gốc được lưu tại \href{\repourl/releases/tag/as13-data-ff25a8e}{GitHub Release \texttt{as13-data-ff25a8e}}, gồm toàn bộ tệp CSV, tệp metadata \texttt{.meta} và tệp \textit{manifest} ghi mã commit, môi trường chạy cùng mã băm SHA-256 của tệp thực thi, cấu hình và bài toán. Để tái tạo bảng và đồ thị từ dữ liệu đã công bố mà không cần chạy lại 2\,150 lượt, người dùng có thể kiểm tra toàn vẹn gói lưu trữ theo SHA-256 rồi chạy riêng bước phân tích (xem Phụ lục~\ref{app:reproducibility}).
