@@ -1,5 +1,7 @@
 # Informed Motion Planning
 
+**Tiếng Việt** · [English](README.en.md)
+
 Bài tập lớn môn **Giải thuật Nâng cao** — Đề tài 1: *Informed & Batch Sampling-based Planning* (**RRT\***, **Informed RRT\*** và đối chiếu **OMPL RRT-Connect** trên không gian liên tục $\mathbb{R}^2$–$\mathbb{R}^4$).
 
 ## Tổng quan
@@ -46,8 +48,8 @@ docker compose run --rm dev bash scripts/make_demo_videos.sh
 ├── analysis/             # Pipeline thống kê (AS11 & AS20 Panda), vẽ đồ thị PDF, animation, Planner Arena
 ├── tests/                # Unit tests C++ (GoogleTest/CTest) và Python (unittest)
 ├── results/              # Bảng CSV/LaTeX, đồ thị PDF (34 hình AS11 + 2 hình AS20), checksum dataset & CPU profiling
-├── report/               # Khung báo cáo kỹ thuật LaTeX đủ 9 phần SRS (AS17)
-└── docs/                 # SRS, thiết kế kỹ thuật, hướng dẫn cài đặt, biên bản nghiệm thu Phần I & slide/kịch bản video (AS18)
+├── report/               # Báo cáo kỹ thuật LaTeX hoàn chỉnh đủ 9 phần SRS (AS17, AS21–AS25)
+└── docs/                 # SRS, thiết kế, hướng dẫn cài đặt, nghiệm thu Phần I, slide & kịch bản video (AS18, AS21, AS23, AS25)
 ```
 
 ### Ranh giới tự cài đặt vs Thư viện sử dụng (SRS §2.2)
@@ -232,10 +234,11 @@ Chi tiết quy trình build ON/OFF, đối chiếu bài toán C++/Python 45/45, 
 | Sản phẩm Phần II & Giai đoạn 2 | Đường dẫn | Nội dung chính |
 | :--- | :--- | :--- |
 | **Bằng chứng spike & quyết định GO** | [bonus/SPIKE.md](bonus/SPIKE.md) | Phân tích điểm gọi `fkcc`, cấu hình planner, quyết định GO & trạng thái hoàn tất |
-| **Bảng tổng hợp, kiểm định & overhead** | [results/tables/as20/README.md](results/tables/as20/README.md) | `panda_summary.csv`, `panda_mann_whitney.csv` (Holm), `panda_overhead.csv` (90 cặp ON/OFF) và đối chiếu Table I |
-| **Đồ thị Panda 7-DoF** | `results/figures/as20/` | `panda_collision.pdf` (`cc_fraction` median + IQR, hiệu chuẩn clock 20 ns), `panda_success_cdf.pdf` |
-| **Khung báo cáo LaTeX (AS17)** | [report/README.md](report/README.md) · [report/OUTLINE.md](report/OUTLINE.md) | Dàn ý 9 phần SRS, bảng ký hiệu chung và khung `pdflatex`/Docker biên dịch sạch |
-| **Mẫu slide & kịch bản video (AS18)** | [docs/presentation/video-script.md](docs/presentation/video-script.md) | `slide-template.pptx` (23 slide 16:9) và kịch bản 20–25 phút (≥ 4 phút/thành viên) |
+| **Kết quả Panda 7-DoF (tóm tắt)** | [results/tables/as20/README.md](results/tables/as20/README.md) | 2.250 run (0 timeout, 194 hết ngân sách planner), đối chiếu Table I; FCIT\* đạt 100% ở cả 3 môi trường (`table_pick` 1,385 ms / 5,49 rad; `bookshelf_small` 2,232 ms / 6,19 rad; `cage` 331,188 ms / 12,91 rad), RRTC/AORRTC đạt 100% / 87,6% / 73,6% |
+| **Bảng tổng hợp, kiểm định & overhead** | `results/tables/as20/` | `panda_summary.csv`, `panda_mann_whitney.csv` (Holm), `panda_overhead.csv` (90 cặp ON/OFF, clock 20 ns) |
+| **Đồ thị Panda 7-DoF** | `results/figures/as20/` | `panda_collision.pdf` (`cc_fraction` median + IQR), `panda_success_cdf.pdf` |
+| **Báo cáo kỹ thuật LaTeX** | [report/main.tex](report/main.tex) · [report/README.md](report/README.md) | Báo cáo hoàn chỉnh 9 phần SRS của cả 5 thành viên (kèm phân công, khai báo AI & hướng dẫn tái lập) |
+| **Slide & kịch bản video** | [docs/presentation/video-script.md](docs/presentation/video-script.md) | Kịch bản 20–25 phút (≥ 4 phút/thành viên), [slide-template.pptx](docs/presentation/slide-template.pptx) (23 slide 16:9), [slides-khiem.pptx](docs/presentation/slides-khiem.pptx), [slides-long.pptx](docs/presentation/slides-long.pptx), [slides-hoang.pptx](docs/presentation/slides-hoang.pptx) |
 
 ---
 
@@ -255,14 +258,14 @@ Chi tiết quy trình build ON/OFF, đối chiếu bài toán C++/Python 45/45, 
 
 | Thành viên | Phụ trách chính | Kế hoạch |
 | :--- | :--- | :--- |
-| **Khiêm** *(nhóm trưởng)* | `kd-tree`, `Tree`, CPU profiling, kiểm tra tái lập & nghiệm thu Phần I; dàn ý & khung báo cáo LaTeX (AS17) | [plan-khiem](docs/specifications/plans/2026-11-18-plan-khiem.md) |
-| **Vương** | Khung CMake/scene, `HyperellipsoidSampler`, animation cây & elip; mẫu slide & kịch bản video (AS18) | [plan-vuong](docs/specifications/plans/2026-11-18-plan-vuong.md) |
-| **Long** | `RRT*`, `Informed RRT*`, tinh chỉnh tham số; tích hợp VAMP & profiler FK+CC (AS19) | [plan-long](docs/specifications/plans/2026-11-18-plan-long.md) |
-| **Bảo** | `CollisionChecker`, `imp_bench`, baseline OMPL, pipeline chạy batch & tái lập; thí nghiệm Panda & đo overhead (AS16) | [plan-bao](docs/specifications/plans/2026-11-18-plan-bao.md) |
-| **Hoàng** | Bộ bài toán 3 lớp, `imp_optimal` (2D $c^*$), thống kê & đồ thị; bộ bài toán & phân tích Panda (AS20) | [plan-hoang](docs/specifications/plans/2026-11-18-plan-hoang.md) |
+| **Khiêm** *(nhóm trưởng)* | `kd-tree`, `Tree`, CPU profiling, kiểm tra tái lập & nghiệm thu Phần I; dàn ý & khung LaTeX (AS17); báo cáo §1, §2, §3.1, §4.1–4.2, §6.3, §7, §9 & slide (AS21) | [plan-khiem](docs/specifications/plans/2026-11-18-plan-khiem.md) |
+| **Vương** | Khung CMake/scene, `HyperellipsoidSampler`, animation cây & elip; mẫu slide & kịch bản video (AS18); báo cáo §3.2, §4.3 (AS22) | [plan-vuong](docs/specifications/plans/2026-11-18-plan-vuong.md) |
+| **Long** | `RRT*`, `Informed RRT*`, tinh chỉnh tham số; tích hợp VAMP & profiler FK+CC (AS19); báo cáo §3.3, §4.4 & slide (AS23) | [plan-long](docs/specifications/plans/2026-11-18-plan-long.md) |
+| **Bảo** | `CollisionChecker`, `imp_bench`, baseline OMPL, pipeline chạy batch & tái lập; thí nghiệm Panda & đo overhead (AS16); báo cáo §5.1–5.2, §6.1 (AS24) | [plan-bao](docs/specifications/plans/2026-11-18-plan-bao.md) |
+| **Hoàng** | Bộ bài toán 3 lớp, `imp_optimal` (2D $c^*$), thống kê & đồ thị; bộ bài toán & phân tích Panda (AS20); báo cáo §5.3–5.4, §6.2 & slide (AS25) | [plan-hoang](docs/specifications/plans/2026-11-18-plan-hoang.md) |
 
 ## Nhánh chính
 
-- `main`: phiên bản đã nghiệm thu theo từng giai đoạn và sẵn sàng nộp.
+- `main`: phiên bản đã nghiệm thu theo từng giai đoạn (đã merge Phần I qua PR #19 và Phần II qua PR #34).
 - `phase1-core`: nhánh tích hợp Phần I (lõi C++17, thực nghiệm, phân tích và nghiệm thu).
-- `phase2-extension`: nhánh tích hợp Phần II (mở rộng FCIT\*/Panda trên VAMP, khung báo cáo AS17 và slide/kịch bản AS18).
+- `phase2-extension`: nhánh tích hợp Phần II (mở rộng FCIT\*/Panda trên VAMP, báo cáo kỹ thuật hoàn chỉnh AS17/AS21–AS25 và slide/kịch bản thuyết trình AS18).
