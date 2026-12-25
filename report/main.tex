@@ -1,0 +1,173 @@
+% ============================================================================
+% main.tex — Khung báo cáo kỹ thuật đủ 9 phần theo SRS §6.2 (AS17)
+% Biên dịch bằng pdflatex (hoặc latexmk -pdf / make pdf-docker).
+% Mỗi thành viên chỉ chỉnh sửa file report/sections/<tên>.tex của mình.
+% ============================================================================
+\documentclass[11pt,a4paper]{article}
+
+\input{preamble}
+\input{macros}
+
+\begin{document}
+
+% ============================================================================
+% TRANG BÌA (TITLE PAGE — theo mẫu Trường ĐH Bách khoa ĐHQG-HCM)
+% ============================================================================
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+  \begin{tikzpicture}[remember picture, overlay]
+    \draw[line width=1.2pt]
+      ([xshift=1.2cm,yshift=-1.2cm]current page.north west)
+      rectangle
+      ([xshift=-1.2cm,yshift=1.2cm]current page.south east);
+  \end{tikzpicture}
+
+  \centering
+  \vspace*{0.5cm}
+  {\normalsize
+    ĐẠI HỌC QUỐC GIA THÀNH PHỐ HỒ CHÍ MINH\\[0.12cm]
+    TRƯỜNG ĐẠI HỌC BÁCH KHOA\\[0.12cm]
+    KHOA KHOA HỌC VÀ KỸ THUẬT MÁY TÍNH\par}
+
+  \vspace{0.9cm}
+  \includegraphics[width=3.5cm]{hcmut_logo.png}\par
+
+  \vspace{0.9cm}
+  {\large\bfseries
+    BÀI TẬP LỚN\\[0.12cm]
+    GIẢI THUẬT NÂNG CAO\par}
+
+  \vspace{0.5cm}
+  \rule{0.92\linewidth}{0.5pt}\\[0.55cm]
+  {\LARGE\bfseries
+    LẬP KẾ HOẠCH CHUYỂN ĐỘNG DỰA TRÊN\\[0.2cm]
+    LẤY MẪU CÓ THÔNG TIN VÀ THEO LÔ\par}
+  \vspace{0.3cm}
+  {\large\itshape (Informed \& Batch Sampling-based Motion Planning)\par}
+  \vspace{0.5cm}
+  \rule{0.92\linewidth}{0.5pt}
+
+  \vspace{0.9cm}
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{@{} l @{\hspace{1.2cm}} l @{}}
+    \textbf{GVHD:} & Lê Hồng Trang \\[0.3cm]
+    \textbf{Học viên thực hiện:} & \\[0.05cm]
+    1. Tạ Ngọc Khiêm      & 2670308 \textit{(Nhóm trưởng)} \\
+    2. Đào Châu Gia Bảo   & 2670255 \\
+    3. Hồ Ngọc Long       & 2670322 \\
+    4. Nguyễn Hoàng Vương & 2670399 \\
+    5. Lê Huy Hoàng       & 2670286 \\[0.3cm]
+    \textbf{Mã nguồn:} & {\small\url{\repourl}} \\
+  \end{tabular}
+
+  \vfill
+  {\small THÀNH PHỐ HỒ CHÍ MINH, THÁNG 12 NĂM 2026\par}
+  \vspace*{0.1cm}
+\end{titlepage}
+\hypersetup{pageanchor=true}
+
+% ============================================================================
+% TÓM TẮT & MỤC LỤC (đánh số trang La Mã cho phần mở đầu)
+% ============================================================================
+\pagenumbering{roman}
+\thispagestyle{plain}
+\begin{abstract}
+  Báo cáo trình bày thiết kế, phân tích lý thuyết và thực nghiệm các thuật toán lập kế hoạch chuyển động lấy mẫu tiệm cận tối ưu trong $\R^d$. Phần lõi tự cài đặt bằng C++17 gồm \texttt{KdTree<D>} tái cân bằng định kỳ, \texttt{Tree<D>} lan truyền chi phí lặp, \texttt{CollisionChecker} trên hộp AABB chính xác, \texttt{HyperellipsoidSampler}, hai thuật toán \RRTstar{} và \IRRTstar{}, cùng công cụ tìm nghiệm tối ưu 2D \texttt{imp\_optimal}. Hệ thống được so sánh với baseline OMPL \RRTConnect{} trên 3 lớp bài toán 2D--4D (12 scene chính, 7 cấu hình ablation, 50 seed/cấu hình; tổng 2\,150 lượt chạy). Cả ba thuật toán đều đạt 100\% thành công. Ở 2D, \IRRTstar{} đạt \textit{optimality gap} trung vị $0{,}008\%\text{--}0{,}081\%$, nhỏ hơn \RRTstar{} 3--11 lần và vượt trội \RRTConnect{} ($19{,}8\%\text{--}33{,}4\%$). Ở 3D, \IRRTstar{} cải thiện rõ chi phí và độ trơn; ở 4D, bộ nhớ đỉnh giảm khoảng 40\%. Đồ thị log--log và CPU profiling (\texttt{perf}) khẳng định \texttt{KdTree} là điểm nghẽn chi phối ($36{,}79\% \to 72{,}72\%$). Ở phần mở rộng, tái hiện \FCITstar{} trên Panda 7-DoF qua VAMP (2\,250 lượt chạy, 3 môi trường MotionBenchMaker) đạt 100\% thành công với độ dài lời giải đầu ngắn hơn hai baseline, đồng thời định lượng tỷ trọng kiểm tra va chạm $\ccfrac$ kèm hiệu chỉnh overhead.
+\end{abstract}
+
+\clearpage
+{\hypersetup{linkcolor=black}
+\tableofcontents
+\clearpage
+\listoffigures
+\listoftables
+}
+\clearpage
+\pagenumbering{arabic}
+
+% ============================================================================
+% PHẦN 1 — INTRODUCTION
+% ============================================================================
+\section[Giới thiệu]{Giới thiệu (Introduction)}
+\label{sec:intro}
+\inputpart{sections/khiem}{intro}
+
+% ============================================================================
+% PHẦN 2 — PROBLEM FORMULATION & COMPLEXITY
+% ============================================================================
+\section[Bài toán \& Độ phức tạp]{Phát biểu bài toán và Độ phức tạp (Problem Formulation \& Complexity)}
+\label{sec:problem}
+\inputpart{sections/khiem}{problem}
+
+% ============================================================================
+% PHẦN 3 — ALGORITHMS
+% ============================================================================
+\section[Các thuật toán]{Các thuật toán và Thiết kế cài đặt (Algorithms)}
+\label{sec:algorithms}
+\inputpart{sections/khiem}{algo_ds}
+\inputpart{sections/vuong}{algo_sampling}
+\inputpart{sections/long}{algo_rrtstar}
+
+% ============================================================================
+% PHẦN 4 — ALGORITHM ANALYSIS
+% ============================================================================
+\section[Phân tích thuật toán]{Phân tích lý thuyết và Kiểm chứng độ phức tạp (Algorithm Analysis)}
+\label{sec:analysis}
+\inputpart{sections/khiem}{analysis_complexity}
+\inputpart{sections/khiem}{analysis_profiling}
+\inputpart{sections/vuong}{analysis_informed}
+\inputpart{sections/long}{analysis_correctness}
+
+% ============================================================================
+% PHẦN 5 — EXPERIMENTS
+% ============================================================================
+\section[Thực nghiệm \& Kết quả]{Thực nghiệm và Phân tích kết quả (Experiments)}
+\label{sec:experiments}
+\inputpart{sections/bao}{exp_setup}
+\inputpart{sections/bao}{exp_ablation}
+\inputpart{sections/hoang}{exp_results}
+\inputpart{sections/hoang}{exp_stats_gap}
+
+% ============================================================================
+% PHẦN 6 — EXTENSIONS / IMPROVEMENTS
+% ============================================================================
+\section[Mở rộng \& Cải tiến]{Phần mở rộng và Hướng cải tiến (Extensions / Improvements)}
+\label{sec:extensions}
+\inputpart{sections/bao}{ext_setup}
+\inputpart{sections/hoang}{ext_results}
+\inputpart{sections/khiem}{ext_core_improvements}
+
+% ============================================================================
+% PHẦN 7 — CONCLUSION & LIMITATIONS
+% ============================================================================
+\section[Kết luận \& Hạn chế]{Kết luận và Hạn chế (Conclusion \& Limitations)}
+\label{sec:conclusion}
+\inputpart{sections/khiem}{conclusion}
+
+% ============================================================================
+% PHẦN 8 — REFERENCES
+% ============================================================================
+\clearpage
+\phantomsection
+\addcontentsline{toc}{section}{Tài liệu tham khảo (References)}
+\bibliographystyle{IEEEtran}
+\begingroup
+\small
+\setstretch{1.05}
+\let\oldthebibliography\thebibliography
+\renewcommand{\thebibliography}[1]{%
+  \oldthebibliography{#1}%
+  \setlength{\itemsep}{3pt plus 1pt}%
+  \setlength{\parskip}{0pt}%
+}
+\bibliography{references}
+\endgroup
+
+% ============================================================================
+% PHẦN 9 — APPENDIX
+% ============================================================================
+\clearpage
+\appendix
+\inputpart{sections/khiem}{appendix}
+
+\end{document}

@@ -1,0 +1,12 @@
+environment,planner,status,pairs,excluded_timeout,excluded_mismatch,off_median_ms,on_median_ms,overhead_pct
+table_pick,vamp_fcit,solved,10,0,0,0.044822,0.042268,-5.69809469
+table_pick,vamp_aorrtc,solved,10,0,0,0.353292,0.3145495,-10.9661413
+table_pick,vamp_rrtc,solved,10,0,0,0.0206755,0.028042,35.6291263
+bookshelf_small,vamp_fcit,solved,10,0,0,1.6755045,2.0546355,22.6278712
+bookshelf_small,vamp_aorrtc,solved,10,0,0,2.965429,3.197175,7.81492324
+bookshelf_small,vamp_rrtc,solved,10,0,0,0.0619525,0.094761,52.9575078
+cage,vamp_fcit,solved,10,0,0,1950.39794,1929.30026,-1.08171161
+cage,vamp_aorrtc,solved,2,0,0,1.8090945,2.31539,27.9861279
+cage,vamp_aorrtc,unsolved,8,0,0,1.0234065,1.069721,4.52552334
+cage,vamp_rrtc,solved,2,0,0,1.0809135,1.374626,27.1726183
+cage,vamp_rrtc,unsolved,8,0,0,0.910273,0.8689615,-4.53836377

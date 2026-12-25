@@ -1,0 +1,292 @@
+% ============================================================================
+% sections/hoang.tex — Phần viết của Hoàng (AS25)
+% Các mảnh: exp_results, exp_stats_gap, ext_results
+% ============================================================================
+
+% ----------------------------------------------------------------------------
+% PHẦN 5.3: KẾT QUẢ THỰC NGHIỆM CỐT LÕI (3 LỚP BÀI TOÁN)
+% ----------------------------------------------------------------------------
+\ifpart{exp_results}
+\subsection{Kết quả thực nghiệm cốt lõi theo ba lớp bài toán}
+\label{sec:exp_results}
+
+\paragraph{Thời gian tới lời giải đầu.}
+Trên mỗi bài toán, cả ba thuật toán đều tìm được đường đi trong 50/50 lượt chạy. Với 50 lần thành công, khoảng tin cậy Clopper--Pearson 95\% cho xác suất thành công của từng tổ hợp bài toán--planner là $[92{,}9\%\,;100\%]$ \cite{clopper1934ci}. Vì vậy, để thấy ảnh hưởng của độ rộng khe ở C2, cần xét thời điểm xuất hiện lời giải đầu (Bảng~\ref{tab:main_summary}). Khi $w$ giảm từ 12 xuống 6 rồi 2, trung vị $\tfirst$ của \IRRTstar{} tăng từ $0{,}144$ lên $0{,}159$ rồi $0{,}347$\,ms. Khi so hai trường hợp $w=12$ và $w=2$, trung vị $\tfirst$ của \RRTstar{} tăng từ $0{,}149$ lên $0{,}348$\,ms, còn của \RRTConnect{} tăng từ $0{,}245$ lên $0{,}389$\,ms.
+
+\begin{table}[!htbp]
+  \centering
+  \caption[Kết quả chính trên 12 bài toán C1, C2 và C3]{Kết quả trên 12 bài toán, mỗi dòng đều đạt 50/50 lượt thành công. I, R và C lần lượt là \IRRTstar{}, \RRTstar{} và OMPL \RRTConnect{}. Hai cột đầu sau tên thuật toán ghi trung vị $[Q_1,Q_3]$. Cột kế tiếp ghi trung bình chi phí cuối $\pm$ nửa độ rộng khoảng tin cậy 95\% theo phân phối $t$. Bộ nhớ đỉnh lấy theo trung vị.}
+  \label{tab:main_summary}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{} l c r r r r @{}}
+    \toprule
+    \textbf{Bài toán} & \textbf{Mã} & $\boldsymbol{\tfirst}$ \textbf{(ms)} & \textbf{Chi phí cuối} & \textbf{Trung bình $\pm$ sai số} & $\boldsymbol{\Mpeak}$ \textbf{(kB)} \\
+    \midrule
+    \texttt{c1\_a} & I & $0{,}179\ [0{,}133;0{,}329]$ & $71{,}263\ [71{,}259;71{,}266]$ & $71{,}263\pm 0{,}0016$ & $19\,818$ \\
+     & R & $0{,}188\ [0{,}139;0{,}329]$ & $71{,}365\ [71{,}356;71{,}384]$ & $71{,}371\pm 0{,}0082$ & $53\,456$ \\
+     & C & $0{,}159\ [0{,}144;0{,}194]$ & $85{,}361\ [82{,}639;89{,}358]$ & $87{,}790\pm 2{,}5017$ & $8\,772$ \\
+    \addlinespace[3pt]
+    \texttt{c1\_b} & I & $0{,}127\ [0{,}105;0{,}220]$ & $70{,}833\ [70{,}832;70{,}834]$ & $70{,}833\pm 0{,}0005$ & $14\,290$ \\
+     & R & $0{,}133\ [0{,}109;0{,}231]$ & $70{,}889\ [70{,}883;70{,}895]$ & $70{,}890\pm 0{,}0032$ & $53\,812$ \\
+     & C & $0{,}209\ [0{,}159;0{,}324]$ & $87{,}011\ [80{,}737;98{,}058]$ & $90{,}619\pm 3{,}1280$ & $8\,776$ \\
+    \addlinespace[3pt]
+    \texttt{c1\_c} & I & $0{,}164\ [0{,}119;0{,}227]$ & $72{,}815\ [72{,}806;72{,}827]$ & $72{,}816\pm 0{,}0040$ & $19\,812$ \\
+     & R & $0{,}173\ [0{,}127;0{,}224]$ & $72{,}933\ [72{,}907;72{,}946]$ & $72{,}929\pm 0{,}0095$ & $53\,490$ \\
+     & C & $0{,}208\ [0{,}170;0{,}263]$ & $90{,}873\ [87{,}490;97{,}234]$ & $94{,}306\pm 2{,}7746$ & $8\,780$ \\
+    \addlinespace[3pt]
+    \texttt{c2\_w12} & I & $0{,}144\ [0{,}130;0{,}167]$ & $94{,}571\ [94{,}567;94{,}574]$ & $94{,}570\pm 0{,}0014$ & $31\,746$ \\
+     & R & $0{,}149\ [0{,}134;0{,}174]$ & $94{,}677\ [94{,}665;94{,}698]$ & $94{,}683\pm 0{,}0078$ & $54\,926$ \\
+     & C & $0{,}245\ [0{,}194;0{,}303]$ & $122{,}501\ [118{,}936;129{,}758]$ & $125{,}479\pm 2{,}9513$ & $8\,792$ \\
+    \addlinespace[3pt]
+    \texttt{c2\_w06} & I & $0{,}159\ [0{,}143;0{,}261]$ & $96{,}657\ [96{,}653;96{,}661]$ & $96{,}657\pm 0{,}0021$ & $32\,264$ \\
+     & R & $0{,}161\ [0{,}142;0{,}263]$ & $96{,}760\ [96{,}747;96{,}771]$ & $96{,}761\pm 0{,}0059$ & $54\,680$ \\
+     & C & $0{,}264\ [0{,}233;0{,}332]$ & $128{,}861\ [123{,}179;134{,}714]$ & $130{,}110\pm 2{,}9971$ & $8\,796$ \\
+    \addlinespace[3pt]
+    \texttt{c2\_w02} & I & $0{,}347\ [0{,}160;1{,}141]$ & $98{,}239\ [98{,}234;98{,}246]$ & $98{,}241\pm 0{,}0030$ & $32\,274$ \\
+     & R & $0{,}348\ [0{,}158;0{,}958]$ & $98{,}340\ [98{,}323;98{,}353]$ & $98{,}339\pm 0{,}0073$ & $54\,702$ \\
+     & C & $0{,}389\ [0{,}299;0{,}805]$ & $130{,}934\ [126{,}429;134{,}979]$ & $132{,}769\pm 3{,}8789$ & $8\,802$ \\
+    \addlinespace[3pt]
+    \texttt{c3\_2d\_a} & I & $0{,}159\ [0{,}134;0{,}183]$ & $73{,}604\ [73{,}600;73{,}608]$ & $73{,}605\pm 0{,}0026$ & $19\,970$ \\
+     & R & $0{,}160\ [0{,}140;0{,}181]$ & $73{,}703\ [73{,}684;73{,}715]$ & $73{,}699\pm 0{,}0069$ & $53\,924$ \\
+     & C & $0{,}170\ [0{,}150;0{,}203]$ & $95{,}433\ [90{,}958;99{,}360]$ & $96{,}446\pm 2{,}4240$ & $8\,780$ \\
+    \addlinespace[3pt]
+    \texttt{c3\_2d\_b} & I & $0{,}116\ [0{,}099;0{,}165]$ & $73{,}076\ [73{,}073;73{,}079]$ & $73{,}076\pm 0{,}0015$ & $19\,846$ \\
+     & R & $0{,}119\ [0{,}100;0{,}166]$ & $73{,}156\ [73{,}145;73{,}166]$ & $73{,}158\pm 0{,}0052$ & $54\,832$ \\
+     & C & $0{,}165\ [0{,}152;0{,}233]$ & $93{,}491\ [90{,}118;96{,}960]$ & $95{,}703\pm 2{,}7827$ & $8\,780$ \\
+    \addlinespace[3pt]
+    \texttt{c3\_3d\_a} & I & $0{,}186\ [0{,}164;0{,}215]$ & $76{,}333\ [76{,}304;76{,}365]$ & $76{,}334\pm 0{,}0152$ & $59\,930$ \\
+     & R & $0{,}184\ [0{,}163;0{,}217]$ & $81{,}223\ [80{,}811;81{,}620]$ & $81{,}183\pm 0{,}1708$ & $109\,236$ \\
+     & C & $0{,}274\ [0{,}234;0{,}312]$ & $110{,}091\ [106{,}096;114{,}656]$ & $110{,}735\pm 2{,}0022$ & $8\,988$ \\
+    \addlinespace[3pt]
+    \texttt{c3\_3d\_b} & I & $0{,}178\ [0{,}150;0{,}191]$ & $76{,}327\ [76{,}275;76{,}367]$ & $76{,}321\pm 0{,}0179$ & $60\,742$ \\
+     & R & $0{,}177\ [0{,}159;0{,}196]$ & $81{,}244\ [80{,}876;81{,}575]$ & $81{,}158\pm 0{,}1550$ & $109\,130$ \\
+     & C & $0{,}292\ [0{,}244;0{,}327]$ & $109{,}087\ [106{,}096;113{,}871]$ & $110{,}136\pm 1{,}9376$ & $8\,988$ \\
+    \addlinespace[3pt]
+    \texttt{c3\_4d\_a} & I & $0{,}279\ [0{,}241;0{,}299]$ & $116{,}069\ [109{,}619;123{,}699]$ & $116{,}411\pm 2{,}4506$ & $146\,776$ \\
+     & R & $0{,}276\ [0{,}239;0{,}307]$ & $117{,}044\ [111{,}015;123{,}987]$ & $117{,}222\pm 2{,}3537$ & $241\,616$ \\
+     & C & $0{,}374\ [0{,}324;0{,}432]$ & $122{,}087\ [116{,}306;134{,}475]$ & $124{,}829\pm 3{,}2697$ & $9\,000$ \\
+    \addlinespace[3pt]
+    \texttt{c3\_4d\_b} & I & $0{,}269\ [0{,}242;0{,}317]$ & $116{,}132\ [109{,}917;124{,}555]$ & $117{,}444\pm 2{,}8281$ & $144\,108$ \\
+     & R & $0{,}272\ [0{,}241;0{,}319]$ & $117{,}345\ [111{,}015;126{,}018]$ & $118{,}373\pm 2{,}7008$ & $241\,622$ \\
+     & C & $0{,}404\ [0{,}351;0{,}461]$ & $125{,}873\ [115{,}829;135{,}619]$ & $125{,}444\pm 3{,}3980$ & $9\,004$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Trên cả 12 bài, trung vị $\tfirst$ của hai thuật toán họ \RRTstar{} chênh nhau chưa tới $0{,}01$\,ms. Trước khi có đường đi, cả hai lấy mẫu trên toàn miền và có cùng xác suất lấy mẫu đích. Chỉ sau khi có lời giải đầu, \IRRTstar{} mới dùng độ dài đường đi vừa tìm được để giới hạn miền lấy mẫu. Với \RRTConnect{}, việc dừng ngay khi nối được hai cây giúp giảm thời gian chạy tổng cộng, song chỉ trên \texttt{c1\_a} thuật toán này mới có trung vị $\tfirst$ thấp nhất trong ba thuật toán.
+
+\paragraph{Cải thiện đường đi sau khi có lời giải.}
+Ở lớp C1, cả ba thuật toán đều có chi phí cuối trung vị thấp nhất trên \texttt{c1\_b} (60 vật cản), thấp hơn cả bài có 45 vật cản lẫn bài có 75 vật cản. Mỗi bài có cách bố trí riêng nên số lượng vật cản chưa đủ để giải thích mức chênh lệch này. Trên bài này, chỉ sau 100\,ms, trung vị chi phí của \IRRTstar{} đã giảm còn $70{,}854$, thấp hơn cả mức $70{,}889$ mà \RRTstar{} đạt được sau 2\,s. Trên \texttt{c2\_w02}, hai thuật toán còn tiếp tục rút ngắn đường đi qua khe. Chênh lệch giữa hai trung vị giảm từ $0{,}552$ ở mốc 100\,ms xuống $0{,}101$ khi hết ngân sách. Đường nằm ngang của \RRTConnect{} trong Hình~\ref{fig:c1_c2_curves} biểu diễn chi phí của lời giải đầu được giữ nguyên sau khi thuật toán dừng.
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{subfigure}[b]{0.48\linewidth}
+    \includegraphics[width=\linewidth]{c1_b_cost_time.pdf}
+    \caption{Lớp C1 (\texttt{c1\_b}, 2D nhiều vật cản)}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.48\linewidth}
+    \includegraphics[width=\linewidth]{c2_w02_cost_time.pdf}
+    \caption{Lớp C2 (\texttt{c2\_w02}, 2D khe hẹp $w=2$)}
+  \end{subfigure}
+  \caption[Đường cong hội tụ chi phí theo thời gian (C1 và C2)]{Trung vị và dải tứ phân vị của chi phí theo thời gian trên hai bài đại diện cho C1 và C2.}
+  \label{fig:c1_c2_curves}
+\end{figure}
+
+\paragraph{Ảnh hưởng của số chiều.}
+Trên ba bài C3 có hậu tố \texttt{a} ở Bảng~\ref{tab:main_summary}, trung vị $\tfirst$ của \IRRTstar{} tăng từ $0{,}159$ lên $0{,}186$ rồi $0{,}279$\,ms khi số chiều tăng từ 2 lên 4. Hình~\ref{fig:c3_dim_curves} cho thấy lợi ích của việc giới hạn miền lấy mẫu sau lời giải đầu rõ nhất ở 3D. Trên \texttt{c3\_3d\_a}, chi phí cuối giảm từ $81{,}22$ với \RRTstar{} xuống $76{,}33$ với \IRRTstar{}, tương ứng khoảng $6\%$. Trên \texttt{c3\_2d\_a}, mức giảm chỉ khoảng $0{,}13\%$.
+
+Ở 4D, đường đi phải vòng qua vật cản lớn ở giữa miền. Với $\cbest$ khoảng 116 và $\cmin=70$, tập informed vẫn chiếm khoảng $28\%$ thể tích miền lấy mẫu, so với $3{,}7\%$ ở 3D (Bảng~\ref{tab:informed_measured}). Trên \texttt{c3\_4d\_a}, sau 5\,s, trung vị chi phí của hai thuật toán chỉ cách nhau khoảng một đơn vị, trong khi khoảng tứ phân vị của mỗi thuật toán rộng tới 13--14 đơn vị.
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{subfigure}[b]{0.48\linewidth}
+    \includegraphics[width=\linewidth]{c3_2d_a_cost_time.pdf}
+    \caption{C3 --- 2D (\texttt{c3\_2d\_a})}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.48\linewidth}
+    \includegraphics[width=\linewidth]{c3_3d_a_cost_time.pdf}
+    \caption{C3 --- 3D (\texttt{c3\_3d\_a})}
+  \end{subfigure}
+
+  \medskip
+  \begin{subfigure}[b]{0.48\linewidth}
+    \includegraphics[width=\linewidth]{c3_4d_a_cost_time.pdf}
+    \caption{C3 --- 4D (\texttt{c3\_4d\_a})}
+  \end{subfigure}
+  \caption[Tác động của số chiều $d \in \{2,3,4\}$ lên đường cong hội tụ (C3)]{Tác động của số chiều $d \in \{2,3,4\}$ lên đường cong hội tụ chi phí của 3 thuật toán trên lớp bài toán C3.}
+  \label{fig:c3_dim_curves}
+\end{figure}
+
+\paragraph{Độ trơn và khoảng cách tới vật cản.}
+Trên \texttt{c3\_3d\_a}, đường của \IRRTstar{} ngắn hơn và trơn hơn đường của \RRTstar{}. Trung vị tổng bình phương góc đổi hướng giảm từ $11{,}55$ xuống $1{,}64$ (Bảng~\ref{tab:quality_metrics}). Đổi lại, trung vị khoảng cách nhỏ nhất tới vật cản hoặc biên miền, đo tại các điểm lấy mẫu dọc đường, giảm từ $0{,}0934$ xuống $0{,}0242$. Trên các bài 2D, đường ngắn hơn cũng thường đi sát góc vật cản hơn. Ở 4D, thứ tự này thay đổi. Trên \texttt{c3\_4d\_a}, đường của \RRTConnect{} dài nhất theo trung vị nhưng có tổng bình phương góc đổi hướng nhỏ nhất. Hàm mục tiêu chỉ xét độ dài nên không bảo đảm cải thiện đồng thời cả ba chỉ số.
+
+\begin{table}[!htbp]
+  \centering
+  \caption[Chất lượng đường đi và tài nguyên trên bốn bài toán đại diện]{Trung vị trên 50 lượt chạy. Chỉ số $\smoothness$ là tổng bình phương góc đổi hướng. Số lần kiểm tra va chạm $\Ncc$ và số nút $\Nnodes$ được ghi khi thuật toán dừng.}
+  \label{tab:quality_metrics}
+  \small
+  \begin{tabular}{@{} l l r r r r @{}}
+    \toprule
+    \textbf{Bài toán} & \textbf{Planner} & $\boldsymbol{\clearance}$ & $\boldsymbol{\smoothness}$ & $\boldsymbol{\Ncc}$ & $\boldsymbol{\Nnodes}$ \\
+    \midrule
+    \texttt{c1\_b} & \IRRTstar{} & $0{,}0048$ & $0{,}044$ & $634\,242$ & $62\,055$ \\
+     & \RRTstar{} & $0{,}0100$ & $0{,}236$ & $2\,018\,800$ & $314\,365{,}5$ \\
+     & \RRTConnect{} & $0{,}0377$ & $16{,}964$ & $281$ & $94{,}5$ \\
+    \addlinespace
+    \texttt{c2\_w02} & \IRRTstar{} & $0{,}0127$ & $0{,}325$ & $1\,405\,785{,}5$ & $209\,714$ \\
+     & \RRTstar{} & $0{,}0188$ & $0{,}716$ & $2\,175\,610$ & $392\,781$ \\
+     & \RRTConnect{} & $0{,}1020$ & $21{,}400$ & $596$ & $220{,}5$ \\
+    \addlinespace
+    \texttt{c3\_3d\_a} & \IRRTstar{} & $0{,}0242$ & $1{,}642$ & $2\,692\,362{,}5$ & $369\,325{,}5$ \\
+     & \RRTstar{} & $0{,}0934$ & $11{,}552$ & $4\,368\,668$ & $750\,522$ \\
+     & \RRTConnect{} & $0{,}0887$ & $21{,}427$ & $408$ & $142{,}5$ \\
+    \addlinespace
+    \texttt{c3\_4d\_a} & \IRRTstar{} & $0{,}1132$ & $47{,}252$ & $2\,035\,876$ & $940\,173$ \\
+     & \RRTstar{} & $0{,}1132$ & $47{,}906$ & $1\,789\,665$ & $1\,119\,072{,}5$ \\
+     & \RRTConnect{} & $0{,}0471$ & $34{,}635$ & $594$ & $204{,}5$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Bộ nhớ và số lần kiểm tra va chạm.}
+So với \RRTstar{}, \IRRTstar{} lưu ít nút hơn trên cả 12 bài và giảm từ $39\%$ đến $73\%$ bộ nhớ đỉnh tính theo trung vị. Riêng trên \texttt{c3\_4d\_a}, bộ nhớ giảm từ $241\,616$ xuống $146\,776$\,kB, nhưng số lần kiểm tra va chạm lại tăng từ $1{,}79$ lên $2{,}04$ triệu. Như vậy, cây nhỏ hơn vẫn có thể cần nhiều phép kiểm tra hơn trong cùng ngân sách. Với \RRTConnect{}, trung vị bộ nhớ đỉnh chỉ vào khoảng $9\,000$\,kB và trung vị $\Ncc$ dưới 600 trên từng bài. Phụ lục~\ref{app:reproducibility} dẫn tới bảng tổng hợp đầy đủ theo từng bài.
+\fi
+
+\ifpart{exp_stats_gap}
+\subsection{Kiểm định Mann--Whitney U, khoảng cách tới tối ưu và đối chiếu lý thuyết}
+\label{sec:exp_stats_gap}
+
+\paragraph{So sánh theo từng bài toán.}
+Nhóm dùng kiểm định Mann--Whitney U hai phía \cite{mann1947test} cho từng cặp thuật toán trên cùng một bài, mỗi bên 50 lượt. Phép kiểm định dựa trên thứ hạng nên không đòi hỏi chi phí hay thời gian có phân phối chuẩn. Hai thuật toán họ \RRTstar{} dùng chung tập seed và cùng quy tắc lấy mẫu trước lời giải đầu, nên các quan sát cùng seed có thể tương quan. Vì phép kiểm định không ghép cặp theo seed và các giá trị $p$ ở Phần I chưa hiệu chỉnh cho nhiều phép so sánh, nhóm xem xét thêm độ lớn chênh lệch và dải tứ phân vị ở Bảng~\ref{tab:main_summary}.
+
+\begin{table}[!htbp]
+  \centering
+  \caption[Kiểm định Mann--Whitney U trên chi phí cuối]{Thống kê $U$ của thuật toán đứng trước và giá trị $p$ hai phía cho chi phí cuối. Ký hiệu I, R, C như Bảng~\ref{tab:main_summary}. Mười bài 2D và 3D có cùng kết quả ở từng phép so sánh nên được ghi chung một dòng.}
+  \label{tab:mann_whitney_main}
+  \small
+  \begin{tabular}{@{} l rr rr rr @{}}
+    \toprule
+    & \multicolumn{2}{c}{\textbf{I so với R}} & \multicolumn{2}{c}{\textbf{I so với C}} & \multicolumn{2}{c}{\textbf{C so với R}} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}
+    \textbf{Bài toán} & $U$ & $p$ & $U$ & $p$ & $U$ & $p$ \\
+    \midrule
+    Từng bài 2D, 3D & $0$ & $7{,}07\times10^{-18}$ & $0$ & $7{,}07\times10^{-18}$ & $2\,500$ & $7{,}07\times10^{-18}$ \\
+    \texttt{c3\_4d\_a} & $1\,176$ & $0{,}612$ & $744$ & $0{,}00049$ & $1\,711$ & $0{,}00150$ \\
+    \texttt{c3\_4d\_b} & $1\,166$ & $0{,}565$ & $759$ & $0{,}00072$ & $1\,695$ & $0{,}00218$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Trên từng bài 2D và 3D, ngay cả lượt có chi phí cuối cao nhất của \IRRTstar{} cũng cho đường ngắn hơn lượt tốt nhất của \RRTstar{} ($U=0$, Bảng~\ref{tab:mann_whitney_main}). Hai bài 4D cho $p=0{,}612$ và $p=0{,}565$, chưa đủ bằng chứng về khác biệt chi phí giữa hai thuật toán ở ngưỡng $0{,}05$. Với $\tfirst$, cả 12 phép so sánh giữa hai thuật toán này đều cho $p\geq 0{,}379$. Các giá trị $p$ lớn cũng chưa đủ để kết luận hai thuật toán tương đương. Phụ lục~\ref{app:reproducibility} dẫn tới bảng đầy đủ gồm 114 phép kiểm định cho thực nghiệm chính và ablation.
+
+\paragraph{Khoảng cách tới tối ưu trên tám bài 2D.}
+Để biết mức chênh lệch trên có ý nghĩa thế nào về độ dài đường đi, nhóm dùng \texttt{imp\_optimal} tính chi phí tham chiếu $\cstar$ cho từng bài. Các đỉnh của đồ thị tầm nhìn (\textit{visibility graph}) gồm điểm đầu, điểm đích và các góc hợp lệ của vật cản sau khi dịch ra ngoài. Hai đỉnh được nối bằng một cạnh có trọng số là khoảng cách Euclid nếu \texttt{CollisionChecker} xác nhận đoạn nối không va chạm. Thuật toán Dijkstra tìm đường ngắn nhất trên đồ thị này. Do hộp là vật cản kín, mỗi tọa độ góc được dịch một lượng $\varepsilon$ bằng $10^{-6}$ lần chiều dài cạnh lớn nhất của miền để đoạn nối không chạm hộp. Để tránh làm mất khe hẹp, chương trình xét các tọa độ biên và hai đầu mút trên từng trục, rồi giới hạn độ dịch ở một phần tư khoảng cách dương nhỏ nhất giữa các tọa độ đó. Vì vậy, $\cstar$ có sai số hình học nhỏ do phép dịch góc.
+
+\begin{table}[!htbp]
+  \centering
+  \caption[Khoảng cách tới tối ưu trên tám bài 2D]{Chi phí tham chiếu $\cstar$ và trung vị khoảng cách tương đối tới tối ưu (\textit{optimality gap}) sau 2\,s trên tám bài 2D. Dữ liệu từ \texttt{as11\_optimality\_gap.csv}.}
+  \label{tab:optimality_gap}
+  \small
+  \begin{tabular}{@{} l r r r r @{}}
+    \toprule
+    \textbf{Bài toán 2D} & \textbf{$\cstar$ (VG+Dijkstra)} & \textbf{\IRRTstar{} (\%)} & \textbf{\RRTstar{} (\%)} & \textbf{\RRTConnect{} (\%)} \\
+    \midrule
+    \texttt{c1\_a} & 71{,}236 & 0{,}038 & 0{,}181 & 19{,}83 \\
+    \texttt{c1\_b} & 70{,}828 & 0{,}008 & 0{,}086 & 22{,}85 \\
+    \texttt{c1\_c} & 72{,}756 & 0{,}081 & 0{,}243 & 24{,}90 \\
+    \texttt{c2\_w02} & 98{,}196 & 0{,}045 & 0{,}147 & 33{,}34 \\
+    \texttt{c2\_w06} & 96{,}620 & 0{,}038 & 0{,}145 & 33{,}37 \\
+    \texttt{c2\_w12} & 94{,}544 & 0{,}028 & 0{,}141 & 29{,}57 \\
+    \texttt{c3\_2d\_a} & 73{,}568 & 0{,}049 & 0{,}183 & 29{,}72 \\
+    \texttt{c3\_2d\_b} & 73{,}060 & 0{,}022 & 0{,}132 & 27{,}97 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{subfigure}[b]{0.48\linewidth}
+    \includegraphics[width=\linewidth]{c1_b_gap.pdf}
+    \caption{\texttt{c1\_b}}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.48\linewidth}
+    \includegraphics[width=\linewidth]{c2_w02_gap.pdf}
+    \caption{\texttt{c2\_w02}}
+  \end{subfigure}
+
+  \medskip
+  \begin{subfigure}[b]{0.48\linewidth}
+    \includegraphics[width=\linewidth]{c3_2d_a_gap.pdf}
+    \caption{\texttt{c3\_2d\_a}}
+  \end{subfigure}
+  \caption[Khoảng cách tới tối ưu theo thời gian trên ba bài 2D]{Trung vị và dải tứ phân vị của $\optgap$ trên ba bài 2D đại diện. Trục tung biểu diễn tỷ số trước khi quy đổi sang phần trăm.}
+  \label{fig:gap_curves}
+\end{figure}
+
+Với $\optgap=(c_{\mathrm{alg}}-\cstar)/\cstar$, trung vị khoảng cách tới tối ưu sau 2\,s nằm trong khoảng $0{,}008\%$--$0{,}081\%$ đối với \IRRTstar{}, $0{,}086\%$--$0{,}243\%$ đối với \RRTstar{} và $19{,}8\%$--$33{,}4\%$ đối với \RRTConnect{} (Bảng~\ref{tab:optimality_gap}). Trên từng bài, trung vị $\optgap$ của \RRTstar{} lớn gấp khoảng 3 đến 11 lần của \IRRTstar{}. Ở giai đoạn đầu, chênh lệch còn có thể lớn hơn. Trên \texttt{c1\_b}, ở mốc 100\,ms, hai giá trị này lần lượt là $0{,}695\%$ và $0{,}037\%$. Hình~\ref{fig:gap_curves} cho thấy cả hai tiếp tục tiến gần $\cstar$, dù chênh lệch độ dài tuyệt đối đã khó thấy trên đồ thị chi phí.
+
+\paragraph{Đối chiếu với lý thuyết.}
+Kết quả trên hai bài 3D phù hợp với lập luận của Gammell và cộng sự \cite{gammell2014informed} về lợi ích của lấy mẫu trực tiếp trong tập informed khi tập này chiếm một phần nhỏ của miền tìm kiếm. Hai bài 4D cho thấy cần xét cả độ dài lời giải hiện có khi so sánh giữa các chiều. Trong cài đặt của nhóm, hai thuật toán cùng dùng phép kiểm tra đoạn thẳng với hộp AABB, giữ lại các nút đã thêm vào cây và lấy mẫu đích với xác suất $\pgoal=0{,}2$. Các đường cong đo trong 2 hoặc 5\,s chỉ mô tả tốc độ cải thiện với cấu hình này. Tính tiệm cận tối ưu của \RRTstar{} trong phân tích của Karaman và Frazzoli \cite{karaman2011sampling} xét giới hạn khi số mẫu tăng vô hạn.
+\fi
+
+\ifpart{ext_results}
+\subsection{Kết quả trên Panda 7-DoF và tỷ trọng thời gian kiểm tra va chạm}
+\label{sec:ext_results}
+
+\paragraph{Lời giải đầu tiên.}
+Ở mỗi môi trường, \FCITstar{} tìm được đường trong cả 250 lượt và có độ dài đường đi trung vị thấp nhất, còn RRTC có thời gian trung vị ngắn nhất (Bảng~\ref{tab:panda_results}). Sự đánh đổi rõ nhất trên \texttt{cage}. RRTC có trung vị $\tfirst$ dưới 1\,ms, nhưng chỉ tìm được đường trong 184/250 lượt. Với \FCITstar{}, trung vị $\tfirst$ là $331{,}188$\,ms. Trên Hình~\ref{fig:panda_cc_fraction}, tỷ lệ giải được của \FCITstar{} tiếp tục tăng đến $100\%$ trong khi đường của RRTC dừng ở $73{,}6\%$. AORRTC dùng RRTC để tìm lời giải đầu nên hai thuật toán có cùng tỷ lệ thành công và cùng trung vị độ dài ở cả ba môi trường.
+
+\begin{table}[!htbp]
+  \centering
+  \caption[Lời giải đầu và tỷ trọng kiểm tra va chạm trên Panda]{Kết quả theo các chỉ số trong Bảng~I của Wilson và cộng sự \cite{wilson2025fcitstar}. Mỗi dòng gồm 5 bài $\times$ 50 seed. Thời gian và độ dài ghi theo trung vị $[Q_1,Q_3]$ trên cả 250 lượt. Lượt chưa có lời giải nhận giá trị $+\infty$ nên trên \texttt{cage}, $Q_3$ của hai thuật toán đối chứng cũng bằng $+\infty$. Cột cuối ghi trung vị $\ccfrac$ của toàn bộ lần giải sau khi áp dụng quy tắc hiệu chỉnh ở Mục~\ref{sec:ext_setup}.}
+  \label{tab:panda_results}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{} l l r r r r @{}}
+    \toprule
+    \textbf{Môi trường} & \textbf{Planner} & \textbf{Thành công} & $\boldsymbol{\tfirst}$ \textbf{(ms)} & \textbf{Độ dài (rad)} & $\boldsymbol{\ccfrac}$ \\
+    \midrule
+    \texttt{table\_pick} & \FCITstar{} & $100\%$ & $1{,}385\ [0{,}978;2{,}091]$ & $5{,}49\ [4{,}88;5{,}92]$ & $66{,}9\%$ \\
+                         & AORRTC & $100\%$ & $0{,}435\ [0{,}304;0{,}751]$ & $7{,}20\ [5{,}51;8{,}63]$ & $40{,}7\%$ \\
+                         & RRTC   & $100\%$ & $0{,}055\ [0{,}038;0{,}092]$ & $7{,}20\ [5{,}51;8{,}63]$ & $86{,}9\%$ \\
+    \addlinespace
+    \texttt{bookshelf\_small} & \FCITstar{} & $100\%$ & $2{,}232\ [1{,}446;45{,}295]$ & $6{,}19\ [5{,}78;6{,}83]$ & $56{,}7\%$ \\
+                              & AORRTC & $87{,}6\%$ & $0{,}574\ [0{,}332;0{,}830]$ & $9{,}03\ [7{,}96;10{,}96]$ & $40{,}1\%$ \\
+                              & RRTC   & $87{,}6\%$ & $0{,}126\ [0{,}059;0{,}292]$ & $9{,}03\ [7{,}96;10{,}96]$ & $75{,}7\%$ \\
+    \addlinespace
+    \texttt{cage} & \FCITstar{} & $100\%$ & $331{,}188\ [73{,}380;787{,}734]$ & $12{,}91\ [11{,}00;16{,}77]$ & $14{,}8\%$ \\
+                  & AORRTC & $73{,}6\%$ & $1{,}308\ [0{,}811;+\infty]$ & $17{,}91\ [13{,}70;+\infty]$ & $36{,}5\%$ \\
+                  & RRTC   & $73{,}6\%$ & $0{,}784\ [0{,}439;+\infty]$ & $17{,}91\ [13{,}70;+\infty]$ & $72{,}4\%$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Kiểm định theo từng bài.}
+Nhóm so sánh \FCITstar{} với từng thuật toán đối chứng trên 50 seed của mỗi bài. Sau khi hiệu chỉnh Holm--Bonferroni cho cả $15\times2\times2=60$ phép kiểm định Mann--Whitney U hai phía, với mỗi thuật toán đối chứng có 12/15 bài cho thấy khác biệt về độ dài và 13/15 bài cho thấy khác biệt về thời gian ở ngưỡng $0{,}05$. Chẳng hạn, trên bài đầu tiên của \texttt{cage}, cả hai phép so sánh thời gian đều có $p$ tăng từ $0{,}0050$ lên $0{,}0503$ sau hiệu chỉnh. Cả hai giá trị sau hiệu chỉnh đều vừa vượt ngưỡng $0{,}05$. Cũng trên bài này, cả hai phép so sánh độ dài cho $p=5{,}95\times 10^{-9}$ sau hiệu chỉnh.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}{\linewidth}
+    \includegraphics[width=\linewidth]{as20/panda_success_cdf.pdf}
+    \caption{Tỷ lệ tìm được lời giải theo thời gian trên 250 lượt chạy.}
+  \end{subfigure}
+
+  \medskip
+  \begin{subfigure}{\linewidth}
+    \includegraphics[width=\linewidth]{as20/panda_collision.pdf}
+    \caption{Trung vị và dải tứ phân vị của $\ccfrac$ trên toàn bộ lần gọi \texttt{solve()}.}
+  \end{subfigure}
+  \caption[Thời gian tới lời giải đầu và tỷ trọng FK+CC trên Panda]{Thời gian tới lời giải đầu và tỷ trọng FK+CC trên Panda 7-DoF.}
+  \label{fig:panda_cc_fraction}
+\end{figure}
+
+\paragraph{Thời gian dành cho kiểm tra va chạm.}
+Với RRTC, phần lớn thời gian giải dành cho FK+CC, với trung vị $\ccfrac$ sau hiệu chỉnh từ $72{,}4\%$ đến $86{,}9\%$ (tương ứng $71{,}1\%$ đến $85{,}5\%$ trước hiệu chỉnh). Với AORRTC, mẫu số còn bao gồm cả pha tối ưu sau khi có lời giải đầu, nên hai thuật toán có thể trả về cùng đường đi đầu tiên nhưng có tỷ trọng rất khác nhau. Riêng với \FCITstar{}, \texttt{cage} là môi trường mất nhiều thời gian nhất để tìm đường nhưng lại có tỷ trọng FK+CC thấp nhất, với trung vị $14{,}8\%$ và dải tứ phân vị $[11{,}0\%\,;23{,}7\%]$. Trong khi đó, trung vị thời gian FK+CC đo trực tiếp (cột \texttt{cc\_ms} trong các tệp \texttt{.profile.csv}) tăng từ $0{,}861$\,ms trên \texttt{table\_pick} lên $49{,}126$\,ms trên \texttt{cage}. Phần thời gian còn lại bao gồm nhiều thao tác tìm kiếm nên phép đo này chưa cho phép so sánh trực tiếp chi phí FK+CC với riêng chi phí truy vấn láng giềng.
+
+\paragraph{Đối chiếu với Bảng~I của bài báo \FCITstar{}.}
+Wilson và cộng sự \cite{wilson2025fcitstar} cũng ghi nhận RRTC nhanh hơn \FCITstar{} trên cả ba môi trường và \FCITstar{} mất nhiều thời gian nhất ở \texttt{cage} (264\,ms). Tuy nhiên, trong bài báo, RRTC giải được 100\% ở cả ba môi trường và cho đường ngắn hơn \FCITstar{}. Trên \texttt{cage}, hai độ dài trung vị trong bài báo lần lượt là $6{,}4$ và $14{,}3$\,rad. Một khác biệt có thể giải thích việc đảo thứ tự là tác giả rút gọn đường của RRTC bằng \textit{randomized shortcutting} rồi làm trơn bằng B-spline, còn nhóm đo trực tiếp đường đầu tiên. Ngoài ra, bài báo chạy 5 lần trên mỗi bài trong 100 bài của một môi trường, còn nhóm chạy 50 seed trên mỗi bài trong 5 bài đầu. Do khác tập bài, giới hạn nội bộ của planner và phần cứng, các con số tuyệt đối chỉ có giá trị tham khảo khi đối chiếu.
+\fi

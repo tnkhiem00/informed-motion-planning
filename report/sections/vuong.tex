@@ -1,0 +1,458 @@
+% ============================================================================
+% sections/vuong.tex — Phần viết của Vương (AS22)
+% Các mảnh: algo_sampling, analysis_informed
+% ============================================================================
+
+% Tiêu đề nhỏ trong mục: in đậm trên một dòng riêng, nội dung bắt đầu ở dòng sau.
+\providecommand{\minorheading}[1]{%
+  \par\medskip\noindent{\bfseries #1}\par\nopagebreak[4]\vspace{-0.5\parskip}%
+}
+
+% ----------------------------------------------------------------------------
+% PHẦN 3.2: KIỂM TRA VA CHẠM & BỘ LẤY MẪU INFORMED
+% ----------------------------------------------------------------------------
+\ifpart{algo_sampling}
+\subsection{Bộ kiểm tra va chạm chính xác và Bộ lấy mẫu Informed}
+\label{sec:algo_sampling}
+
+Hai thành phần trong mục này là nơi \RRTstar{} và \IRRTstar{} làm việc trực tiếp với hình học của bài toán:
+\begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+  \item \textbf{Bộ kiểm tra va chạm} quyết định một trạng thái hay một cạnh có thuộc $\Xfree$ hay không.
+  \item \textbf{Bộ lấy mẫu} quyết định trạng thái tiếp theo được đề xuất nằm ở đâu.
+\end{itemize}
+Cả hai được cài đặt dạng \textit{header-only} C++17, tham số hóa theo số chiều \texttt{D} tại thời điểm biên dịch (\repofile{include/imp/collision\_checker.hpp}, \repofile{include/imp/sampler.hpp}).
+
+\minorheading{Phần tái hiện theo bài báo và phần nhóm bổ sung}
+\begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+  \item \textbf{Tái hiện lại theo bài báo:} Bộ lấy mẫu informed được tái hiện lại theo Thuật toán~2 của Gammell và cộng sự \cite{gammell2014informed}, gồm ma trận xoay $C$ từ SVD, ma trận co giãn $L$, lấy mẫu trong quả cầu đơn vị và phép biến đổi $\xrand = C L \xball + \xcenter$ (Mục~\ref{sec:hyperellipsoid_sampler}).
+  \item \textbf{Nhóm tự thiết kế và bổ sung:} Bộ kiểm tra va chạm bằng slab test với phép so sánh chính xác không dùng phép chia (Mục~\ref{sec:collision_checker}); việc chọn miền lấy mẫu nhỏ hơn khi ellipsoid nhô ra ngoài $\Xspace$; xử lý các trường hợp suy biến của $\cbest$; đặt goal bias ở planner để hai planner so sánh công bằng; và bộ kiểm thử đơn vị kiểm chứng tính đều của mẫu (Mục~\ref{sec:sampler_validation}).
+\end{itemize}
+
+% ----------------------------------------------------------------------------
+\subsubsection{Bộ kiểm tra va chạm \texttt{CollisionChecker<D>}}
+\label{sec:collision_checker}
+
+Bài báo gốc \cite{gammell2014informed} không đặc tả bộ kiểm tra va chạm, nên thành phần này do nhóm tự thiết kế và cài đặt.
+
+Trong mọi bài toán của nhóm, mỗi vật cản là một \textit{hộp có các cạnh song song với các trục tọa độ} (axis-aligned bounding box, viết tắt AABB): hình chữ nhật trong 2D, hình hộp chữ nhật trong 3D, và tương tự trong $d$ chiều.
+
+Một hộp như vậy được xác định bởi hai góc đối diện: góc dưới $\ell_k$ (tọa độ nhỏ nhất trên mỗi trục) và góc trên $h_k$ (tọa độ lớn nhất trên mỗi trục). Ta viết
+\[
+  B_k = [\ell_k, h_k] = \{x \in \R^d : \ell_{k,i} \le x_i \le h_{k,i} \text{ với mọi trục } i = 1, \dots, d\}.
+\]
+Ví dụ, trong bài toán 2D \texttt{c3\_2d\_a}, vật cản ở giữa là $B = [(43, 40), (48, 60)]$, tức hình chữ nhật chiếm $43 \le x_1 \le 48$ và $40 \le x_2 \le 60$ (Hình~\ref{fig:aabb}).
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[b]{0.48\linewidth}
+    \centering
+    \begin{tikzpicture}[x=0.055cm, y=0.055cm]
+      \draw[thick] (0,0) rectangle (100,100);
+      \fill[black!45] (3,12) rectangle (13,22);
+      \fill[black!45] (12,33) rectangle (22,43);
+      \fill[black!45] (4,55) rectangle (14,65);
+      \fill[black!45] (5,77) rectangle (15,87);
+      \fill[black!45] (36,27) rectangle (46,37);
+      \fill[black!45] (29,53) rectangle (39,63);
+      \fill[black!45] (30,81) rectangle (40,91);
+      \fill[black!45] (60,6) rectangle (70,16);
+      \fill[black!45] (59,36) rectangle (69,46);
+      \fill[black!45] (63,56) rectangle (73,66);
+      \fill[black!45] (62,84) rectangle (72,94);
+      \fill[black!45] (84,13) rectangle (94,23);
+      \fill[black!45] (85,31) rectangle (95,41);
+      \fill[black!45] (86,57) rectangle (96,67);
+      \fill[black!45] (88,82) rectangle (98,92);
+      \fill[blue!55] (43,40) rectangle (48,60);
+      \node[blue!70!black, font=\small] at (45.5,66) {$B$};
+      \fill[green!55!black] (15,50) circle (1.6);
+      \node[font=\small, above, fill=white, inner sep=1pt] at (15,52) {$\xstart$};
+      \fill[red!80!black] (85,52.4) -- (87.4,50) -- (85,47.6) -- (82.6,50) -- cycle;
+      \node[font=\small, above, fill=white, inner sep=1pt] at (85,52) {$\xgoal$};
+      \node[font=\small, below] at (0,0) {$0$};
+      \node[font=\small, below] at (100,0) {$100$};
+      \node[font=\small, left] at (0,100) {$100$};
+      \node[font=\small, below] at (50,-3) {$\Xspace = [0,100]^2$};
+    \end{tikzpicture}
+    \caption{Toàn bộ bài toán \texttt{c3\_2d\_a}: $\Xspace$ và 16 hộp vật cản}
+    \label{fig:aabb_scene}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.48\linewidth}
+    \centering
+    \begin{tikzpicture}[x=0.2cm, y=0.15cm]
+      \draw[->] (28,35) -- (55,35) node[right, font=\small] {$x_1$};
+      \draw[->] (28,35) -- (28,66) node[above, font=\small] {$x_2$};
+      \fill[blue!25] (43,40) rectangle (48,60);
+      \draw[blue!70!black, thick] (43,40) rectangle (48,60);
+      \node[blue!70!black] at (45.5,50) {$B$};
+      \draw[dashed, black!50] (43,35) -- (43,40) (48,35) -- (48,40) (28,40) -- (43,40) (28,60) -- (48,60);
+      \node[below, font=\small] at (43,35) {$43$};
+      \node[below, font=\small] at (48,35) {$48$};
+      \node[left, font=\small] at (28,40) {$40$};
+      \node[left, font=\small] at (28,60) {$60$};
+      \fill (43,40) circle (0.25);
+      \fill (48,60) circle (0.25);
+      \node[above left, font=\small] at (43,40) {$\ell = (43, 40)$};
+      \node[above right, font=\small] at (48,60) {$h = (48, 60)$};
+    \end{tikzpicture}
+    \caption{Hộp $B = [\ell, h]$ xác định bởi góc dưới $\ell$ và góc trên $h$}
+    \label{fig:aabb_box}
+  \end{subfigure}
+  \caption[Vật cản dạng hộp AABB trên bài toán \texttt{c3\_2d\_a}]{Vật cản dạng hộp song song trục (AABB). (a) Bài toán 2D \texttt{c3\_2d\_a}: các hộp xám là vật cản, hộp xanh là vật cản $B$ dùng làm ví dụ. (b) Phóng to hộp $B$: mọi điểm có $43 \le x_1 \le 48$ và $40 \le x_2 \le 60$, kể cả các điểm trên cạnh, đều thuộc vật cản.}
+  \label{fig:aabb}
+\end{figure}
+
+Hộp được hiểu là tập \textit{đóng}: điểm nằm đúng trên cạnh hay mặt của hộp cũng thuộc vật cản. Toàn bộ vùng vật cản $\Xobs$ là hợp của tất cả các hộp $B_k$. Không gian làm việc $\Xspace$ cũng là một hộp như vậy, ví dụ $\Xspace = [0, 100]^d$.
+
+\minorheading{Các truy vấn}
+Bộ kiểm tra cung cấp ba truy vấn:
+\begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+  \item \texttt{isValid(q)}: $q$ hợp lệ khi $q \in \Xspace$ và $q \notin B_k$ với mọi $k$. Chi phí $O(d \cdot |\mathcal{B}|)$, với $|\mathcal{B}|$ là số hộp.
+  \item \texttt{isMotionValid(a, b)}: Đoạn thẳng $\overline{ab}$ hợp lệ khi cả hai đầu mút thuộc $\Xspace$ và đoạn không cắt hộp nào. Vì $\Xspace$ lồi nên hai đầu mút nằm trong $\Xspace$ kéo theo cả đoạn nằm trong $\Xspace$.
+  \item \texttt{clearance(q)}: Khoảng cách Euclid nhỏ nhất từ $q$ tới vật cản hoặc tới biên $\Xspace$. Với hộp $B_k$, khoảng cách bằng chuẩn của vectơ khe hở theo từng trục $g_i = \max(\ell_{k,i} - q_i,\; q_i - h_{k,i},\; 0)$. Truy vấn này chỉ dùng để tính chỉ số $\clearance$ của đường đi sau khi lập kế hoạch.
+\end{itemize}
+
+\minorheading{Slab test: kiểm tra đoạn thẳng cắt hộp}
+Cách thường gặp là rời rạc hóa cạnh thành các điểm cách nhau một bước cố định rồi kiểm tra từng điểm (cách làm mặc định của OMPL \cite{sucan2012ompl}). Cách này phụ thuộc vào bước kiểm tra và có thể bỏ sót vật cản mỏng hơn bước đó. Vì vậy \texttt{isMotionValid} dùng \textit{slab test} giải tích, cho kết quả chính xác và không cần tham số độ phân giải.
+
+Tham số hóa đoạn thẳng là $p(t) = a + t(b-a)$ với $t \in [0,1]$. Trên mỗi trục $i$, tập các giá trị $t$ thỏa $\ell_i \le p_i(t) \le h_i$ là một khoảng $[t^{\mathrm{in}}_i, t^{\mathrm{out}}_i]$, gọi là một \textit{slab}. Đoạn thẳng cắt hộp khi và chỉ khi giao của mọi slab với $[0,1]$ khác rỗng:
+\begin{equation}
+  \label{eq:slab}
+  \overline{ab} \cap B \neq \emptyset \iff
+  \max\!\Big(0, \max_i t^{\mathrm{in}}_i\Big) \le \min\!\Big(1, \min_i t^{\mathrm{out}}_i\Big).
+\end{equation}
+
+Cài đặt duyệt lần lượt từng trục và kết luận sớm khi đoạn nằm hẳn về một phía của slab, hoặc khi thời điểm ra đã sớm hơn thời điểm vào.
+
+Do hộp là tập đóng, trường hợp đoạn thẳng chỉ \textit{chạm} mặt hay cạnh của hộp ($t^{\mathrm{in}} = t^{\mathrm{out}}$) cũng được tính là va chạm. Bộ kiểm tra vì vậy thiên về an toàn.
+
+\minorheading{So sánh thời điểm cắt không dùng phép chia (nhóm bổ sung)}
+Mỗi thời điểm cắt có dạng phân số $t = (\pi - a_i)/(b_i - a_i)$ với $\pi \in \{\ell_i, h_i\}$. Nếu tính $t$ bằng phép chia số thực, sai số làm tròn có thể đảo ngược kết luận khi cạnh đi sát góc hộp. Sau khi chuẩn hóa để mẫu số luôn dương, hai thời điểm $t_1 = p_1/q_1$ và $t_2 = p_2/q_2$ được so sánh bằng nhân chéo:
+\[
+  t_1 < t_2 \iff p_1\, q_2 < p_2\, q_1 \qquad (q_1, q_2 > 0).
+\]
+
+Phép so sánh được thực hiện qua hai bước:
+\begin{enumerate}[leftmargin=1.8em, itemsep=2pt]
+  \item Tính hai tích bằng \texttt{long double}. Nếu hai vế cách nhau đủ xa (lớn hơn ngưỡng sai số tương đối $8\varepsilon$), kết quả này được dùng ngay.
+  \item Nếu hai vế quá sát nhau, phép so sánh được làm lại \textit{chính xác} trên số nguyên độ dài tuỳ ý (\texttt{boost::multiprecision::cpp\_int}), sau khi quy mọi tọa độ \texttt{double} về bội nguyên của số dưới chuẩn nhỏ nhất.
+\end{enumerate}
+
+Nhờ đó, kết luận va chạm đúng tuyệt đối với dữ liệu đầu vào dạng \texttt{double} và không phụ thuộc chiều duyệt cạnh ($\overline{ab}$ hay $\overline{ba}$). Các trường hợp biên (cạnh song song mặt hộp, tiếp xúc góc, khe hẹp, thứ tự vật cản) được kiểm thử trong \repofile{tests/test\_collision.cpp} cho $d = 2, 3, 4$.
+
+\minorheading{Bộ đếm số lần kiểm tra va chạm $\Ncc$}
+Hai bộ đếm nguyên tử \texttt{stateChecks()} và \texttt{motionChecks()} tăng một đơn vị ở mỗi lời gọi \texttt{isValid} và \texttt{isMotionValid}. Chỉ số $\Ncc$ trong các bảng kết quả là tổng của hai bộ đếm này.
+
+Truy vấn \texttt{clearance} không làm thay đổi bộ đếm, nên việc đo chất lượng đường đi không làm sai lệch $\Ncc$ của thuật toán. Bộ đếm được đặt lại (\texttt{resetCounters}) giữa các lần chạy benchmark.
+
+% ----------------------------------------------------------------------------
+\subsubsection{Bộ lấy mẫu Informed \texttt{HyperellipsoidSampler<D>}}
+\label{sec:hyperellipsoid_sampler}
+
+Khi đã có lời giải với chi phí $\cbest$, chỉ những trạng thái thuộc tập informed
+\[
+  \Xinf = \{x \in \Xspace : \fhat(x) = \|x - \xstart\|_2 + \|\xgoal - x\|_2 \le \cbest\}
+\]
+mới có thể nằm trên một đường đi tốt hơn (Định lý~\ref{thm:informed_set}, Mục~\ref{sec:analysis_informed}).
+
+Về hình học, $\Xinf$ là một \textit{hyperellipsoid tròn xoay} (prolate hyperspheroid) nhận $\xstart$ và $\xgoal$ làm hai tiêu điểm, với:
+\begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+  \item Tâm $\xcenter = (\xstart + \xgoal)/2$.
+  \item Bán trục lớn $a = \cbest/2$, nằm dọc hướng $\xstart \to \xgoal$.
+  \item Có $d-1$ bán trục nhỏ bằng nhau $b = \sqrt{\cbest^2 - \cmin^2}/2$.
+\end{itemize}
+
+Nhóm tái hiện lại bộ lấy mẫu theo Thuật toán~2 của Gammell và cộng sự \cite{gammell2014informed}; phiên bản cài đặt được trình bày ở Thuật toán~\ref{alg:hyperellipsoid}. Ý tưởng của bài báo là lấy một điểm đều trong quả cầu đơn vị rồi biến đổi nó thành một điểm đều trong ellipsoid:
+\begin{equation}
+  \label{eq:informed_transform}
+  \xrand = C\, L\, \xball + \xcenter .
+\end{equation}
+Ba thành phần đầu dưới đây ($C$, $L$, $\xball$) được tái hiện đúng theo bài báo. Hai phần sau (chọn miền lấy mẫu, vị trí của goal bias) là bổ sung của nhóm khi cài đặt.
+
+\minorheading{Ma trận xoay $C \in SO(d)$}
+Đặt $a_1 = (\xgoal - \xstart)/\cmin$ là vectơ đơn vị theo hướng start--goal. Phân rã SVD $a_1 e_1^{\top} = U \Sigma V^{\top}$ cho
+\[
+  C = U \,\mathrm{diag}(1, \dots, 1, \det U \det V)\, V^{\top}.
+\]
+Hệ số cuối bảo đảm $\det C = +1$, tức $C$ là phép quay thuần, không phản xạ, và $C e_1 = a_1$.
+
+Vì hai tiêu điểm cố định nên $C$, $\xcenter$ và $\cmin$ chỉ tính một lần khi khởi tạo. Khi $\xstart = \xgoal$ ($\cmin = 0$), tập informed là một quả cầu và có thể lấy $C = I$.
+
+\minorheading{Ma trận co giãn $L$}
+Mỗi khi planner tìm được lời giải tốt hơn, nó gọi \texttt{setCost($\cbest$)} và bộ lấy mẫu cập nhật $L = \mathrm{diag}(a, b, \dots, b)$. Bài báo không bàn tới các trường hợp biên; nhóm bổ sung cách xử lý ba trường hợp đặc biệt như sau:
+\begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+  \item Khi $\cbest < \cmin$: trường hợp này chỉ có thể xuất hiện do làm tròn, và $\cbest$ được kẹp về $\cmin$ để $b$ không bao giờ là \texttt{NaN}.
+  \item Khi $\cbest = \cmin$: tập informed suy biến thành đoạn thẳng $\overline{\xstart\xgoal}$.
+  \item Khi $\cbest = \infty$ (hoặc \texttt{NaN}): chưa có lời giải, bộ lấy mẫu lấy mẫu đều trên $\Xspace$.
+\end{itemize}
+
+\minorheading{Lấy mẫu đều trong quả cầu đơn vị}
+Điểm trong quả cầu đơn vị được sinh bởi
+\[
+  \xball = u^{1/d}\, \frac{v}{\|v\|_2}, \qquad v \sim \mathcal{N}(0, I_d),\quad u \sim \mathcal{U}(0,1).
+\]
+Hướng $v/\|v\|_2$ phân bố đều trên mặt cầu do tính đối xứng cầu của phân phối chuẩn. Bán kính $u^{1/d}$ có hàm phân phối $r^d$, đúng bằng tỉ lệ thể tích của quả cầu bán kính $r$ trong quả cầu đơn vị.
+
+Ánh xạ affine \eqref{eq:informed_transform} có Jacobian hằng $|\det(CL)| = a\, b^{d-1}$, nên ảnh của phân phối đều trên quả cầu vẫn là phân phối đều trên $\Xinf$.
+
+\minorheading{Chọn miền lấy mẫu (nhóm bổ sung)}
+Ellipsoid có thể nhô ra ngoài $\Xspace$, ví dụ khi $\cbest > 100$ trên bài toán C3 4D, hoặc trên C2 ở Hình~\ref{fig:as12_demo_c2}. Phân phối cần đạt là phân phối đều trên $\Xinf \cap \Xspace$, có hai cách tương đương:
+\begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+  \item Lấy mẫu trong ellipsoid rồi loại các mẫu nằm ngoài $\Xspace$.
+  \item Lấy mẫu đều trong $\Xspace$ rồi loại các mẫu có $\fhat(x) > \cbest$.
+\end{itemize}
+Bộ lấy mẫu so sánh $\lebesgue{\Xinf} = \zetad\, a\, b^{d-1}$ với $\lebesgue{\Xspace}$ và lấy mẫu trong miền có thể tích nhỏ hơn. Nhờ vậy số lần thử kỳ vọng, bằng nghịch đảo tỉ lệ chấp nhận, luôn nhỏ.
+
+\begin{algorithm}[H]
+  \caption{Lấy mẫu informed (\texttt{HyperellipsoidSampler::sample}) \cite{gammell2014informed}}
+  \label{alg:hyperellipsoid}
+  \begin{algorithmic}[1]
+    \Require Miền $\Xspace$, $\cbest$; đã tính sẵn $\cmin$, $\xcenter$, $C \in SO(d)$ khi khởi tạo
+    \Ensure Mẫu $\xrand$ phân bố đều trên $\Xspace$ (nếu $\cbest = \infty$) hoặc trên $\Xinf \cap \Xspace$
+    \If{$\cbest = \infty$}
+      \State \Return $\mathrm{SampleUniform}(\Xspace)$
+    \EndIf
+    \State $a \gets \cbest/2$; \quad $b \gets \sqrt{\cbest^2 - \cmin^2}/2$; \quad $L \gets \mathrm{diag}(a, b, \dots, b)$ \Comment{tính lại trong \texttt{setCost}}
+    \If{$\zetad\, a\, b^{d-1} < \lebesgue{\Xspace}$} \Comment{ellipsoid nhỏ hơn hộp}
+      \Repeat
+        \State $v \sim \mathcal{N}(0, I_d)$; \quad $u \sim \mathcal{U}(0,1)$; \quad $\xball \gets u^{1/d}\, v/\|v\|_2$
+        \State $\xrand \gets C L \xball + \xcenter$
+      \Until{$\xrand \in \Xspace$}
+    \Else \Comment{hộp nhỏ hơn ellipsoid}
+      \Repeat
+        \State $\xrand \gets \mathrm{SampleUniform}(\Xspace)$
+      \Until{$\|\xrand - \xstart\|_2 + \|\xgoal - \xrand\|_2 \le \cbest$}
+    \EndIf
+    \State \Return $\xrand$
+  \end{algorithmic}
+\end{algorithm}
+
+\minorheading{Goal bias và tính công bằng khi so sánh hai planner (nhóm bổ sung)}
+\textit{Goal bias} không nằm trong Thuật toán~\ref{alg:hyperellipsoid} mà được áp dụng ở vòng lặp của planner, tại \emph{mọi} vòng lặp: với xác suất $\pgoal$ ($\pgoal = 0{,}2$ trong benchmark) mẫu là $\xgoal$, ngược lại planner gọi bộ lấy mẫu.
+
+\RRTstar{} và \IRRTstar{} dùng chung lớp \texttt{HyperellipsoidSampler}; \RRTstar{} chỉ đơn giản là không bao giờ gọi \texttt{setCost}. Trước khi có lời giải đầu tiên, bộ lấy mẫu trả về \emph{đúng} chuỗi mẫu như \texttt{UniformSampler} với cùng seed. Do đó, với cùng seed, hai planner chạy giống hệt nhau cho tới lời giải đầu tiên và chỉ khác nhau ở chiến lược lấy mẫu sau đó.
+
+Đây cũng là lý do thời gian tới lời giải đầu $\tfirst$ của hai planner không khác biệt có ý nghĩa thống kê (Mục~\ref{sec:exp_stats_gap}).
+
+% ----------------------------------------------------------------------------
+\subsubsection{Kiểm chứng và minh họa}
+\label{sec:sampler_validation}
+
+\minorheading{Kiểm thử đơn vị}
+\repofile{tests/test\_sampler.cpp} kiểm tra bộ lấy mẫu với $d = 2, 3, 4$ và $10^5$ mẫu, dung sai $0{,}01$ (lớn hơn $6\sigma$ của sai số Monte Carlo). Các tính chất được kiểm tra gồm:
+\begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+  \item Mọi mẫu thuộc $\Xinf \cap \Xspace$.
+  \item Phân phối đều: tỉ lệ mẫu thuộc nửa ellipsoid xấp xỉ $0{,}5$, tỉ lệ mẫu thuộc ellipsoid đồng dạng tỉ lệ $1/2$ xấp xỉ $0{,}5^d$.
+  \item Tần suất goal bias và tính tái lập theo seed.
+  \item Các trường hợp suy biến $\cbest = \cmin$, $\cbest < \cmin$, $\xstart = \xgoal$ và $\cbest = \texttt{NaN}$.
+\end{itemize}
+
+\minorheading{Minh họa quá trình chạy}
+Hình~\ref{fig:as12_demo} là khung hình cuối của video minh họa quá trình chạy, dựng lại từ dữ liệu cây thật của \texttt{imp\_bench} với seed và số vòng lặp cố định. Video dựng bằng \repofile{scripts/make\_demo\_videos.sh} và \repofile{analysis/animate.py}.
+
+Tập informed (đường đứt nét tím) co dần quanh đoạn $\overline{\xstart\xgoal}$ khi $\cbest$ giảm. Cây vì vậy trở nên dày đặc bên trong ellipsoid, trong khi các nhánh bên ngoài (phần lớn sinh ra trước lời giải đầu tiên) gần như không mọc thêm.
+
+Trên C2 (Hình~\ref{fig:as12_demo_c2}), phần ellipsoid phía dưới tường vẫn chứa nhiều mẫu dù đường đi qua khe phía trên. Điều này cho thấy $\Xinf$ chỉ là điều kiện \emph{cần}, không phải điều kiện đủ, để cải thiện lời giải.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[t]{0.48\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{c1_a_informed_seed7.png}
+    \caption{C1 (\texttt{c1\_a}), $\cbest = 71{,}44$, $\cmin = 70$}
+    \label{fig:as12_demo_c1}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.48\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{c2_w06_informed_seed7.png}
+    \caption{C2 (\texttt{c2\_w06}), $\cbest = 97{,}18$, $\cmin = 90$}
+    \label{fig:as12_demo_c2}
+  \end{subfigure}
+  \caption[Minh họa mở rộng cây và thu hẹp miền $\Xinf$ trên C1 và C2]{Cây của \IRRTstar{} sau khoảng $2\cdot10^4$ vòng lặp (seed 7). Đường đỏ: lời giải tốt nhất; đường đứt nét tím: biên của tập informed $\Xinf$ ứng với $\cbest$ hiện tại; chấm xanh: $\xstart$; ngôi sao: $\xgoal$.}
+  \label{fig:as12_demo}
+\end{figure}
+\fi
+
+% ----------------------------------------------------------------------------
+% PHẦN 4.3: CHỨNG MINH TẬP INFORMED & HIỆU ỨNG SỐ CHIỀU d
+% ----------------------------------------------------------------------------
+\ifpart{analysis_informed}
+\subsection{Tính bao phủ của tập Informed và Hiệu ứng số chiều \texorpdfstring{$d$}{d}}
+\label{sec:analysis_informed}
+
+Mục này gồm hai phần:
+\begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+  \item \textbf{Tái hiện lại theo bài báo:} Định lý bao phủ của tập informed cùng chứng minh, và công thức thể tích của tập informed \cite{gammell2014informed} (Mục~\ref{sec:informed_theorem} và đầu Mục~\ref{sec:informed_volume}). Chứng minh được nhóm viết lại chi tiết theo từng bước.
+  \item \textbf{Nhóm tự thực hiện:} Tính giá trị $P(d)$ cho các bài toán của nhóm (Bảng~\ref{tab:dim_probability}) và đối chiếu với chi phí đo được trong thực nghiệm (Mục~\ref{sec:informed_measured}).
+\end{itemize}
+
+% ----------------------------------------------------------------------------
+\subsubsection{Tập informed chứa mọi lời giải tốt hơn}
+\label{sec:informed_theorem}
+
+Nội dung mục này tái hiện lại kết quả lý thuyết của Gammell và cộng sự \cite{gammell2014informed}.
+
+Với mỗi trạng thái $x$, gọi $f(x)$ là chi phí của đường đi tối ưu từ $\xstart$ tới $\xgoal$ \emph{bị buộc} phải đi qua $x$. Tập các trạng thái có thể cải thiện lời giải hiện tại là
+\[
+  \{x \in \Xfree : f(x) < \cbest\}.
+\]
+Tuy nhiên $f$ phụ thuộc vào vật cản nên không tính được trước.
+
+Heuristic $\fhat(x) = \|x - \xstart\|_2 + \|\xgoal - x\|_2$ bỏ qua vật cản và là một cận dưới của $f$. Định lý sau cho thấy tập informed định nghĩa theo $\fhat$ không bỏ sót trạng thái nào có thể cải thiện lời giải.
+
+\begin{theorem}[Tính bao phủ của tập Informed \cite{gammell2014informed}]
+  \label{thm:informed_set}
+  Cho $\sigma \in \Sigmafree$ là một quỹ đạo hợp lệ từ $\xstart$ đến $\xgoal$ với chi phí $c(\sigma) \le \cbest$. Khi đó mọi trạng thái $x$ nằm trên $\sigma$ thỏa
+  \[
+    \fhat(x) = \|x - \xstart\|_2 + \|\xgoal - x\|_2 \le c(\sigma) \le \cbest,
+  \]
+  tức toàn bộ $\sigma$ nằm trong tập informed $\Xinf$.
+\end{theorem}
+
+\begin{proof}
+  Giả sử $x = \sigma(\tau)$ với $\tau \in [0,1]$. Chứng minh gồm ba bước.
+
+  \textit{Bước 1: tách quỹ đạo.}
+  Tách $\sigma$ tại $\tau$ thành hai cung: $\sigma_1 = \sigma|_{[0,\tau]}$ từ $\xstart$ tới $x$, và $\sigma_2 = \sigma|_{[\tau,1]}$ từ $x$ tới $\xgoal$. Độ dài cung có tính cộng tính nên
+  \[
+    c(\sigma) = c(\sigma_1) + c(\sigma_2).
+  \]
+
+  \textit{Bước 2: chặn dưới độ dài mỗi cung.}
+  Độ dài của một đường cong là cận trên đúng của độ dài các đường gấp khúc nội tiếp:
+  \[
+    c(\sigma_1) = \sup_{0 = t_0 < \dots < t_m = \tau} \sum_{j=1}^{m} \|\sigma(t_{j}) - \sigma(t_{j-1})\|_2 .
+  \]
+  Theo bất đẳng thức tam giác, mọi đường gấp khúc như vậy có độ dài không nhỏ hơn khoảng cách thẳng giữa hai đầu mút, $\|\sigma(\tau) - \sigma(0)\|_2$. Do đó
+  \[
+    c(\sigma_1) \ge \|x - \xstart\|_2, \qquad\text{và tương tự}\qquad c(\sigma_2) \ge \|\xgoal - x\|_2 .
+  \]
+
+  \textit{Bước 3: cộng hai bất đẳng thức.}
+  \[
+    \fhat(x) \le c(\sigma_1) + c(\sigma_2) = c(\sigma) \le \cbest,
+  \]
+  nên $x \in \Xinf$. Vì $x$ được chọn tuỳ ý trên $\sigma$, cả quỹ đạo nằm trong $\Xinf$.
+\end{proof}
+
+Lấy $\sigma$ là đường tối ưu trong số các đường đi qua $x$, ta thu được $\fhat(x) \le f(x)$, tức $\fhat$ là heuristic \textit{chấp nhận được} (admissible).
+
+\begin{corollary}
+  \label{cor:informed_optimal}
+  Nếu bài toán có lời giải tối ưu $\sigma^*$ thì $\cstar \le \cbest$, nên $\sigma^* \subset \Xinf$ với mọi giá trị $\cbest$ mà planner đạt được. Giới hạn việc lấy mẫu vào $\Xinf \cap \Xspace$ do đó không loại bỏ bất kỳ trạng thái nào của đường tối ưu, và \IRRTstar{} giữ nguyên tính tiệm cận tối ưu của \RRTstar{} \cite{karaman2011sampling, gammell2014informed}.
+\end{corollary}
+
+\minorheading{Chiều ngược lại không đúng}
+Một trạng thái $x \in \Xinf$ chưa chắc thỏa $f(x) < \cbest$, vì $\fhat$ bỏ qua vật cản. Hình~\ref{fig:as12_demo_c2} minh họa điều này: phần ellipsoid phía dưới tường thuộc $\Xinf$, nhưng mọi đường đi qua đó phải vòng qua khe và dài hơn $\cbest$.
+
+Khi vật cản buộc lời giải đi vòng xa ($\cstar \gg \cmin$), tập informed lớn và lợi ích của nó giảm theo, như phân tích ở các mục dưới đây.
+
+% ----------------------------------------------------------------------------
+\subsubsection{Thể tích tập informed và xác suất \texorpdfstring{$P(d)$}{P(d)}}
+\label{sec:informed_volume}
+
+\minorheading{Thể tích tập informed (tái hiện theo bài báo)}
+$\Xinf$ là ảnh của quả cầu đơn vị qua ánh xạ affine \eqref{eq:informed_transform} (Mục~\ref{sec:hyperellipsoid_sampler}). Vì vậy thể tích của nó bằng thể tích quả cầu đơn vị $\zetad = \pi^{d/2}/\Gamma(d/2+1)$ nhân với $|\det(CL)| = \det L = a\, b^{d-1}$:
+\begin{equation}
+  \label{eq:informed_volume}
+  \lebesgue{\Xinf}
+  = \zetad \cdot \frac{\cbest}{2} \left(\frac{\sqrt{\cbest^2 - \cmin^2}}{2}\right)^{d-1}
+  = \frac{\pi^{d/2}}{\Gamma\!\left(\frac{d}{2}+1\right)} \cdot \frac{\cbest\,\big(\cbest^2 - \cmin^2\big)^{\frac{d-1}{2}}}{2^d}.
+\end{equation}
+
+\minorheading{Xác suất mẫu đều rơi vào tập informed}
+\RRTstar{} lấy mẫu đều trên $\Xspace$. Xác suất một mẫu như vậy rơi vào tập có thể cải thiện lời giải bị chặn trên bởi
+\begin{equation}
+  \label{eq:informed_probability}
+  P(d) = \frac{\lebesgue{\Xinf \cap \Xspace}}{\lebesgue{\Xspace}} \le \frac{\lebesgue{\Xinf}}{\lebesgue{\Xspace}},
+\end{equation}
+với dấu bằng khi ellipsoid nằm trọn trong $\Xspace$.
+
+Ngược lại, mọi mẫu của \IRRTstar{} (không tính goal bias) đều rơi vào $\Xinf \cap \Xspace$. Do đó sau cùng số vòng lặp, mật độ mẫu trong vùng hữu ích của \IRRTstar{} cao gấp $1/P(d)$ lần so với \RRTstar{}.
+
+\minorheading{Giá trị trên họ bài toán C3 (nhóm tự tính)}
+Bảng~\ref{tab:dim_probability} tính \eqref{eq:informed_probability} cho kích thước chuẩn của họ bài toán C3: $\Xspace = [0,100]^d$, $\xstart = (15, 50, \dots, 50)$, $\xgoal = (85, 50, \dots, 50)$, $\cmin = 70$.
+
+Với $\cbest \le 100$, ellipsoid nằm trọn trong $\Xspace$ (bán trục lớn $a \le 50$ quanh tâm $x_1 = 50$, bán trục nhỏ $b \le 35{,}7$), nên các giá trị trong bảng là chính xác. Hàng $d = 7$ ngoại suy cùng hình học lên số chiều của tay máy Panda ở Phần mở rộng.
+
+\begin{table}[htbp]
+  \centering
+  \caption[Xác suất $P(d)$ mẫu đều rơi vào tập informed theo số chiều $d$]{Xác suất một mẫu đều rơi vào tập informed $P(d)=\lebesgue{\Xinf}/\lebesgue{\Xspace}$ theo số chiều $d$ và $\cbest$ (họ bài toán C3: $\Xspace=[0,100]^d$, $\cmin=70$; tính theo \eqref{eq:informed_volume}). Cột cuối: tỉ số $P(d)$ giữa $\cbest = 75$ và $\cbest = 100$.}
+  \label{tab:dim_probability}
+  \small
+  \begin{tabular}{@{} c r r r r @{}}
+    \toprule
+    \textbf{Số chiều $d$} & \textbf{$\cbest = 75$} & \textbf{$\cbest = 85$} & \textbf{$\cbest = 100$} & \textbf{$P_{75}/P_{100}$} \\
+    \midrule
+    2 & $0{,}159$ & $0{,}322$ & $0{,}561$ & $0{,}28$ \\
+    3 & $0{,}0285$ & $0{,}104$ & $0{,}267$ & $0{,}11$ \\
+    4 & $4{,}52 \cdot 10^{-3}$ & $0{,}0294$ & $0{,}112$ & $0{,}040$ \\
+    7 (ngoại suy) & $1{,}06 \cdot 10^{-5}$ & $3{,}94 \cdot 10^{-4}$ & $4{,}90 \cdot 10^{-3}$ & $0{,}0022$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\minorheading{Hiệu ứng số chiều}
+Theo \eqref{eq:informed_volume}, mỗi chiều thêm vào nhân $P(d)$ với đúng
+\[
+  \frac{\zeta_{d+1}}{\zetad} \cdot \frac{b}{100}.
+\]
+Hệ số này nhỏ hơn $1$ (với $\cbest \le 100$ thì $b \le 35{,}7$ và $\zeta_{d+1}/\zetad \le \pi/2$), và càng nhỏ khi $\cbest$ càng gần $\cmin$. Vì vậy $P(d)$ giảm theo cấp số nhân khi $d$ tăng.
+
+Cụ thể, với $\cbest = 85$ (lời giải dài hơn đường thẳng $21\%$), $P$ giảm từ $0{,}32$ ở 2D xuống $0{,}029$ ở 4D và $4 \cdot 10^{-4}$ ở 7D. Cột cuối cho thấy cùng một mức cải thiện chi phí ($100 \to 75$) làm $P$ co lại $3{,}5$ lần ở 2D, nhưng $25$ lần ở 4D và gần $460$ lần ở 7D.
+
+Nói cách khác, khi $d$ tăng thì \RRTstar{} lãng phí gần như toàn bộ mẫu ngoài vùng hữu ích và hội tụ chậm hẳn, trong khi \IRRTstar{} không bị ảnh hưởng bởi tỉ lệ này. Đây là lý do lấy mẫu informed được kỳ vọng có lợi nhất ở số chiều cao.
+
+% ----------------------------------------------------------------------------
+\subsubsection{Đối chiếu với kết quả thực nghiệm}
+\label{sec:informed_measured}
+
+Lập luận của bài báo gốc có thể tóm tắt như sau. \RRTstar{} rải mẫu đều trên toàn không gian, nhưng chỉ những mẫu rơi vào tập informed mới có thể giúp tìm đường ngắn hơn. Xác suất một mẫu như vậy có ích chính là $P(d)$, và theo Bảng~\ref{tab:dim_probability}, $P(d)$ giảm rất nhanh khi số chiều tăng: với $\cbest = 85$, cứ khoảng $3$ mẫu thì có $1$ mẫu có ích ở 2D, nhưng phải khoảng $2\,500$ mẫu mới có $1$ mẫu có ích ở 7D. Ngược lại, \IRRTstar{} chỉ lấy mẫu bên trong tập informed nên gần như mọi mẫu đều có ích ở bất kỳ số chiều nào. Vì vậy, số chiều càng cao thì \IRRTstar{} càng có lợi so với \RRTstar{}.
+
+Mục này do nhóm tự thực hiện, nhằm kiểm tra lập luận đó trên kết quả đo của chính nhóm.
+
+Lợi ích thực tế còn phụ thuộc vào $\cbest$ mà planner đạt được, tức phụ thuộc vào việc vật cản đẩy $\cstar$ xa $\cmin$ tới đâu.
+
+Bảng~\ref{tab:informed_measured} tính $P(d)$ tại trung vị $\cbest$ cuối của \IRRTstar{} trên các bài toán C3 (50 seed mỗi bài toán, Mục~\ref{sec:exp_results}). Khi ellipsoid nhô ra ngoài $\Xspace$ (4D, $\cbest > 100$), $P$ được ước lượng theo \eqref{eq:informed_probability} bằng Monte Carlo với $10^6$ điểm.
+
+\begin{table}[htbp]
+  \centering
+  \caption[Xác suất $P(d)$ tại chi phí đo được trên các bài toán C3]{$P(d)$ tại trung vị chi phí cuối của \IRRTstar{} trên họ bài toán C3 và so sánh chi phí trung vị với \RRTstar{} (kiểm định Mann--Whitney U hai phía, $n = 50$ mỗi nhóm). $1/P$ là hệ số tăng mật độ mẫu trong $\Xinf$ của \IRRTstar{} so với lấy mẫu đều.}
+  \label{tab:informed_measured}
+  \small
+  \begin{tabular}{@{} l r r r r r @{}}
+    \toprule
+    \textbf{Bài toán} & \textbf{$\cbest$ \IRRTstar{}} & \textbf{$P(d)$} & \textbf{$1/P$} & \textbf{$\cbest$ \RRTstar{}} & \textbf{$p$-value} \\
+    \midrule
+    \texttt{c3\_2d\_a} & $73{,}60$ & $0{,}132$ & $7{,}6$ & $73{,}70$ & $< 10^{-17}$ \\
+    \texttt{c3\_2d\_b} & $73{,}08$ & $0{,}120$ & $8{,}3$ & $73{,}16$ & $< 10^{-17}$ \\
+    \texttt{c3\_3d\_a} & $76{,}33$ & $0{,}037$ & $27$ & $81{,}22$ & $< 10^{-17}$ \\
+    \texttt{c3\_3d\_b} & $76{,}33$ & $0{,}037$ & $27$ & $81{,}24$ & $< 10^{-17}$ \\
+    \texttt{c3\_4d\_a} & $116{,}07$ & $0{,}281$ & $3{,}6$ & $117{,}04$ & $0{,}61$ \\
+    \texttt{c3\_4d\_b} & $116{,}13$ & $0{,}281$ & $3{,}6$ & $117{,}34$ & $0{,}56$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\minorheading{Nhận xét theo số chiều}
+\begin{itemize}[leftmargin=1.5em, itemsep=4pt]
+  \item \textbf{2D:} $P \approx 0{,}13$, \IRRTstar{} tập trung mẫu gấp khoảng $8$ lần. Chênh lệch chi phí có ý nghĩa thống kê nhưng chỉ khoảng $0{,}1$, vì trong 2D lấy mẫu đều đã phủ đủ dày để \RRTstar{} cũng tiến sát tối ưu trong ngân sách $2$\,s.
+  \item \textbf{3D:} Lời giải chỉ dài hơn $\cmin$ khoảng $9\%$, nên $\Xinf$ chỉ chiếm $3{,}7\%$ không gian và \IRRTstar{} tập trung mẫu gấp $27$ lần. Đây là nơi lợi ích thể hiện rõ nhất: \IRRTstar{} đạt $76{,}33$ so với $81{,}2$ của \RRTstar{}, khác biệt có ý nghĩa thống kê.
+  \item \textbf{4D:} Vật cản lớn ở giữa buộc lời giải đi vòng ($\cbest \approx 116 \approx 1{,}66\,\cmin$), nên ellipsoid dài hơn cả hộp theo trục chính và $\Xinf$ vẫn chiếm $28\%$ không gian. Hệ số tập trung chỉ còn $3{,}6$ và khác biệt chi phí giữa hai planner không còn ý nghĩa thống kê ($p \approx 0{,}6$).
+
+  Độ phân tán lớn (IQR $\approx 14$ ở cả hai planner) gợi ý rằng các seed dừng ở những lớp đồng luân khác nhau quanh vật cản. Một tập informed lớn như vậy không đủ hẹp để giúp planner chuyển sang lớp đồng luân tốt hơn.
+\end{itemize}
+
+\minorheading{Kết luận}
+Kết quả của mục này có thể tóm tắt thành hai ý.
+
+\textit{Thứ nhất, lập luận của bài báo được xác nhận.} Bảng~\ref{tab:dim_probability} cho thấy số chiều càng cao thì tỉ lệ mẫu có ích của \RRTstar{} càng nhỏ. Đây là lý do \RRTstar{} hội tụ chậm hẳn ở 3D và 4D.
+
+\textit{Thứ hai, lợi thế của \IRRTstar{} còn phụ thuộc vào độ dài lời giải hiện tại.} Tỉ số $\cbest/\cmin$ cho biết đường đi hiện tại dài gấp bao nhiêu lần đường thẳng nối $\xstart$ và $\xgoal$. Tỉ số này quyết định hyperellipsoid ``mập'' hay ``gầy'':
+\begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+  \item Khi $\cbest/\cmin$ gần $1$ (đường đi gần như thẳng), hyperellipsoid rất gầy và chỉ chiếm một phần nhỏ không gian. \IRRTstar{} khi đó dồn mẫu vào một vùng hẹp nên có lợi rất lớn. Ví dụ ở bài toán 3D, $\cbest/\cmin \approx 1{,}09$, hyperellipsoid chỉ chiếm $3{,}7\%$ không gian, \IRRTstar{} dồn mẫu gấp $27$ lần và cho chi phí tốt hơn rõ rệt.
+  \item Khi $\cbest/\cmin$ lớn (vật cản buộc đường đi vòng xa), hyperellipsoid mập và vẫn chiếm phần lớn không gian. Giới hạn vùng lấy mẫu vào hyperellipsoid khi đó gần như không thu hẹp được gì. Ví dụ ở bài toán 4D, $\cbest/\cmin \approx 1{,}66$, hyperellipsoid vẫn chiếm $28\%$ không gian, \IRRTstar{} chỉ dồn mẫu gấp $3{,}6$ lần và không còn khác biệt có ý nghĩa với \RRTstar{}.
+\end{itemize}
+
+Như vậy, lấy mẫu informed phát huy tác dụng mạnh nhất khi không gian có nhiều chiều \emph{và} đã tìm được một lời giải gần với đường thẳng. Nguyên nhân của hạn chế còn lại là heuristic $\fhat$ chỉ dùng khoảng cách Euclid và bỏ qua vật cản. Đây cũng là động lực cho các thuật toán sau này dùng heuristic có tính đến vật cản, như \BITstar{} \cite{gammell2015bitstar} và \AITstar{} \cite{strub2022aitstar}.
+\fi

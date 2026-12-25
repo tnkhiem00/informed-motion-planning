@@ -1,0 +1,413 @@
+% ============================================================================
+% sections/khiem.tex — Phần viết của Khiêm (AS21 + Khung AS17)
+% Các mảnh: intro, problem, algo_ds, analysis_complexity, analysis_profiling,
+%           ext_core_improvements, conclusion, appendix
+% ============================================================================
+
+% ----------------------------------------------------------------------------
+% PHẦN 1: GIỚI THIỆU (INTRODUCTION)
+% ----------------------------------------------------------------------------
+\ifpart{intro}
+Lập kế hoạch chuyển động (\textit{motion planning}) là bài toán nền tảng trong robot học và tự động hóa, yêu cầu tìm một quỹ đạo liên tục, không va chạm nối trạng thái xuất phát tới trạng thái đích trong không gian cấu hình liên tục $\Xspace \subseteq \R^d$. Với robot di động trên mặt phẳng, số chiều thường nhỏ ($d = 2, 3$); tuy nhiên, khi mở rộng sang robot công nghiệp nhiều bậc tự do như cánh tay Franka Emika Panda ($d = 7$), thể tích không gian tìm kiếm và cấu trúc tập vật cản $\Xobs$ trở nên phức tạp nhanh chóng, khiến các phương pháp chỉ đảm bảo tính khả thi (\textit{feasibility}) lẫn tối ưu độ dài đều đối mặt với rào cản tính toán nghiêm trọng.
+
+Trong lịch sử nghiên cứu, các thuật toán lập kế hoạch chuyển động có thể được phân thành ba nhóm chính:
+\begin{enumerate}[leftmargin=1.5em, itemsep=2pt]
+  \item \textbf{Phương pháp hình học chính xác (\textit{Exact / Combinatorial Methods}):} như \textit{Visibility Graph} hay \textit{Cell Decomposition}. Các phương pháp này đầy đủ và có thể tìm nghiệm tối ưu chính xác trong không gian 2D đa giác, song đòi hỏi biểu diễn tường minh biên tập vật cản trong không gian cấu hình và có chi phí tăng theo hàm mũ của số chiều $d$.
+  \item \textbf{Phương pháp rời rạc hóa lưới (\textit{Grid-based Search}):} áp dụng tìm kiếm đồ thị như Dijkstra hoặc A$^*$ trên lưới đều. Tuy dễ cài đặt và bảo đảm tối ưu theo độ phân giải lưới, số lượng ô nhớ và trạng thái cần duyệt bùng nổ theo $O((1/\delta)^d)$ khi bước lưới $\delta$ nhỏ hoặc $d \ge 4$.
+  \item \textbf{Phương pháp lấy mẫu ngẫu nhiên (\textit{Sampling-based Motion Planning}):} tránh xây dựng tường minh $\Xobs$ bằng cách sử dụng bộ kiểm tra va chạm dạng hộp đen trên các mẫu ngẫu nhiên. Thế hệ đầu gồm RRT \cite{lavalle1998rrt} và biến thể hai hướng \RRTConnect{} \cite{kuffner2000rrtconnect} có khả năng tìm đường đầu tiên rất nhanh nhưng không đảm bảo chất lượng nghiệm. Karaman và Frazzoli \cite{karaman2011sampling} đưa ra \RRTstar{}, thuật toán đầu tiên đạt tính \textit{tiệm cận tối ưu} (\textit{asymptotic optimality}) nhờ kết nối lại cục bộ (\textit{rewire}) với bán kính $\rn$ thu hẹp theo $n$. Tiếp đó, \IRRTstar{} \cite{gammell2014informed} thu hẹp việc lấy mẫu trực tiếp vào \textit{hyperellipsoid} (siêu elip) chấp nhận được ngay khi có lời giải đầu tiên để tăng tốc độ hội tụ ở số chiều cao. Các hướng nghiên cứu gần đây tiếp tục mở rộng sang tìm kiếm heuristic theo lô như \BITstar{} \cite{gammell2015bitstar}, tìm kiếm hai chiều bất đối xứng \AITstar{}/\EITstar{} \cite{strub2022aitstar}, và thậm chí loại bỏ hoàn toàn cấu trúc láng giềng gần nhất trên đồ thị đầy đủ kết hợp kiểm tra va chạm vector hóa SIMD trong \FCITstar{} \cite{wilson2025fcitstar}.
+\end{enumerate}
+
+Báo cáo này giải quyết ba câu hỏi nghiên cứu cốt lõi:
+\begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+  \item \textbf{RQ1 (Hội tụ và số chiều):} \IRRTstar{} cải thiện chi phí, độ trơn, bộ nhớ và \textit{optimality gap} như thế nào so với \RRTstar{} và baseline \RRTConnect{} khi mật độ vật cản, độ rộng khe hẹp và số chiều $d \in \{2, 3, 4\}$ thay đổi?
+  \item \textbf{RQ2 (Lý thuyết so với thực đo):} Độ phức tạp trung bình mỗi vòng lặp gắn với bán kính $\rn$ và \texttt{kd-tree} trong lý thuyết ($O(\log n)$) phản ánh ra sao trên đồ thị log--log thực nghiệm và hồ sơ CPU profiling (\texttt{perf})?
+  \item \textbf{RQ3 (Nút thắt ở 7-DoF):} Khi chuyển từ môi trường hộp AABB 2D--4D sang cánh tay robot Panda 7-DoF trên MotionBenchMaker \cite{chamzas2022motionbenchmaker}, tương quan giữa kiểm tra va chạm (\textit{collision checking}) và cấu trúc láng giềng gần nhất thay đổi như thế nào?
+\end{itemize}
+
+\paragraph{Phạm vi tự cài đặt và tách bạch hạ tầng.}
+Toàn bộ phần lõi của hệ thống Phần I được nhóm tự cài đặt từ đầu bằng C++17 (không sử dụng mã nguồn \RRTstar{}/\IRRTstar{} có sẵn trong OMPL): cấu trúc chỉ mục không gian \texttt{KdTree<D>}, cấu trúc cây tìm kiếm \texttt{Tree<D>}, bộ kiểm tra va chạm đoạn thẳng chính xác \texttt{CollisionChecker<D>} kèm bộ đo chất lượng quỹ đạo, bộ lấy mẫu trực tiếp \texttt{HyperellipsoidSampler<D>}, khung thuật toán \RRTstar{}/\IRRTstar{} và công cụ tính nghiệm tối ưu 2D chính xác \texttt{imp\_optimal} (Visibility Graph + Dijkstra). Các thư viện hạ tầng bên ngoài chỉ đảm nhiệm vai trò chuẩn hóa và đối chiếu gồm \textbf{Eigen3} (đại số tuyến tính), \textbf{OMPL} \cite{sucan2012ompl} (chỉ dùng cho baseline \RRTConnect{} gọi chung \texttt{CollisionChecker} của nhóm), và \textbf{VAMP} \cite{thomason2024vamp} (chỉ dùng cho phần mở rộng tái hiện thực nghiệm \FCITstar{} trên Panda 7-DoF ở Phần~\ref{sec:extensions}).
+
+\paragraph{Bố cục báo cáo.}
+Phần~\ref{sec:problem} phát biểu hình thức bài toán, độ khó $\mathrm{PSPACE}$-hard và thống nhất ký hiệu chung. Phần~\ref{sec:algorithms} trình bày chi tiết các module lõi và quy trình tinh chỉnh tham số. Phần~\ref{sec:analysis} phân tích lý thuyết (độ phức tạp $O(\log n)$, tập Informed, tính đúng đắn, PC vs AO) kèm kiểm chứng thực nghiệm log--log và CPU profiling. Phần~\ref{sec:experiments} mô tả thiết kế benchmark 3 lớp, nghiên cứu ablation và kết quả thống kê/optimality gap. Phần~\ref{sec:extensions} trình bày phần mở rộng \FCITstar{} trên Panda 7-DoF và đề xuất cải tiến kỹ thuật cho hệ thống lõi. Cuối cùng, Phần~\ref{sec:conclusion} tổng kết hạn chế và hướng phát triển, tiếp theo là Tài liệu tham khảo và các Phụ lục (phân công, đóng góp, khai báo AI và hướng dẫn tái lập).
+\fi
+
+% ----------------------------------------------------------------------------
+% PHẦN 2: PHÁT BIỂU BÀI TOÁN & ĐỘ PHỨC TẠP
+% ----------------------------------------------------------------------------
+\ifpart{problem}
+\subsection{Định nghĩa hình thức bài toán lập kế hoạch chuyển động tối ưu}
+\label{sec:problem_formulation}
+
+Theo cách phát biểu chuẩn của Karaman và Frazzoli \cite{karaman2011sampling}, bài toán lập kế hoạch chuyển động tối ưu trong không gian cấu hình liên tục được định nghĩa như sau.
+
+\begin{definition}[Bài toán lập kế hoạch chuyển động tối ưu]
+  Cho không gian trạng thái bị chặn $\Xspace \subseteq \R^d$ (trong Phần I là siêu hộp $\Xspace = [0, 100]^d$, $d \in \{2, 3, 4\}$), tập vật cản $\Xobs \subset \Xspace$ là hợp hữu hạn của $M$ siêu hộp song song trục (AABB), và không gian tự do $\Xfree = \Xspace \setminus \Xobs$. Cho trạng thái xuất phát $\xstart \in \Xfree$ và tập đích $\Xgoal \subseteq \Xfree$ (trong cài đặt lõi, $\Xgoal = \{\xgoal\}$ là một trạng thái đích duy nhất có thể kết nối trực tiếp khi nằm trong bán kính $\eta$). Một hàm liên tục $\sigma : [0, 1] \to \Xfree$ là một \emph{quỹ đạo hợp lệ} nếu $\sigma(0) = \xstart$ và $\sigma(1) \in \Xgoal$. Ký hiệu $\Sigmafree$ là tập tất cả các quỹ đạo hợp lệ.
+
+  Với hàm chi phí là độ dài đường cong Euclid $c(\sigma) = \mathrm{Length}(\sigma)$, bài toán tìm quỹ đạo tối ưu yêu cầu xác định $\sigma^* \in \Sigmafree$ sao cho:
+  \begin{equation}
+    \sigma^* = \arg\min_{\sigma \in \Sigmafree} c(\sigma), \qquad \cstar = c(\sigma^*).
+    \label{eq:optimal_mp}
+  \end{equation}
+  Nếu $\Sigmafree = \emptyset$ thì bài toán không có lời giải (quy ước $\cstar = +\infty$).
+\end{definition}
+
+Trên thực tế, các thuật toán lấy mẫu xuất ra quỹ đạo dạng đường gấp khúc rời rạc gồm dãy đỉnh $(q_0, q_1, \dots, q_m)$ với $q_0 = \xstart$ và $q_m = \xgoal$, trong đó mỗi đoạn thẳng $q_{i-1}q_i$ đều nằm trọn trong $\Xfree$. Dựa trên cài đặt trong \texttt{include/imp/path\_metrics.hpp}, chúng tôi định lượng chất lượng quỹ đạo bằng ba tiêu chí bắt buộc:
+\begin{enumerate}[leftmargin=1.5em, itemsep=2pt]
+  \item \textbf{Độ dài quỹ đạo (\textit{Path Length}):}
+  \[
+    c(\sigma) = \sum_{i=1}^{m} \|q_i - q_{i-1}\|_2.
+  \]
+  \item \textbf{Khoảng cách an toàn tối thiểu ($\clearance$):} khoảng cách Euclid ngắn nhất từ quỹ đạo tới biên vật cản gần nhất. Trong cài đặt, $\clearance$ được lấy giá trị nhỏ nhất của hàm khoảng cách tới tập hộp $\Xobs$ tại mọi đỉnh $q_i$ và tại các điểm nội suy chia đều trên từng đoạn $q_{i-1}q_i$ với số khoảng $s_i = \max\{1, \lceil \|q_i - q_{i-1}\|_2 / \delta_{\mathrm{clr}} \rceil\}$ (cấu hình thực nghiệm dùng $\delta_{\mathrm{clr}} = 0{,}2$).
+  \item \textbf{Độ trơn ($\smoothness$):} tổng bình phương góc ngoặt tại các đỉnh trong của quỹ đạo:
+  \[
+    \smoothness(\sigma) = \sum_{i=1}^{m-1} \theta_i^2, \qquad
+    \theta_i = \arccos\!\left(\mathrm{clip}\!\left(\frac{u_i \cdot v_i}{\|u_i\|_2 \|v_i\|_2}, -1, 1\right)\right),
+  \]
+  trong đó $u_i = q_i - q_{i-1}$ và $v_i = q_{i+1} - q_i$ (bỏ qua các đỉnh suy biến có $\|u_i\|_2 \|v_i\|_2 \le 10^{-12}$). Giá trị $\smoothness$ càng nhỏ biểu thị đường đi càng ít gãy khúc.
+\end{enumerate}
+
+\subsection{Độ khó tính toán \texorpdfstring{$\mathrm{PSPACE}$-hard}{PSPACE-hard}}
+\label{sec:problem_pspace}
+
+Về mặt lý thuyết độ phức tạp, bài toán lập kế hoạch chuyển động tổng quát đã được chứng minh là rất khó ngay cả khi chỉ yêu cầu tìm một đường đi khả thi bất kỳ. Reif \cite{reif1979complexity} chứng minh bài toán \textit{Generalized Mover's Problem} (tìm chuyển động không va chạm cho một vật thể đa diện nối khớp nhiều bậc tự do trong không gian 3D có vật cản đa diện) là $\mathrm{PSPACE}$-hard. Tiếp sau đó, Hopcroft, Schwartz và Sharir \cite{hopcroft1984complexity} tiếp tục chứng minh độ khó $\mathrm{PSPACE}$-hard ngay cả với \textit{Warehouseman's Problem}---bài toán di chuyển nhiều vật thể hình chữ nhật độc lập chỉ tịnh tiến trong phòng hình chữ nhật 2D.
+
+Hệ quả trực tiếp là chưa có thuật toán chính xác nào chạy trong thời gian đa thức theo số chiều cấu hình $d$ (trừ khi $\mathrm{P} = \mathrm{PSPACE}$). Các thuật toán chính xác dựa trên phân rã đại số/hình học (như phân rã tế bào trụ hay thuật toán lộ trình của Canny) đều có chi phí tăng theo hàm mũ của $d$, còn rời rạc hóa lưới cũng bùng nổ số đỉnh theo $(1/\delta)^d$. Chính rào cản này thúc đẩy việc chuyển sang các thuật toán lấy mẫu ngẫu nhiên: thay vì đảm bảo tuyệt đối trong thời gian hữu hạn, ta hướng tới \textit{tính đầy đủ xác suất} (\textit{probabilistic completeness}) và \textit{tính tiệm cận tối ưu} (\textit{asymptotic optimality}) khi số mẫu $n \to \infty$ (phân tích chi tiết tại Phần~\ref{sec:analysis_correctness}).
+
+\subsection{Bảng ký hiệu chung}
+\label{sec:notation}
+
+Bảng~\ref{tab:notation} thống nhất toàn bộ ký hiệu toán học và ký hiệu chỉ số thực nghiệm được sử dụng xuyên suốt báo cáo.
+
+\begin{table}[H]
+  \centering
+  \caption[Bảng ký hiệu toán học và thực nghiệm chung]{Bảng ký hiệu toán học và thực nghiệm dùng chung trong toàn báo cáo.}
+  \label{tab:notation}
+  \small
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabularx}{\linewidth}{@{} l l L @{}}
+    \toprule
+    \textbf{Ký hiệu} & \textbf{Nhóm} & \textbf{Ý nghĩa} \\
+    \midrule
+    $d$ & Bài toán & Số chiều không gian cấu hình ($d \in \{2,3,4\}$ ở Phần I; $d=7$ ở Panda Phần II). \\
+    $\Xspace, \Xobs, \Xfree$ & Bài toán & Không gian trạng thái ($\Xspace \subseteq \R^d$), tập vật cản và không gian tự do ($\Xspace \setminus \Xobs$). \\
+    $\xstart, \xgoal, \Xgoal$ & Bài toán & Trạng thái xuất phát, trạng thái đích và tập vùng đích. \\
+    $\sigma, \Sigmafree$ & Bài toán & Quỹ đạo liên tục hợp lệ và tập mọi quỹ đạo hợp lệ từ $\xstart$ đến $\Xgoal$. \\
+    $c(\sigma), \cstar$ & Chi phí & Độ dài Euclid của quỹ đạo $\sigma$ và chi phí tối ưu toàn cục. \\
+    $\cmin, \cbest$ & Chi phí & Cận dưới thẳng $\|\xgoal - \xstart\|_2$ và chi phí lời giải hợp lệ tốt nhất hiện tại. \\
+    $T=(V,E), n=|V|$ & Cây & Cây tìm đường gồm tập đỉnh $V$, tập cạnh $E$ và số nút hiện tại $n$. \\
+    $g(v)$ & Cây & Chi phí tích lũy (\textit{cost-to-come}) từ gốc $\xstart$ tới đỉnh $v$ trên cây $T$. \\
+    $\eta, \pgoal$ & Tham số & Bước mở rộng tối đa (\textit{step size}, $\eta=2{,}0$) và xác suất \textit{goal bias} ($\pgoal=0{,}2$). \\
+    $\rn, \gammastar, \gammafac$ & Tham số & Bán kính láng giềng $\rn = \min\{\gamma (\log n / n)^{1/d}, \eta\}$ với $\gamma = \gammafac \gammastar$ ($\gammafac=1{,}1$). \\
+    $\zetad, \lebesgue{\cdot}$ & Hình học & Thể tích quả cầu đơn vị $d$-chiều $\pi^{d/2}/\Gamma(d/2+1)$ và độ đo Lebesgue. \\
+    $\fhat(x), \Xinf$ & Informed & Heuristic $\fhat(x)=\|x-\xstart\|_2+\|\xgoal-x\|_2$ và tập Informed $\{x \in \Xspace : \fhat(x) \le \cbest\}$. \\
+    $a, b, \xcenter$ & Informed & Bán trục lớn $a=\cbest/2$, bán trục nhỏ $b=\sqrt{\cbest^2-\cmin^2}/2$, tâm $(\xstart+\xgoal)/2$. \\
+    $C, L, \xball$ & Informed & Ma trận xoay $C \in SO(d)$, ma trận tỉ lệ $L$, mẫu đều trong quả cầu đơn vị $d$-chiều. \\
+    $P(d)$ & Informed & Xác suất mẫu đều rơi vào tập Informed: $\lebesgue{\Xinf}/\lebesgue{\Xspace}$. \\
+    $\optgap$ & Đánh giá & Khoảng cách tối ưu tương đối trên 2D: $(c_{\mathrm{alg}} - \cstar)/\cstar$. \\
+    $\clearance, \smoothness$ & Đánh giá & Khoảng cách an toàn tối thiểu tới vật cản và tổng bình phương góc ngoặt $\sum \theta_i^2$. \\
+    $\Ncc, \Nnodes, \Mpeak$ & Tài nguyên & Số lần kiểm tra va chạm, số nút mở rộng và bộ nhớ đỉnh (\texttt{peak\_memory\_kb}). \\
+    $\tfirst, \IQR, \CI$ & Thống kê & Thời gian tới lời giải đầu, khoảng tứ phân vị ($Q_{75}-Q_{25}$), khoảng tin cậy 95\%. \\
+    $U, p$ & Thống kê & Thống kê kiểm định phi tham số Mann--Whitney U và giá trị $p$-value hai phía. \\
+    $\tcc, \ttotal, \ccfrac$ & Mở rộng & Thời gian kiểm tra va chạm, tổng thời gian chạy và tỷ trọng $\ccfrac = \tcc/\ttotal$. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+\clearpage
+\fi
+
+% ----------------------------------------------------------------------------
+% PHẦN 3.1: CẤU TRÚC DỮ LIỆU CỐT LÕI (KD-TREE & TREE)
+% ----------------------------------------------------------------------------
+\ifpart{algo_ds}
+\subsection{Cấu trúc dữ liệu cốt lõi: \texttt{kd-tree} và \texttt{Tree}}
+\label{sec:algo_ds}
+
+Hai cấu trúc dữ liệu nền tảng quyết định hiệu năng vòng lặp của \RRTstar{} và \IRRTstar{} là chỉ mục không gian \texttt{KdTree<D>} (phục vụ truy vấn láng giềng gần nhất và lân cận theo bán kính) và cây tìm kiếm \texttt{Tree<D>} (lưu quan hệ cha--con cùng chi phí tích lũy $g(v)$). Cả hai được thiết kế dạng mẫu C++ theo số chiều biên dịch tĩnh $D \in \{2, 3, 4\}$ nhằm giúp trình biên dịch mở vòng lặp và tối ưu hóa trực tiếp vector trạng thái \texttt{State<D>}.
+
+\paragraph{Chỉ mục không gian \texttt{KdTree<D>} (\texttt{include/imp/kdtree.hpp}).}
+Cây $k$-d \cite{bentley1975kdtree} được lưu trên một mảng phẳng duy nhất \texttt{std::vector<Node> nodes\_} thay vì cấp phát rời rạc trên heap, trong đó mỗi nút gồm tọa độ \texttt{p}, chỉ số định danh \texttt{id} (trùng với chỉ số trong \texttt{Tree<D>}), và hai chỉ số nguyên \texttt{left}, \texttt{right} (giá trị $-1$ cho con rỗng). Thiết kế này giúp giảm chi phí cấp phát động và cải thiện tính cục bộ bộ nhớ đệm khi duyệt cây. Tại độ sâu $l$, trục phân chia được chọn luân phiên theo $a = l \bmod D$. Hai truy vấn không gian đều sử dụng \emph{bình phương khoảng cách Euclid} để tránh gọi hàm căn bậc hai không cần thiết:
+\begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+  \item \textbf{\texttt{nearest(q)} (\texttt{nearestRec}):} luôn đi vào nhánh gần \texttt{nearSide} chứa $q[a]$ trước nhằm sớm thu nhỏ cận trên bình phương khoảng cách tốt nhất \texttt{best2}; nhánh còn lại \texttt{farSide} chỉ được duyệt khi siêu phẳng phân chia còn cắt siêu cầu tìm kiếm, tức $(q[a] - p[a])^2 < \text{best2}$.
+  \item \textbf{\texttt{near(q, r)} (\texttt{nearRec}):} ghi nhận mọi nút có $\|p - q\|_2^2 \le r^2$ vào vector đầu ra \texttt{out} được tái sử dụng giữa các vòng lặp (chỉ gọi \texttt{out.clear()}); nhánh xa \texttt{farSide} được cắt tỉa ngay khi $|q[a] - p[a]| > r$.
+\end{itemize}
+
+\paragraph{Chèn trực tuyến và tái cân bằng định kỳ (\textit{periodic rebuild}).}
+Trong \RRTstar{}, các đỉnh mới được chèn liên tục từng phần tử một; nếu chỉ nối lá trực tuyến mà không tái cân bằng, cây có thể bị lệch độ sâu theo chuỗi lấy mẫu (đặc biệt khi \IRRTstar{} co dần vùng lấy mẫu quanh đường tối ưu). Thay vì cài đặt cây cân bằng phức tạp, \texttt{KdTree<D>} áp dụng chiến lược \textit{tái cân bằng theo lịch nhân đôi}: khi tổng số nút đạt \texttt{size()} $\ge 2 \cdot$ \texttt{last\_rebuild\_size\_}, toàn bộ mảng nút được hoán đổi sang vùng nhớ tạm \texttt{tmp} và dựng lại bằng hàm đệ quy \texttt{build}. Tại mỗi mức, \texttt{std::nth\_element} phân hoạch mảng quanh vị trí trung vị $\mathrm{mid} = \mathrm{lo} + (\mathrm{hi} - \mathrm{lo})/2$ theo trục $a = l \bmod D$, sau đó chèn nút trung vị trước khi đệ quy sang hai nửa. Ngay sau mỗi lần \texttt{rebuild}, cây đạt độ cân bằng hoàn toàn với độ sâu $\lfloor \log_2 n \rfloor + 1$ và bất biến phân hoạch theo trung vị. Vì một lần dựng lại cây cỡ $m$ thỏa hệ thức truy hồi $T(m) = 2T(m/2) + \Theta(m) = \Theta(m \log m)$ (theo chi phí trung bình tuyến tính của \texttt{std::nth\_element}), tổng chi phí rebuild qua $n$ phép chèn là
+\[
+  \sum_{j=1}^{\lfloor \log_2 n \rfloor} \Theta(2^j \cdot j) = \Theta(n \log n),
+\]
+tương ứng chi phí \emph{khấu hao} (\textit{amortized}) chỉ $O(\log n)$ cho mỗi lần chèn.
+
+\paragraph{Cây tìm kiếm \texttt{Tree<D>} (\texttt{include/imp/tree.hpp}).}
+\texttt{Tree<D>} lưu trữ thông tin theo bố cục mảng song song (\textit{Structure of Arrays}) gồm \texttt{state\_}, \texttt{parent\_}, \texttt{cost\_} và \texttt{children\_}, đánh chỉ số liên tiếp từ $0$ (nút gốc $\xstart$, có $\texttt{parent\_[0]} = -1$ và $\texttt{cost\_[0]} = 0$). Bố cục này khớp trực tiếp 1--1 với trường \texttt{id} trong \texttt{KdTree<D>}, cho phép truy cập trạng thái, cha và chi phí $g(v)$ trong thời gian $O(1)$. Khi thêm lá mới qua \texttt{add(q, parent)}, chi phí được tính tức thì bằng $g(\text{parent}) + \|q - \text{state}(\text{parent})\|_2$. Thao tác quan trọng nhất phục vụ bước \texttt{Rewire} là \texttt{changeParent(v, newParent, newCost)}:
+\begin{enumerate}[leftmargin=1.5em, itemsep=2pt]
+  \item Ở chế độ \textit{debug}, hàm kiểm tra chống chu trình bằng cách lần ngược từ \texttt{newParent} về gốc để đảm bảo $v$ không phải là tổ tiên của \texttt{newParent} (ở chế độ \textit{release}, điều kiện cải thiện chi phí của \RRTstar{} bảo đảm tính không chu trình).
+  \item Gỡ $v$ khỏi danh sách con \texttt{children\_[parent\_[v]]} (bằng \texttt{std::find} + \texttt{erase}), gán cha mới và thêm $v$ vào \texttt{children\_[newParent]}.
+  \item Tính độ lệch chi phí $\Delta g = \text{newCost} - g(v)$ và lan truyền phép cộng $g(u) \leftarrow g(u) + \Delta g$ xuống $v$ cùng toàn bộ hậu duệ bằng duyệt \textbf{DFS không đệ quy} dùng \texttt{std::vector<int> stack}. Thiết kế lặp tránh hoàn toàn nguy cơ tràn ngăn xếp (\textit{stack overflow}) khi cây đạt hàng trăm nghìn nút và độ sâu nhánh lớn trong không gian 4D.
+\end{enumerate}
+Cuối cùng, hàm \texttt{pathToRoot(v)} truy ngược liên kết \texttt{parent\_} từ đỉnh $v$ về gốc để phục vụ việc khôi phục quỹ đạo tốt nhất mỗi khi $c_{\mathrm{best}}$ được cập nhật.
+\fi
+
+% ----------------------------------------------------------------------------
+% PHẦN 4.1: BÁN KÍNH r_n & ĐỘ PHỨC TẠP THỜI GIAN / BỘ NHỚ
+% ----------------------------------------------------------------------------
+\ifpart{analysis_complexity}
+\subsection{Bán kính \texorpdfstring{$\rn$}{rn}, số láng giềng \texorpdfstring{$O(\log n)$}{O(log n)} và độ phức tạp mỗi vòng lặp}
+\label{sec:analysis_complexity}
+
+Trong \RRTstar{} và \IRRTstar{}, hai bước \texttt{ChooseParent} và \texttt{Rewire} đều duyệt qua tập láng giềng $\Xnear$ nằm trong siêu cầu $B_{\rn}(\xnew)$ bán kính $\rn = \min\{\gamma (\log n / n)^{1/d}, \eta\}$, với $\gamma = \gammafac \gammastar$ và hằng số lý thuyết $\gammastar = \bigl(2(1 + 1/d)\,\lebesgue{\Xfree}/\zetad\bigr)^{1/d}$ theo Karaman và Frazzoli \cite{karaman2011sampling} (trong cài đặt lõi, $\lebesgue{\Xfree}$ được thay bằng cận trên an toàn $\lebesgue{\Xspace}$, xem lưu ý phía dưới). Tính khả thi thực tế của thuật toán dựa trực tiếp vào việc bán kính $\rn$ thu hẹp vừa đủ nhanh để giữ số láng giềng kỳ vọng tăng chỉ theo lô-ga-rít của $n$.
+
+\begin{lemma}[Số láng giềng kỳ vọng trong bán kính $\rn$]
+  \label{lem:expected_neighbors}
+  Giả sử $n - 1$ đỉnh hiện tại của cây (trừ đỉnh mới) được lấy mẫu độc lập và phân bố đều trên $\Xfree$ với $0 < \lebesgue{\Xfree} < \infty$. Khi sử dụng bán kính $\rn = \min\{\gamma (\log n / n)^{1/d}, \eta\}$, kỳ vọng số láng giềng thỏa mãn:
+  \[
+    \mathbb{E}[|\Xnear|] \le \frac{\zetad \gamma^d}{\lebesgue{\Xfree}} \log n = O(\log n).
+  \]
+\end{lemma}
+
+\begin{proof}
+  Do $\rn \le \gamma (\log n / n)^{1/d}$, thể tích Lebesgue của siêu cầu truy vấn $d$-chiều $B_{\rn}(\xnew)$ bị chặn trên bởi:
+  \[
+    \lebesgue{B_{\rn}(\xnew)} = \zetad \rn^d \le \zetad \gamma^d \frac{\log n}{n}.
+  \]
+  Gọi $I_j \in \{0, 1\}$ là biến ngẫu nhiên chỉ thị việc đỉnh thứ $j$ ($j = 1, \dots, n - 1$) rơi vào $B_{\rn}(\xnew) \cap \Xfree$. Vì các đỉnh phân bố đều trên $\Xfree$, ta có $\mathbb{P}(I_j = 1) = \lebesgue{B_{\rn}(\xnew) \cap \Xfree} / \lebesgue{\Xfree} \le \lebesgue{B_{\rn}(\xnew)} / \lebesgue{\Xfree}$. Theo tính tuyến tính của kỳ vọng:
+  \[
+    \mathbb{E}[|\Xnear|] = \sum_{j=1}^{n-1} \mathbb{P}(I_j = 1)
+    \le (n - 1) \frac{\zetad \gamma^d}{\lebesgue{\Xfree}} \cdot \frac{\log n}{n}
+    \le \frac{\zetad \gamma^d}{\lebesgue{\Xfree}} \log n = O(\log n).
+  \]
+  Hơn nữa, khi các biến chỉ thị độc lập, theo bất đẳng thức Chernoff, $|\Xnear|$ tập trung quanh kỳ vọng và vẫn bị chặn bởi $O(\log n)$ với xác suất cao tiến tới $1$ khi $n \to \infty$ \cite{karaman2011sampling}.
+\end{proof}
+
+\paragraph{Lưu ý quan trọng khi chuyển sang \IRRTstar{}.}
+Hệ số $\gamma$ trong mã nguồn (\texttt{include/\allowbreak imp/\allowbreak rrt\_star.hpp}) sử dụng cận trên $\lebesgue{\Xspace} \ge \lebesgue{\Xfree}$ để tránh sai số khi các hộp vật cản chồng lấn, tức hằng số thực tế trong Bổ đề~\ref{lem:expected_neighbors} nhân thêm tỷ số $\lebesgue{\Xspace}/\lebesgue{\Xfree}$. Đáng chú ý hơn, ngay khi \IRRTstar{} tìm được nghiệm đầu và thu hẹp vùng lấy mẫu về hyperellipsoid $\Xinf$ với $\lebesgue{\Xinf} \ll \lebesgue{\Xspace}$ trong khi $\rn$ vẫn tính theo $\lebesgue{\Xspace}$, mật độ mẫu cục bộ tăng lên tỷ lệ với $\lebesgue{\Xspace}/\lebesgue{\Xinf}$, làm số láng giềng thực tế $|\Xnear|$ lớn hơn hẳn so với \RRTstar{} ở cùng kích thước cây $n$ (đặc biệt rõ ở 2D, xem Mục~\ref{sec:analysis_profiling}).
+
+\paragraph{Độ phức tạp thời gian mỗi vòng lặp và bộ nhớ.}
+Bảng~\ref{tab:complexity} tổng hợp độ phức tạp trung bình và xấu nhất của từng thao tác trong một vòng lặp khi cây có $n$ nút, số chiều $d$ và $M$ hộp vật cản AABB (ký hiệu $k = |\Xnear|$ và $\Delta_{\mathrm{sub}}$ là tổng số nút trong các cây con bị cập nhật khi \texttt{Rewire}).
+
+\begin{table}[htbp]
+  \centering
+  \caption[Độ phức tạp thời gian và bộ nhớ các thao tác lõi]{Độ phức tạp thời gian (mỗi vòng lặp) và bộ nhớ của các thao tác lõi trong \RRTstar{}/\IRRTstar{} (với $n$ nút, số chiều $d$, $M$ vật cản hộp).}
+  \label{tab:complexity}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabularx}{\linewidth}{@{} l l l L @{}}
+    \toprule
+    \textbf{Thao tác} & \textbf{Trung bình} & \textbf{Xấu nhất} & \textbf{Ghi chú cài đặt} \\
+    \midrule
+    \texttt{Sample} (\textit{Unif./Inf.}) & $O(d^2)$ & $O(d^2)$/lần thử & Nhân $C L \xball$ (Eigen); lọc biên $\Xspace \cap \Xinf$ bằng \textit{rejection sampling} (h.c.c.\ hữu hạn) \\
+    \texttt{Nearest} (\texttt{KdTree}) & $O(\log n)$ & $O(n)$ & Cắt tỉa yếu dần theo $2^d$ khi $d$ tăng \\
+    \texttt{Near($\rn$)} (\texttt{KdTree}) & $O(\log n + k)$ & $O(n)$ & Kỳ vọng $k = |\Xnear| = O(\log n)$ \\
+    \texttt{isMotionValid} & $O(M d)$ & $O(M d)$ & Slab test AABB có \textit{early-out} \\
+    \texttt{ChooseParent} & $O(k M d)$ & $O(n M d)$ & Chỉ kiểm tra va chạm với ứng viên tốt hơn \\
+    \texttt{Insert} + \texttt{Rebuild} & $O(\log n)$ & $O(n \log n)$ & Khấu hao $O(\log n)$; rebuild đơn lẻ $O(n \log n)$ \\
+    \texttt{Rewire} + \texttt{changeParent} & $O(k M d + \Delta_{\mathrm{sub}})$ & $O(n M d + n^2)$ & 1 lần \texttt{changeParent} là $O(n)$; cả vòng \texttt{Rewire} lồng cây con tới $O(n^2)$ \\
+    \midrule
+    \textbf{Bộ nhớ tổng} & \multicolumn{3}{l}{$O(n \cdot d + M \cdot d)$ cho \texttt{KdTree}, \texttt{Tree} và danh sách vật cản} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Trong điều kiện lý tưởng (số chiều $d$ cố định nhỏ, phân bố đều và cây cân bằng), chi phí trung bình mỗi vòng lặp của \texttt{Nearest}, \texttt{Near}, \texttt{ChooseParent} và \texttt{Insert} đều là $O(\log n)$ (với $M, d$ coi là hằng), dẫn tới tổng thời gian xây dựng cây $n$ nút cỡ $O(n \log n)$ nếu bỏ qua kích thước cây con $\Delta_{\mathrm{sub}}$ trong \texttt{Rewire}. Tuy nhiên, trong thực tế xuất hiện ba sai khác quan trọng so với cận tiệm cận đơn giản này:
+\begin{enumerate}[leftmargin=1.5em, itemsep=2pt]
+  \item \textbf{Hệ số ẩn theo số chiều $d$ của \texttt{KdTree}:} truy vấn $k$-d tree có hệ số ẩn $O(2^d)$ do vùng cầu truy vấn cắt nhiều siêu hộp con trong không gian nhiều chiều. Khi $d$ tăng và cây đủ lớn, độ phức tạp thực tế có xu hướng trượt khỏi $O(\log n)$ về $O(n^{1-1/d})$ hoặc tệ hơn là $O(n)$ trong trường hợp xấu nhất.
+  \item \textbf{Tái cấu trúc cây trong \texttt{Rewire}:} mặc dù mỗi lần \texttt{changeParent} chạy trung bình nhanh khi đổi cha gần lá, trong trường hợp xấu nhất một đỉnh được nối lại sát gốc kéo theo $O(n)$ thao tác cập nhật cây con, và khi nhiều đỉnh nối tiếp nhau trên cùng một nhánh bị \texttt{Rewire} lồng nhau trong một vòng lặp, tổng chi phí $\Delta_{\mathrm{sub}}$ có thể đạt $O(n^2)$.
+  \item \textbf{Độ phức tạp bộ nhớ:} mỗi đỉnh lưu một bản sao \texttt{State<D>} ($d$ số thực \texttt{double}) trong \texttt{KdTree} và một bản sao trong \texttt{Tree}, cùng các chỉ số liên kết và mảng con, nên tổng bộ nhớ tuyến tính $O(n \cdot d + M \cdot d)$ (chưa bao gồm vùng nhớ tạm trong bước \texttt{rebuild}, vốn vẫn nằm trong cùng bậc $O(n \cdot d)$).
+\end{enumerate}
+\fi
+
+% ----------------------------------------------------------------------------
+% PHẦN 4.2: KIỂM CHỨNG THỰC NGHIỆM (LOG-LOG & CPU PROFILING)
+% ----------------------------------------------------------------------------
+\ifpart{analysis_profiling}
+\subsection{Kiểm chứng thực nghiệm: Đồ thị log--log và CPU Profiling}
+\label{sec:analysis_profiling}
+
+Để kiểm chứng mô hình lý thuyết ở Mục~\ref{sec:analysis_complexity}, chúng tôi kết hợp hai phương pháp thực đo độc lập: phân tích độ dốc thời gian mỗi vòng lặp trên thang log--log từ bộ dữ liệu thực nghiệm Phần I (2\,150 lượt chạy) và lấy mẫu ngăn xếp CPU bằng \texttt{perf} trên ba scene đại diện.
+
+\paragraph{Phân tích đồ thị log--log (Hình~\ref{fig:runtime_loglog}).}
+Trong \texttt{analysis/plots.py}, các bản ghi thời gian được gom nhóm theo chỉ số lô-ga-rít nhị phân $\lfloor \log_2 n \rfloor$ riêng cho từng cặp \textit{(scene, planner)}, sau đó vẽ trung vị thời gian mỗi vòng lặp theo trung vị số nút $n$ trên hệ trục log--log và đối chiếu với đường tham chiếu nét đứt \texttt{Scaled log(n)} ($y = s \ln n$, với $s$ là trung vị của tỷ số thời gian/$\ln n$ trên lớp bài toán tương ứng), như minh họa trên Hình~\ref{fig:runtime_loglog}:
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{runtime_loglog.pdf}
+  \caption[Đồ thị log--log thời gian mỗi vòng lặp theo số nút $n$]{Đồ thị log--log thời gian trung vị mỗi vòng lặp theo số nút $n$ (gom bin $\lfloor \log_2 n \rfloor$) đối chiếu với đường tham chiếu \texttt{Scaled log(n)} trên 3 lớp bài toán C1, C2 và C3 (dữ liệu thực nghiệm Phần I).}
+  \label{fig:runtime_loglog}
+\end{figure}
+
+\begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+  \item \textbf{Lớp C1 (2D nhiều vật cản):} cả ba đường \RRTstar{} gần như trùng khít nhau ở vùng dưới ($2{,}0\text{--}2{,}1 \times 10^{-3}$ đến $4{,}0\text{--}4{,}1 \times 10^{-3}$\,ms/iter khi $n$ tăng từ $\sim 1{,}4\times 10^4$ lên $3{,}0\times 10^5$) và có độ dốc song song rất sát đường tham chiếu \texttt{Scaled log(n)}, phù hợp tốt với dự đoán $O(\log n)$. Ngược lại, cả ba đường \IRRTstar{} tăng dốc mạnh từ $\sim 3{,}5\text{--}4{,}8 \times 10^{-3}$ lên $\sim 1{,}4\text{--}2{,}5 \times 10^{-2}$\,ms/iter (cao gấp $\sim 7{,}8\times$ so với \RRTstar{} ở \texttt{c1\_b} tại cùng $n \approx 5\times 10^4$, và $\sim 6\times$ tại điểm cuối) trước khi hơi chững lại quanh $n \approx 5\text{--}8 \times 10^4$. Nguyên nhân chính đúng như nhận định ở Mục~\ref{sec:analysis_complexity}: khi $\cbest$ tiệm cận sát $\cmin$, toàn bộ cây \IRRTstar{} tập trung dày đặc trong một hyperellipsoid hẹp $\Xinf$ nhưng $\rn$ vẫn tính theo $\lebesgue{\Xspace}$, khiến $|\Xnear|$ thực tế và số lượt kiểm tra trong vòng lặp \texttt{Rewire} tăng vọt.
+  \item \textbf{Lớp C2 (2D khe hẹp):} hành vi phân tách hai thuật toán tương tự C1: \RRTstar{} bám sát độ dốc $\log n$ quanh $2{,}9\text{--}4{,}2 \times 10^{-3}$\,ms/iter. Với \IRRTstar{}, thời gian/vòng lặp bật tăng đột ngột trong khoảng $n \in [1{,}3\times 10^4,\, 4{,}5\times 10^4]$ ngay sau khi lời giải đầu đi qua khe và lấy mẫu thu hẹp vào hyperellipsoid. Đáng chú ý, đường \texttt{c2\_w12} nằm cao nhất và \texttt{c2\_w02} thấp nhất trong ba scene C2 vì khe rộng giúp tìm đường ngắn sớm hơn, làm hyperellipsoid hẹp hơn và mật độ cục bộ dày hơn.
+  \item \textbf{Lớp C3 (2D / 3D / 4D):} khi tăng số chiều, độ cong lên trên xuất hiện rõ ngay cả với \RRTstar{}. Ở 2D (\texttt{c3\_2d\_a/b}), \IRRTstar{} tăng nhanh trên $10^{-2}$\,ms/iter do mật độ hyperellipsoid hẹp còn \RRTstar{} giữ độ dốc thoải. Ở 3D (\texttt{c3\_3d\_a/b}), cả hai thuật toán đều bẻ dốc đi lên rõ rệt vượt độ dốc $\log n$ (\IRRTstar{} vượt $1{,}4\times 10^{-2}$\,ms/iter ở $n \approx 3{,}2\times 10^5$; \RRTstar{} vọt từ $\sim 1{,}1\times 10^{-3}$ lên $\sim 5{,}8\times 10^{-3}$\,ms/iter ở $n \approx 6{,}5\times 10^5$). Ở 4D (\texttt{c3\_4d\_a/b}), cả hai đường khá phẳng quanh $2\times 10^{-3}$\,ms/iter tới $n \approx 10^5$ rồi tăng dốc mạnh lên $\sim 3{,}4\text{--}3{,}5 \times 10^{-3}$\,ms/iter (\RRTstar{}) và $\sim 4{,}5\text{--}4{,}6 \times 10^{-3}$\,ms/iter (\IRRTstar{}) khi $n$ tiến tới $7{,}3\text{--}8{,}2 \times 10^5$, phản ánh sự suy giảm hiệu quả cắt tỉa của \texttt{KdTree<4>} (nhóm cuối sát $n \approx 10^6$ hơi cụp xuống do số mẫu thưa ở phần đuôi của bin $\lfloor \log_2 n \rfloor$).
+\end{itemize}
+
+\paragraph{Phân tích CPU Profiling bằng \texttt{perf} (Bảng~\ref{tab:profiling_summary}).}
+Thực nghiệm profiling được chạy tách biệt với bộ đo benchmark chính trên host WSL2 (\texttt{Intel Core Ultra 7 155H}, nhân Linux \texttt{6.6.87.2} WSL2), cấu hình biên dịch Release (\texttt{-O3 -DNDEBUG -g}, kèm \texttt{-fno-omit-frame-pointer}, GCC 11.4.0), công cụ \texttt{perf 5.15.225} lấy mẫu sự kiện phần mềm \texttt{cpu-clock} ($999$\,Hz) cùng cờ \texttt{{-}{-}call-graph fp} (tự động chọn qua kiểm tra \texttt{perf evlist} do \texttt{cycles} bị hạ cấp ngầm trên WSL2), chạy \texttt{informed\_rrt\_star} với \texttt{seed=0}, ngân sách $10$\,s/scene. Số liệu trong Bảng~\ref{tab:profiling_summary} trích từ \texttt{results/\allowbreak profiling/\allowbreak README.md} (ngưỡng cắt $0{,}5\%$), cho thấy bốn phát hiện chính:
+
+\begin{table}[H]
+  \centering
+  \caption[Tổng hợp CPU profiling trên 3 lớp bài toán C1, C2, C3]{Tổng hợp CPU profiling (\texttt{perf record -e cpu-clock -F 999 {-}{-}call-graph fp}, 10\,s/scene, \texttt{seed=0}, \texttt{informed\_rrt\_star}) trên 3 lớp bài toán C1, C2, C3 (trích từ \texttt{results/\allowbreak profiling/\allowbreak README.md}).}
+  \label{tab:profiling_summary}
+  \footnotesize
+  \begin{tabularx}{\linewidth}{@{} L r r r @{}}
+    \toprule
+    \textbf{Thành phần / Hàm nóng (Self\% / Incl\%)} & \textbf{C1 (\texttt{c1\_b}, 2D)} & \textbf{C2 (\texttt{c2\_w02}, 2D)} & \textbf{C3 (\texttt{c3\_4d\_a}, 4D)} \\
+    \midrule
+    Số vòng lặp (\texttt{iter}) / Số nút ($\Nnodes$) & 300\,239 / 168\,539 & 578\,316 / 426\,902 & 1\,182\,166 / 807\,141 \\
+    Số lượt kiểm tra va chạm ($\Ncc$) & 1\,642\,794 & 2\,953\,552 & 1\,889\,174 \\
+    \midrule
+    \texttt{KdTree<D>::nearRec} & 32{,}95\% / 32{,}96\% & 31{,}78\% / 31{,}80\% & 24{,}09\% / 24{,}09\% \\
+    \texttt{KdTree<D>::nearestRec} & 3{,}19\% / 3{,}19\% & 5{,}15\% / 5{,}15\% & \textbf{45{,}02\% / 45{,}06\%} \\
+    \texttt{KdTree<D>::insert} (gồm \texttt{rebuild}) & $<$0{,}5\% / 0{,}67\% & 0{,}53\% / 1{,}63\% & 0{,}63\% / 3{,}58\% \\
+    \textbf{Tổng nhóm \texttt{KdTree} dưới \texttt{solve}} & \textbf{36{,}79\%} & \textbf{38{,}57\%} & \textbf{72{,}72\%} \\
+    \midrule
+    \texttt{Tree<D>::changeParent} & 3{,}19\% / 3{,}23\% & \textbf{10{,}10\% / 10{,}13\%} & 5{,}36\% / 5{,}40\% \\
+    \texttt{CollisionChecker::isMotionValid} & 2{,}03\% / 2{,}37\% & $<$0{,}5\% & 1{,}47\% / 1{,}53\% \\
+    \texttt{HyperellipsoidSampler::sample} & $<$0{,}5\% & $<$0{,}5\% / 0{,}55\% & $<$0{,}5\% / 1{,}55\% \\
+    \texttt{BenchmarkControl::beforeValidation} & 12{,}31\% / 34{,}61\% & 8{,}31\% / 22{,}47\% & 0{,}51\% / 1{,}37\% \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{enumerate}[leftmargin=1.5em, itemsep=2pt]
+  \item \textbf{\texttt{KdTree} chi phối toàn cục và dịch chuyển điểm nóng theo số chiều:} tính tổng các nhánh con rời nhau dưới \texttt{solve}, nhóm \texttt{KdTree} tăng liên tục từ \textbf{36{,}79\%} (C1, 168\,539 nút) lên \textbf{38{,}57\%} (C2, 426\,902 nút) và vọt lên \textbf{72{,}72\%} (C3 4D, 807\,141 nút). Ở 2D, điều kiện cắt tỉa \texttt{diff*diff < best2} rất hiệu quả nên \texttt{nearestRec} chỉ tốn $3{,}19\%$--$5{,}15\%$, còn \texttt{nearRec} chiếm $31{,}78\%$--$32{,}95\%$ do mật độ nút dày trong hyperellipsoid. Ngược lại, ở 4D, hiện tượng \textit{curse of dimensionality} làm \texttt{nearestRec} nhảy vọt lên \textbf{45{,}02\% self} ($\approx 14\times$ C1 và $8{,}7\times$ C2), trở thành nút thắt số một; đồng thời chi phí \texttt{insert} (kèm \texttt{rebuild}) tăng từ $0{,}67\%$ lên $3{,}58\%$ inclusive.
+  \item \textbf{\texttt{Tree::changeParent} tăng mạnh trong môi trường khe hẹp C2:} chi phí đạt \textbf{10{,}10\% self} ở \texttt{c2\_w02}, gấp $\sim 3{,}2\times$ so với C1 ($3{,}19\%$) và gần gấp đôi C3 ($5{,}36\%$). Tại khe hẹp, $426\,902$ nút phát triển quanh bức tường ngăn và liên tục được \texttt{Rewire} khi đường ngắn hơn qua khe xuất hiện; mỗi lần gọi đều phải duyệt \texttt{std::find}/\texttt{erase} trên vector \texttt{children\_} và cấp phát cục bộ \texttt{std::vector<int> stack}.
+  \item \textbf{Kiểm tra va chạm AABB có tỷ trọng rất nhỏ:} ở mức tối ưu \texttt{-O3}, \texttt{isMotionValid} dùng \textit{slab test} chỉ chiếm \textbf{2{,}03\% self} (C1, 60 hộp), \textbf{$<$0{,}5\%} (C2, 2 hộp) và \textbf{1{,}47\% self} (C3, 16 hộp). Kết quả này tạo sự tương phản rõ rệt với cánh tay robot 7-DoF có động học thuận và kiểm tra va chạm hình học phức tạp ở Phần~\ref{sec:extensions}.
+  \item \textbf{Phát hiện phụ về chi phí đọc đồng hồ trong \texttt{Rewire}:} hàm kiểm tra ngân sách \texttt{beforeValidation} của lớp \texttt{BenchmarkControl} (gọi \texttt{steady\_clock::\allowbreak now()} qua \texttt{\_\_vdso\_\allowbreak clock\_gettime}) chiếm tới \textbf{34{,}61\% inclusive} ở C1 và \textbf{22{,}47\% inclusive} ở C2, nhưng chỉ còn \textbf{1{,}37\%} ở C3. Nguyên nhân nằm ở vị trí gọi \texttt{if (validation\_stopped()) break;} trong vòng lặp \texttt{Rewire} của \texttt{include/\allowbreak imp/\allowbreak rrt\_star.hpp}: hàm đồng hồ bị gọi cho \emph{mọi} ứng viên trong \texttt{near} trước cả phép lọc rẻ \texttt{cost + 1e-12}~$<$~\texttt{tree.cost(candidate)}. Đây là cơ hội tối ưu trực tiếp được đề xuất ở Mục~\ref{sec:ext_core_improvements}.
+\end{enumerate}
+\fi
+
+% ----------------------------------------------------------------------------
+% PHẦN 6.3: ĐỀ XUẤT CẢI TIẾN KỸ THUẬT CHO HỆ THỐNG LÕI
+% ----------------------------------------------------------------------------
+\ifpart{ext_core_improvements}
+\subsection{Đề xuất cải tiến kỹ thuật cho hệ thống lõi từ bằng chứng profiling}
+\label{sec:ext_core_improvements}
+
+Từ các số liệu profiling thực đo trên C1, C2 và C3 ở Mục~\ref{sec:analysis_profiling}, có ba hướng cải tiến kỹ thuật trực tiếp, chi phí thấp và ít rủi ro cho mã nguồn lõi:
+\begin{enumerate}[leftmargin=1.5em, itemsep=2pt]
+  \item \textbf{Hoán đổi thứ tự lọc chi phí và kiểm tra thời gian trong vòng lặp \texttt{Rewire}:} trong \texttt{include/\allowbreak imp/\allowbreak rrt\_star.hpp}, lệnh \texttt{validation\_stopped()} đang được gọi ở đầu mỗi vòng lặp \texttt{for (int candidate : near)} trước khi kiểm tra điều kiện \texttt{cost + 1e-12} $<$ \texttt{tree.cost(\allowbreak candidate)}, đồng thời bên trong \texttt{check\_motion} lại gọi \texttt{validation\_stopped()} lần thứ hai. Việc dời phép kiểm tra đồng hồ ra sau điều kiện lọc chi phí (hoặc chỉ đọc đồng hồ theo chu kỳ mỗi $K$ ứng viên không cải thiện) vẫn bảo toàn chặt chẽ điều kiện dừng trước mọi lệnh kiểm tra va chạm, đồng thời có thể loại bỏ phần lớn 22\%--34\% overhead \texttt{\_\_vdso\_\allowbreak clock\_gettime} trên các bài toán 2D mật độ lân cận cao.
+  \item \textbf{Tối ưu \texttt{Tree<D>::changeParent} bằng \textit{swap-and-pop} và tái sử dụng bộ đệm DFS:} hiện tại trong \texttt{include/imp/tree.hpp}, mỗi lần đổi cha thực hiện tìm kiếm tuyến tính \texttt{std::find} kèm \texttt{erase} (dịch phần tử $O(\deg)$) và cấp phát động cục bộ \texttt{std::vector<int> stack\{v\}}. Vì thứ tự các con trong \texttt{children\_} không ảnh hưởng tới thuật toán, có thể thay \texttt{erase} bằng thao tác hoán đổi với phần tử cuối (\textit{swap-and-pop} $O(1)$ khi kết hợp lưu thêm chỉ số vị trí, hoặc ít nhất loại bỏ phép dịch mảng) và giữ sẵn một bộ đệm \texttt{stack\_} thành viên (chỉ gọi \texttt{clear()}), nhằm giảm đáng kể điểm nóng $10{,}10\%$ ở môi trường khe hẹp C2.
+  \item \textbf{Bổ sung \textit{tree pruning}, cập nhật bán kính theo $\Xinf$ và mở rộng sang lập kế hoạch theo lô:} vì phiên bản lõi chưa cắt tỉa các đỉnh thỏa $\fhat(v) > \cbest$ khi $\cbest$ giảm, kích thước cây $n$ và bộ nhớ tăng nhanh ở 3D--4D. Bổ sung \textit{tree pruning} định kỳ (kết hợp tái xây dựng \texttt{KdTree}) sẽ giảm trực tiếp cả $\Mpeak$ lẫn chi phí \texttt{nearestRec}/\texttt{nearRec}. Ngoài ra, việc cập nhật bán kính $\rn$ dựa trên $\min\{\lebesgue{\Xspace}, \lebesgue{\Xinf}\}$ (giống \BITstar{}) giúp tránh mật độ lân cận phình to cục bộ trong 2D. Ở tầm xa hơn, để vượt qua giới hạn $72{,}72\%$ của \texttt{KdTree<4>} trong không gian nhiều chiều, cần chuyển sang kiến trúc tìm kiếm theo lô có hướng dẫn heuristic như \BITstar{} \cite{gammell2015bitstar}, \AITstar{}/\EITstar{} \cite{strub2022aitstar}, hoặc kiến trúc không dùng \textit{nearest-neighbor} như \FCITstar{} \cite{wilson2025fcitstar}.
+\end{enumerate}
+\fi
+
+% ----------------------------------------------------------------------------
+% PHẦN 7: KẾT LUẬN & HẠN CHẾ
+% ----------------------------------------------------------------------------
+\ifpart{conclusion}
+Báo cáo đã hoàn thành trọn vẹn chu trình từ phát biểu hình thức, chứng minh lý thuyết, tự cài đặt bằng C++17, kiểm thử tự động, thực nghiệm thống kê quy mô lớn đến kiểm chứng mở rộng trên robot 7-DoF.
+
+\paragraph{Tổng kết các phát hiện chính.}
+\begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+  \item \textbf{Khẳng định ưu thế hội tụ và hiệu ứng số chiều (Phần~\ref{sec:analysis} \& \ref{sec:experiments}):} Trên toàn bộ 2\,150 lượt chạy chuẩn (50 seed/cấu hình), cả ba thuật toán đều đạt tỷ lệ thành công 100\%. Ở 2D (8 scene có nghiệm chuẩn $\cstar$ từ \texttt{imp\_optimal}), \IRRTstar{} đạt khoảng cách tối ưu trung vị chỉ $0{,}008\%\text{--}0{,}081\%$, nhỏ hơn \RRTstar{} khoảng $3\text{--}11\times$ ($0{,}086\%\text{--}0{,}243\%$) và cách biệt hoàn toàn với baseline không tối ưu \RRTConnect{} ($19{,}8\%\text{--}33{,}4\%$). Khi số chiều tăng lên 3D, ưu thế của lấy mẫu hyperellipsoid nới rộng rõ rệt (trên \texttt{c3\_3d\_a}, chi phí trung vị $76{,}33$ so với $81{,}22$ của \RRTstar{}, $\smoothness$ giảm từ $11{,}55$ xuống $1{,}64$); ở 4D, dù ngân sách $5$\,s còn khắt khe, \IRRTstar{} vẫn giảm $\sim 40\%$ bộ nhớ đỉnh ($144\,108\text{--}146\,776$\,kB so với $241\,616\text{--}241\,622$\,kB của \RRTstar{}). Thí nghiệm ablation xác nhận vai trò thiết yếu của \texttt{Rewire}, ngưỡng $\gammafac \ge 1$ và \textit{goal bias} (tắt \textit{goal bias} làm $\tfirst$ chậm gấp $\sim 5{,}4\times$).
+  \item \textbf{Liên kết chặt lý thuyết độ phức tạp và profiling (Phần~\ref{sec:analysis_complexity}--\ref{sec:analysis_profiling}):} \RRTstar{} ở 2D bám sát đường tham chiếu $O(\log n)$, trong khi \IRRTstar{} tăng dốc hơn do mật độ cục bộ dày trong hyperellipsoid $\Xinf$ khi $\rn$ vẫn tính theo $\lebesgue{\Xspace}$. Số liệu \texttt{perf} chỉ rõ \texttt{KdTree} là điểm nghẽn chủ đạo ($36{,}79\% \to 38{,}57\% \to 72{,}72\%$), với \texttt{nearestRec} nhảy lên $45{,}02\%$ ở 4D (bằng chứng thực nghiệm của \textit{curse of dimensionality}) và \texttt{changeParent} tăng $\sim 3{,}2\times$ ở khe hẹp C2.
+  \item \textbf{Mở rộng sang Panda 7-DoF qua VAMP (Phần~\ref{sec:extensions}):} Trên ma trận 2\,250 lượt chạy (3 môi trường MotionBenchMaker $\times$ 5 bài $\times$ 3 planner $\times$ 50 seed, 0 timeout ngoài), \FCITstar{} đạt 100\% thành công ở cả 3 môi trường và cho lời giải đầu ngắn hơn AORRTC/RRTC theo trung vị (\texttt{table\_pick}: $5{,}49$ vs $7{,}20$\,rad; \texttt{bookshelf\_small}: $6{,}19$ vs $9{,}03$\,rad; \texttt{cage}: $12{,}91$ vs $17{,}91$\,rad). Trái ngược với AABB 2D--4D (kiểm tra va chạm $\le 2{,}03\%$ self, tối đa $2{,}37\%$ inclusive), trên robot 7-DoF với SIMD VAMP, tỷ trọng $\ccfrac$ biến thiên mạnh từ $14{,}8\%$ (\FCITstar{} ở \texttt{cage}, nơi chi phí quản lý tìm kiếm chi phối thời gian giải $331{,}2$\,ms dù thời gian kiểm tra va chạm tuyệt đối vẫn cao) tới $85{,}5\%$ (RRTC ở \texttt{table\_pick}; $86{,}9\%$ sau hiệu chỉnh).
+\end{itemize}
+
+\paragraph{Các hạn chế hiện tại.}
+\begin{enumerate}[leftmargin=1.5em, itemsep=2pt]
+  \item \textbf{Phạm vi mô hình lõi:} các thí nghiệm Phần I chỉ xét vật cản dạng hộp AABB và chuyển động Euclid không ràng buộc động học/động lực học (\textit{kinodynamic constraints}).
+  \item \textbf{Đánh đổi an toàn và thiếu \textit{tree pruning}:} tối ưu thuần độ dài kéo đường đi sát góc vật cản nên $\clearance$ của \RRTstar{}/\IRRTstar{} thấp hơn nhiều so với \RRTConnect{}; việc chưa cài đặt \textit{tree pruning} khiến bộ nhớ và kích thước \texttt{KdTree} tiếp tục tăng sau khi đã tìm được nghiệm tốt.
+  \item \textbf{Giới hạn của môi trường profiling:} phép đo \texttt{perf} thực hiện trên WSL2 bằng sự kiện phần mềm \texttt{cpu-clock} (chưa truy cập được bộ đếm phần cứng \texttt{cycles}) và chỉ lấy mẫu trên 1 seed dài/lớp; một tỷ lệ nhỏ symbol nhân/libc chưa giải tên.
+  \item \textbf{Ràng buộc phần mở rộng:} hạ tầng VAMP yêu cầu tập lệnh x86-64-v3 (AVX2/BMI2), nên không chạy trực tiếp trên ARM64; bộ dữ liệu mở rộng Panda 7-DoF khảo sát tập con 5 bài/môi trường với bộ sinh giả ngẫu nhiên XORShift (thay vì toàn bộ bộ đề với Halton như paper gốc), và 2 nhóm \textit{solved} của \texttt{cage} chỉ có 2 cặp seed trong phép đo overhead nên có độ bất định cao.
+\end{enumerate}
+
+\paragraph{Hướng phát triển tương lai.}
+Trong các bước tiếp theo, hệ thống có thể được mở rộng theo bốn hướng: (i) thiết kế hàm chi phí đa mục tiêu kết hợp độ dài, $\clearance$ và phạt độ cong; (ii) áp dụng các cải tiến vi mô và \textit{tree pruning} nêu ở Mục~\ref{sec:ext_core_improvements}; (iii) tự cài đặt các thuật toán lập kế hoạch theo lô như \BITstar{} \cite{gammell2015bitstar} hoặc \EITstar{} \cite{strub2022aitstar} để so sánh công bằng với \IRRTstar{} trên không gian $d \ge 4$; và (iv) kết hợp bộ kiểm tra va chạm vector hóa SIMD cho các bài toán robot thực tế nhiều bậc tự do.
+\fi
+
+% ----------------------------------------------------------------------------
+% PHẦN 9: PHỤ LỤC (BẮT BUỘC THEO SRS §6.2)
+% ----------------------------------------------------------------------------
+\ifpart{appendix}
+\section[Phân công \& Đóng góp]{Bảng phân công công việc và Tỷ lệ \% đóng góp}
+\label{app:contribution}
+
+Công việc của nhóm được phân chia đồng bộ xuyên suốt ba hạng mục (mã nguồn Phase 1--2, báo cáo kỹ thuật và trình bày video/slide) sao cho mỗi thành viên phụ trách trọn vẹn từ thiết kế, cài đặt, phân tích đến thuyết trình phần việc tương ứng. Tỷ lệ đóng góp được thống nhất chia đều giữa 5 thành viên (20\%/người) và đã được cả nhóm xác nhận (Bảng~\ref{tab:contribution}).
+
+\begin{table}[htbp]
+  \centering
+  \caption[Bảng phân công công việc và tỷ lệ đóng góp]{Bảng phân công công việc chi tiết (mã nguồn, báo cáo, video) và xác nhận tỷ lệ đóng góp.}
+  \label{tab:contribution}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabularx}{\linewidth}{@{} >{\raggedright\arraybackslash}p{3.1cm} L L c c @{}}
+    \toprule
+    \textbf{Thành viên (MSSV)} & \textbf{Mã nguồn (P1--P2)} & \textbf{Báo cáo \& Video (P2--P3)} & \textbf{\% Đóng góp} & \textbf{Xác nhận} \\
+    \midrule
+    Tạ Ngọc Khiêm\newline\texttt{2670308} & AS03 (\texttt{kd-tree}), AS10 (\texttt{Tree}), AS15 (profiling \& nghiệm thu) & AS17 (dàn ý \& khung LaTeX), AS21 (\S1, \S2, \S3.1, \S4.1--4.2, \S6.3, \S7, \S9; Video Phần 0, 1, 7) & 20\% & Đã xác nhận \\
+    Đào Châu Gia Bảo\newline\texttt{2670255} & AS02 (\texttt{CollisionChecker}), AS05 (\texttt{imp\_bench}), AS09 (OMPL baseline), AS13 (batch \& tái lập), AS16 (VAMP spike/Panda) & AS24 (\S5.1--5.2, \S6.1; Video Phần 4, 6a) & 20\% & Đã xác nhận \\
+    Hồ Ngọc Long\newline\texttt{2670322} & AS06 (\RRTstar{}/\IRRTstar{}), AS14 (tuning), AS19 (tích hợp VAMP \& profiler) & AS23 (\S3.3, \S4.4; Video Phần 2) & 20\% & Đã xác nhận \\
+    Nguyễn Hoàng Vương\newline\texttt{2670399} & AS01 (khung CMake/scene), AS08 (sampler), AS12 (animation) & AS18 (mẫu slide \& kịch bản video), AS22 (\S3.2, \S4.3; Video Phần 3) & 20\% & Đã xác nhận \\
+    Lê Huy Hoàng\newline\texttt{2670286} & AS07 (\texttt{imp\_optimal} $\cstar$), AS04 (bộ scene 3 lớp), AS11 (thống kê \& đồ thị), AS20 (Panda \texttt{.prob} \& phân tích) & AS25 (\S5.3--5.4, \S6.2; Video Phần 5, 6b) & 20\% & Đã xác nhận \\
+    \midrule
+    \textbf{Tổng cộng} & & & \textbf{100\%} & -- \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\clearpage
+\section[Khai báo AI]{Khai báo sử dụng công cụ AI và Minh bạch học thuật}
+\label{app:ai_disclosure}
+
+Nhóm tuân thủ nguyên tắc minh bạch học thuật theo SRS Mục~2.2: toàn bộ phần lõi thuật toán (\texttt{KdTree}, \texttt{Tree}, \texttt{CollisionChecker}, \texttt{HyperellipsoidSampler}, \RRTstar{}, \IRRTstar{} và \texttt{imp\_optimal}) đều do nhóm tự thiết kế, cài đặt bằng C++17 và tách bạch rõ ràng với các thư viện hạ tầng được phép sử dụng (\textbf{OMPL} cho baseline \RRTConnect{}, \textbf{Eigen3} cho tính toán ma trận, và \textbf{VAMP} ghim phiên bản v0.6.4 cho phần mở rộng tái hiện thực nghiệm \FCITstar{} trên Panda 7-DoF). Mọi đầu ra có sự hỗ trợ của công cụ AI đều được nhóm rà soát mã nguồn, kiểm chứng bằng bộ kiểm thử tự động (238 CTest + 74 Python test, đối chiếu brute-force), đối chiếu số liệu với kết quả thực nghiệm và chạy tái lập sạch toàn phần (\texttt{verify\_phase1.py {-}{-}strict}) trước khi đưa vào báo cáo (Bảng~\ref{tab:ai_disclosure}).
+
+\begin{table}[H]
+  \centering
+  \caption[Khai báo công cụ AI và phạm vi sử dụng]{Khai báo công cụ AI và phạm vi sử dụng theo từng thành viên trong bài tập lớn.}
+  \label{tab:ai_disclosure}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabularx}{\linewidth}{@{} >{\raggedright\arraybackslash}p{3.1cm} >{\raggedright\arraybackslash}p{2.9cm} L L @{}}
+    \toprule
+    \textbf{Thành viên (MSSV)} & \textbf{Công cụ} & \textbf{Phạm vi sử dụng} & \textbf{Biện pháp kiểm chứng} \\
+    \midrule
+    Tạ Ngọc Khiêm\newline\texttt{2670308} & Antigravity (Google) & Hỗ trợ tìm hiểu tài liệu, phân tích thuật toán, viết mã nguồn và kiểm thử; hỗ trợ soạn báo cáo, slide. & Rà soát mã nguồn, chạy kiểm thử, đối chiếu số liệu với kết quả thực nghiệm và chỉnh sửa nội dung. \\
+    Đào Châu Gia Bảo\newline\texttt{2670255} & Codex (OpenAI) & Hỗ trợ tìm hiểu tài liệu, phân tích thuật toán, viết mã nguồn và kiểm thử; hỗ trợ soạn báo cáo, slide. & Rà soát mã nguồn, chạy kiểm thử, đối chiếu số liệu với kết quả thực nghiệm và chỉnh sửa nội dung. \\
+    Hồ Ngọc Long\newline\texttt{2670322} & Codex (OpenAI) & Hỗ trợ tìm hiểu tài liệu, phân tích thuật toán, viết mã nguồn và kiểm thử; hỗ trợ soạn báo cáo, slide. & Rà soát mã nguồn, chạy kiểm thử, đối chiếu số liệu với kết quả thực nghiệm và chỉnh sửa nội dung. \\
+    Nguyễn Hoàng Vương\newline\texttt{2670399} & Claude Code (Anthropic) & Hỗ trợ tìm hiểu tài liệu, phân tích thuật toán, viết mã nguồn và kiểm thử; hỗ trợ soạn báo cáo, slide. & Rà soát mã nguồn, chạy kiểm thử, đối chiếu số liệu với kết quả thực nghiệm và chỉnh sửa nội dung. \\
+    Lê Huy Hoàng\newline\texttt{2670286} & Codex (OpenAI) & Hỗ trợ tìm hiểu tài liệu, phân tích thuật toán, viết mã nguồn và kiểm thử; hỗ trợ soạn báo cáo, slide. & Rà soát mã nguồn, chạy kiểm thử, đối chiếu số liệu với kết quả thực nghiệm và chỉnh sửa nội dung. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\clearpage
+\section[Tái lập \& Dữ liệu đầy đủ]{Hướng dẫn tái lập và Liên kết dữ liệu đầy đủ trên Repository}
+\label{app:reproducibility}
+
+Để giữ báo cáo gọn và dễ đọc, các bảng số liệu chi tiết toàn phần (34 cột tổng hợp, 114 cặp kiểm định Mann--Whitney U, 840 dòng tinh chỉnh tham số và đầy đủ 34 đồ thị PDF) không nhúng nguyên bản vào báo cáo mà được lưu trữ và kiểm chứng tái lập công khai trên GitHub repository tại \url{\repourl}.
+
+\paragraph{Lệnh tái lập toàn bộ Phần I từ bản clone sạch.}
+Sau khi cài đặt Docker theo hướng dẫn tại \repofile{docs/setup.md}, toàn bộ chuỗi biên dịch, kiểm thử đơn vị (238 CTest + 74 Python test), chạy thực nghiệm 2\,150 lượt và sinh lại toàn bộ bảng/hình được thực hiện bằng một lệnh duy nhất:
+\begin{quote}
+  \texttt{bash scripts/reproduce\_all.sh {-}{-}full}
+\end{quote}
+Biên bản nghiệm thu đầy đủ được lưu tại \repofile{docs/acceptance-phase1.md} và checksum SHA-256 của bộ dữ liệu chuẩn tại \repofile{results/datasets/SHA256SUMS}. Quy trình biên dịch và tái lập thí nghiệm mở rộng Phần II (Panda 7-DoF qua VAMP trên máy x86-64-v3) được hướng dẫn chi tiết tại \repofile{bonus/README.md}.
+
+\begin{table}[H]
+  \centering
+  \caption[Danh mục tài nguyên và dữ liệu đầy đủ trên Repository]{Danh mục đường dẫn tới bảng số liệu đầy đủ, đồ thị và hồ sơ profiling trên GitHub repository.}
+  \label{tab:repo_links}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.12}
+  \begin{tabularx}{\linewidth}{@{} l L @{}}
+    \toprule
+    \textbf{Tài nguyên trên Repository} & \textbf{Nội dung chi tiết} \\
+    \midrule
+    \repofile{results/tables/as11\_summary.csv} & Bảng tổng hợp đầy đủ 34 cột (median, IQR, mean, CI95, success CI, clearance, smoothness, memory, $\Ncc$, $\Nnodes$) cho toàn bộ thí nghiệm chính và ablation. \\
+    \repofile{results/tables/as11\_mann\_whitney.csv} & Toàn bộ 114 cặp kiểm định Mann--Whitney U ($U$, $p$-value) cho 12 scene chính và 7 cấu hình ablation. \\
+    \repofile{results/tables/as11\_optimality\_gap.csv} & Bảng optimality gap đầy đủ so với $\cstar$ trên 8 scene 2D (chính + ablation). \\
+    \repofile{results/tables/as14\_tuning.csv} & Toàn bộ 840 dòng kết quả tinh chỉnh tham số trên 6 scene \texttt{scenes/tune/}. \\
+    \repofile{results/figures/} & Trọn bộ 34 đồ thị PDF (\texttt{*\_cost\_time.pdf}, \texttt{*\_success\_time.pdf}, \texttt{*\_gap.pdf}, \texttt{runtime\_loglog.pdf}, \texttt{c1\_b\_ablation.pdf}). \\
+    \repofile{results/profiling/README.md} & Báo cáo CPU profiling đầy đủ kèm \texttt{perf\_report.txt} và \texttt{metadata.json} cho C1, C2, C3. \\
+    \repofile{bonus/SPIKE.md} & Bằng chứng kỹ thuật tích hợp VAMP/\FCITstar{} và kết luận khả thi Phần II. \\
+    \repofile{results/tables/as20/README.md} & Báo cáo tóm tắt thực nghiệm Panda 7-DoF (2\,250 lượt chạy) và đối chiếu Table I của paper \FCITstar{}. \\
+    \repofile{results/tables/as20/panda\_summary.csv} & Bảng tổng hợp tỷ lệ thành công, thời gian lời giải đầu, chi phí và tỷ trọng $\ccfrac$ (thô và hiệu chỉnh) trên 3 môi trường Panda 7-DoF. \\
+    \repofile{results/tables/as20/panda\_mann\_whitney.csv} & Kết quả kiểm định Mann--Whitney U (kèm hiệu chỉnh Holm) giữa \FCITstar{} và hai baseline trên 15 bài Panda 7-DoF. \\
+    \repofile{results/tables/as20/panda\_overhead.csv} & Số liệu đo overhead ON/OFF (90 cặp seed) của bộ đo \texttt{VAMP\_CC\_PROFILE} dùng để hiệu chỉnh $\ccfrac$. \\
+    \repofile{results/figures/as20/} & Các đồ thị PDF phần mở rộng Panda 7-DoF (\texttt{panda\_collision.pdf} và \texttt{panda\_success\_cdf.pdf}). \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+\fi

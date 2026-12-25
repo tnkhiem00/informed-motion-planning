@@ -1,0 +1,65 @@
+% ============================================================================
+% macros.tex — Bảng macro ký hiệu thống nhất cho cả 5 thành viên (AS17)
+% Đối chiếu với Bảng 1 (tab:notation) trong Phần 2 và report/OUTLINE.md §3.
+% ============================================================================
+
+% --- Liên kết repository & phiên bản ---
+\newcommand{\repourl}{https://github.com/tnkhiem00/informed-motion-planning}
+\newcommand{\repofile}[1]{\href{\repourl/blob/main/#1}{\texttt{#1}}}
+
+% --- Tên thuật toán chuẩn (an toàn cho tiêu đề & PDF bookmarks) ---
+\newcommand{\RRTstar}{\texorpdfstring{RRT$^*$}{RRT*}}
+\newcommand{\IRRTstar}{\texorpdfstring{Informed RRT$^*$}{Informed RRT*}}
+\newcommand{\BITstar}{\texorpdfstring{BIT$^*$}{BIT*}}
+\newcommand{\AITstar}{\texorpdfstring{AIT$^*$}{AIT*}}
+\newcommand{\EITstar}{\texorpdfstring{EIT$^*$}{EIT*}}
+\newcommand{\FCITstar}{\texorpdfstring{FCIT$^*$}{FCIT*}}
+\newcommand{\RRTConnect}{RRT-Connect}
+
+% --- Không gian & Bài toán ---
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Xspace}{X}
+\newcommand{\Xobs}{X_{\mathrm{obs}}}
+\newcommand{\Xfree}{X_{\mathrm{free}}}
+\newcommand{\xstart}{x_{\mathrm{start}}}
+\newcommand{\xgoal}{x_{\mathrm{goal}}}
+\newcommand{\Xgoal}{X_{\mathrm{goal}}}
+\newcommand{\Sigmafree}{\Sigma_{\mathrm{free}}}
+\newcommand{\cstar}{c^*}
+\newcommand{\cmin}{c_{\min}}
+\newcommand{\cbest}{c_{\mathrm{best}}}
+
+% --- Cấu trúc dữ liệu & Tham số thuật toán ---
+\newcommand{\rn}{r_n}
+\newcommand{\gammastar}{\gamma^*}
+\newcommand{\gammafac}{\alpha_{\gamma}}
+\newcommand{\zetad}{\zeta_d}
+\newcommand{\lebesgue}[1]{\lambda(#1)}
+\newcommand{\pgoal}{p_{\mathrm{goal}}}
+\newcommand{\Xnear}{X_{\mathrm{near}}}
+\newcommand{\xnew}{x_{\mathrm{new}}}
+\newcommand{\xrand}{x_{\mathrm{rand}}}
+\newcommand{\xnearest}{x_{\mathrm{nearest}}}
+\newcommand{\xmin}{x_{\min}}
+
+% --- Informed Sampling ---
+\newcommand{\fhat}{\hat{f}}
+\newcommand{\Xinf}{X_{\hat{f}}}
+\newcommand{\xcenter}{x_{\mathrm{center}}}
+\newcommand{\xball}{x_{\mathrm{ball}}}
+
+% --- Metric đánh giá & Thống kê ---
+\newcommand{\optgap}{\mathrm{Gap}}
+\newcommand{\clearance}{\mathrm{Clearance}}
+\newcommand{\smoothness}{\mathrm{Smoothness}}
+\newcommand{\Ncc}{N_{\mathrm{cc}}}
+\newcommand{\Nnodes}{N_{\mathrm{nodes}}}
+\newcommand{\Mpeak}{M_{\mathrm{peak}}}
+\newcommand{\tfirst}{t_{\mathrm{first}}}
+\newcommand{\IQR}{\mathrm{IQR}}
+\newcommand{\CI}{\mathrm{CI}_{95\%}}
+
+% --- Phần mở rộng VAMP / FCIT* ---
+\newcommand{\tcc}{t_{\mathrm{cc}}}
+\newcommand{\ttotal}{t_{\mathrm{total}}}
+\newcommand{\ccfrac}{f_{\mathrm{cc}}}

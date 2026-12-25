@@ -32,3 +32,7 @@ CLAUDE.md
 CLAUDE.local.md
 .codex/
 AGENTS.md
+
+# LibreOffice/Office lock files
+.~lock.*#
+~$*

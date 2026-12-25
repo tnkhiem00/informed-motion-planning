@@ -40,12 +40,14 @@ docker compose run --rm dev bash scripts/make_demo_videos.sh
 ```text
 ├── include/imp/          # Thư viện lõi C++17 header-only (templated theo chiều D = 2, 3, 4)
 ├── src/                  # Entry points (imp_bench, imp_optimal) và adapter OMPL RRT-Connect
+├── bonus/                # Phần II (tùy chọn, BUILD_BONUS=ON): tích hợp VAMP v0.6.4, profiler FK+CC, 15 bài Panda & runner AS16
 ├── scenes/               # 12 scene Test + tập Tune cho 3 lớp bài toán C1, C2, C3
-├── scripts/              # Tinh chỉnh tham số, chạy batch, tái lập 1 lệnh, profiling & nghiệm thu
-├── analysis/             # Pipeline thống kê (Mann–Whitney U), vẽ 34 đồ thị PDF, animation, Planner Arena
+├── scripts/              # Tinh chỉnh tham số, chạy batch, tái lập 1 lệnh (--quick/--full/--bonus), profiling & nghiệm thu
+├── analysis/             # Pipeline thống kê (AS11 & AS20 Panda), vẽ đồ thị PDF, animation, Planner Arena
 ├── tests/                # Unit tests C++ (GoogleTest/CTest) và Python (unittest)
-├── results/              # Bảng CSV/LaTeX, 34 đồ thị PDF, checksum dataset và dữ liệu CPU profiling
-└── docs/                 # SRS, thiết kế kỹ thuật, hướng dẫn cài đặt & biên bản nghiệm thu Phần I
+├── results/              # Bảng CSV/LaTeX, đồ thị PDF (34 hình AS11 + 2 hình AS20), checksum dataset & CPU profiling
+├── report/               # Khung báo cáo kỹ thuật LaTeX đủ 9 phần SRS (AS17)
+└── docs/                 # SRS, thiết kế kỹ thuật, hướng dẫn cài đặt, biên bản nghiệm thu Phần I & slide/kịch bản video (AS18)
 ```
 
 ### Ranh giới tự cài đặt vs Thư viện sử dụng (SRS §2.2)
@@ -55,6 +57,8 @@ docker compose run --rm dev bash scripts/make_demo_videos.sh
 | **Lõi thuật toán & cấu trúc dữ liệu** | **Nhóm tự cài đặt bằng C++17** (`kd-tree`, `Tree`, `CollisionChecker`, `PathMetrics`, `HyperellipsoidSampler`, `RRT*`, `Informed RRT*`, Visibility Graph + Dijkstra 2D, Benchmark runner & CSV logger) | `include/imp/*.hpp`, `src/bench_main.cpp`, `src/optimal_main.cpp` |
 | **Pipeline thực nghiệm, thống kê & trực quan** | **Nhóm tự cài đặt bằng Python/Bash** (sinh scene, tinh chỉnh AS14, chạy batch & tái lập, kiểm định Mann–Whitney U, đồ thị, animation, profiling, verifier §I.9) | `scripts/*`, `analysis/*`, `tests/*.py` |
 | **Thuật toán đối chiếu (Baseline)** | **OMPL 1.5.2** — chỉ dùng `ompl::geometric::RRTConnect` qua adapter dùng chung `CollisionChecker` của nhóm | `src/ompl_rrtconnect.cpp`, `src/ompl_adapters.hpp` |
+| **Phần II — Tái hiện thực nghiệm Panda (VAMP)** | **Thư viện VAMP v0.6.4** (ghim commit `8fd768f9974a185a8aa2b4f370e595a8c3ca13cf`): mô hình Panda 7-DoF, bộ kiểm tra va chạm SIMD và 3 planner `fcit`, `aorrtc`, `rrtc` | `bonus/CMakeLists.txt` (FetchContent) |
+| **Phần II — Hạ tầng đo & phân tích** | **Nhóm tự cài đặt**: patch profiler `VAMP_CC_PROFILE` (`0001-profile-fkcc.patch`, `profile.hpp`), harness `imp_bonus_bench`, bộ chuyển đổi & đối chiếu `.prob`, script chạy batch AS16, đo overhead ON/OFF, hiệu chuẩn đồng hồ & phân tích AS20 | `bonus/*`, `analysis/bonus.py`, `analysis/bonus_clock.cpp`, `analysis/tests/test_as20.py` |
 | **Thư viện hạ tầng** | **Eigen3** (vector/ma trận cho hyperellipsoid), **Boost** (phụ thuộc OMPL), **GoogleTest** (unit test C++), `numpy`/`scipy`/`pandas`/`matplotlib` (phân tích Python) | `CMakeLists.txt`, `analysis/requirements.txt` |
 
 ---
@@ -207,12 +211,41 @@ python3 -B tests/test_verify_phase1.py -v
 
 ---
 
+## Phần II — Mở rộng FCIT\* trên Panda 7-DoF (VAMP)
+
+Phần mở rộng được cách ly hoàn toàn trong `bonus/` (`BUILD_BONUS=OFF` mặc định, không ảnh hưởng build/test Phần I). Đây là **tái hiện thực nghiệm** FCIT\* so với AORRTC và RRT-Connect trên 15 bài MotionBenchMaker cho Panda 7-DoF (`table_pick`, `bookshelf_small`, `cage`, mỗi môi trường 5 bài × 50 seed = **2.250 run**), kèm bộ đo tỷ trọng thời gian kiểm tra va chạm (`cc_fraction`) và đánh giá overhead ON/OFF do nhóm tự viết.
+
+- **Yêu cầu phần cứng:** CPU **`x86_64` hỗ trợ `x86-64-v3` (AVX2, BMI2)** (kiến trúc khác báo lỗi ngay bước cấu hình CMake; Docker AMD64 trên Apple Silicon chỉ hỗ trợ kiểm tra biên dịch).
+- **Phiên bản VAMP ghim cố định:** `v0.6.4` — commit `8fd768f9974a185a8aa2b4f370e595a8c3ca13cf` (kéo bằng `FetchContent` và áp patch [`bonus/patches/0001-profile-fkcc.patch`](bonus/patches/0001-profile-fkcc.patch)).
+
+```bash
+# Kiểm tra danh sách 2.250 run (không cần biên dịch)
+bash scripts/reproduce_all.sh --bonus --dry-run
+
+# Build Release + VAMP_CC_PROFILE=ON, chạy CTest AS19 + unit test AS16 và chạy pilot / toàn bộ ma trận
+bash scripts/reproduce_all.sh --bonus --pilot
+bash scripts/reproduce_all.sh --bonus
+```
+
+Chi tiết quy trình build ON/OFF, đối chiếu bài toán C++/Python 45/45, đo overhead và phân tích xem tại [bonus/README.md](bonus/README.md) và [analysis/README.md](analysis/README.md#phân-tích-panda-as20).
+
+| Sản phẩm Phần II & Giai đoạn 2 | Đường dẫn | Nội dung chính |
+| :--- | :--- | :--- |
+| **Bằng chứng spike & quyết định GO** | [bonus/SPIKE.md](bonus/SPIKE.md) | Phân tích điểm gọi `fkcc`, cấu hình planner, quyết định GO & trạng thái hoàn tất |
+| **Bảng tổng hợp, kiểm định & overhead** | [results/tables/as20/README.md](results/tables/as20/README.md) | `panda_summary.csv`, `panda_mann_whitney.csv` (Holm), `panda_overhead.csv` (90 cặp ON/OFF) và đối chiếu Table I |
+| **Đồ thị Panda 7-DoF** | `results/figures/as20/` | `panda_collision.pdf` (`cc_fraction` median + IQR, hiệu chuẩn clock 20 ns), `panda_success_cdf.pdf` |
+| **Khung báo cáo LaTeX (AS17)** | [report/README.md](report/README.md) · [report/OUTLINE.md](report/OUTLINE.md) | Dàn ý 9 phần SRS, bảng ký hiệu chung và khung `pdflatex`/Docker biên dịch sạch |
+| **Mẫu slide & kịch bản video (AS18)** | [docs/presentation/video-script.md](docs/presentation/video-script.md) | `slide-template.pptx` (23 slide 16:9) và kịch bản 20–25 phút (≥ 4 phút/thành viên) |
+
+---
+
 ## Tài liệu tham khảo
 
 - [Đặc tả yêu cầu kỹ thuật (SRS)](docs/requirements/SRS.md)
 - [Hướng dẫn cài đặt môi trường & build](docs/setup.md)
 - [Tham chiếu CLI, định dạng CSV/tree-dump & xác minh raw](docs/cli-and-formats.md)
 - [Hướng dẫn phân tích thống kê & đồ thị](analysis/README.md)
+- [Hướng dẫn Phần II — VAMP, profiler & thí nghiệm Panda](bonus/README.md)
 - [Thiết kế Phần I — lõi bắt buộc](docs/specifications/design/2026-11-17-part1-core-design.md)
 - [Thiết kế Phần II — mở rộng FCIT\*/Panda/VAMP](docs/specifications/design/2026-11-17-part2-bonus-design.md)
 - [Kế hoạch tổng thể](docs/specifications/plans/2026-11-18-master-plan.md) · [Quy ước đóng góp](CONTRIBUTING.md)
@@ -222,13 +255,14 @@ python3 -B tests/test_verify_phase1.py -v
 
 | Thành viên | Phụ trách chính | Kế hoạch |
 | :--- | :--- | :--- |
-| **Khiêm** *(nhóm trưởng)* | `kd-tree`, `Tree`, CPU profiling, kiểm tra tái lập & nghiệm thu Phần I | [plan-khiem](docs/specifications/plans/2026-11-18-plan-khiem.md) |
-| **Vương** | Khung CMake/scene, `HyperellipsoidSampler`, animation cây & elip | [plan-vuong](docs/specifications/plans/2026-11-18-plan-vuong.md) |
-| **Long** | `RRT*`, `Informed RRT*`, tinh chỉnh tham số | [plan-long](docs/specifications/plans/2026-11-18-plan-long.md) |
-| **Bảo** | `CollisionChecker`, `imp_bench`, baseline OMPL, pipeline chạy batch & tái lập | [plan-bao](docs/specifications/plans/2026-11-18-plan-bao.md) |
-| **Hoàng** | Bộ bài toán 3 lớp, `imp_optimal` (2D $c^*$), thống kê & đồ thị | [plan-hoang](docs/specifications/plans/2026-11-18-plan-hoang.md) |
+| **Khiêm** *(nhóm trưởng)* | `kd-tree`, `Tree`, CPU profiling, kiểm tra tái lập & nghiệm thu Phần I; dàn ý & khung báo cáo LaTeX (AS17) | [plan-khiem](docs/specifications/plans/2026-11-18-plan-khiem.md) |
+| **Vương** | Khung CMake/scene, `HyperellipsoidSampler`, animation cây & elip; mẫu slide & kịch bản video (AS18) | [plan-vuong](docs/specifications/plans/2026-11-18-plan-vuong.md) |
+| **Long** | `RRT*`, `Informed RRT*`, tinh chỉnh tham số; tích hợp VAMP & profiler FK+CC (AS19) | [plan-long](docs/specifications/plans/2026-11-18-plan-long.md) |
+| **Bảo** | `CollisionChecker`, `imp_bench`, baseline OMPL, pipeline chạy batch & tái lập; thí nghiệm Panda & đo overhead (AS16) | [plan-bao](docs/specifications/plans/2026-11-18-plan-bao.md) |
+| **Hoàng** | Bộ bài toán 3 lớp, `imp_optimal` (2D $c^*$), thống kê & đồ thị; bộ bài toán & phân tích Panda (AS20) | [plan-hoang](docs/specifications/plans/2026-11-18-plan-hoang.md) |
 
 ## Nhánh chính
 
-- `main`: phiên bản đã nghiệm thu và sẵn sàng nộp.
+- `main`: phiên bản đã nghiệm thu theo từng giai đoạn và sẵn sàng nộp.
 - `phase1-core`: nhánh tích hợp Phần I (lõi C++17, thực nghiệm, phân tích và nghiệm thu).
+- `phase2-extension`: nhánh tích hợp Phần II (mở rộng FCIT\*/Panda trên VAMP, khung báo cáo AS17 và slide/kịch bản AS18).
