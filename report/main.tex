@@ -13,6 +13,7 @@
 % ============================================================================
 % TRANG BÌA (TITLE PAGE — theo mẫu Trường ĐH Bách khoa ĐHQG-HCM)
 % ============================================================================
+\hypersetup{pageanchor=false}
 \begin{titlepage}
   \begin{tikzpicture}[remember picture, overlay]
     \draw[line width=1.2pt]
@@ -63,6 +64,7 @@
   {\small THÀNH PHỐ HỒ CHÍ MINH, THÁNG 12 NĂM 2026\par}
   \vspace*{0.1cm}
 \end{titlepage}
+\hypersetup{pageanchor=true}
 
 % ============================================================================
 % TÓM TẮT & MỤC LỤC (đánh số trang La Mã cho phần mở đầu)
@@ -149,7 +151,17 @@
 \phantomsection
 \addcontentsline{toc}{section}{Tài liệu tham khảo (References)}
 \bibliographystyle{IEEEtran}
+\begingroup
+\small
+\setstretch{1.05}
+\let\oldthebibliography\thebibliography
+\renewcommand{\thebibliography}[1]{%
+  \oldthebibliography{#1}%
+  \setlength{\itemsep}{3pt plus 1pt}%
+  \setlength{\parskip}{0pt}%
+}
 \bibliography{references}
+\endgroup
 
 % ============================================================================
 % PHẦN 9 — APPENDIX

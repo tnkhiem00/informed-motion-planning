@@ -20,7 +20,7 @@ Hai thành phần trong mục này là nơi \RRTstar{} và \IRRTstar{} làm vi�
   \item \textbf{Bộ kiểm tra va chạm} quyết định một trạng thái hay một cạnh có thuộc $\Xfree$ hay không.
   \item \textbf{Bộ lấy mẫu} quyết định trạng thái tiếp theo được đề xuất nằm ở đâu.
 \end{itemize}
-Cả hai được cài đặt dạng \textit{header-only} C++17, tham số hoá theo số chiều \texttt{D} tại thời điểm biên dịch (\repofile{include/imp/collision\_checker.hpp}, \repofile{include/imp/sampler.hpp}).
+Cả hai được cài đặt dạng \textit{header-only} C++17, tham số hóa theo số chiều \texttt{D} tại thời điểm biên dịch (\repofile{include/imp/collision\_checker.hpp}, \repofile{include/imp/sampler.hpp}).
 
 \minorheading{Phần tái hiện theo bài báo và phần nhóm bổ sung}
 \begin{itemize}[leftmargin=1.5em, itemsep=2pt]
@@ -34,9 +34,9 @@ Cả hai được cài đặt dạng \textit{header-only} C++17, tham số hoá 
 
 Bài báo gốc \cite{gammell2014informed} không đặc tả bộ kiểm tra va chạm, nên thành phần này do nhóm tự thiết kế và cài đặt.
 
-Trong mọi bài toán của nhóm, mỗi vật cản là một \textit{hộp có các cạnh song song với các trục toạ độ} (axis-aligned bounding box, viết tắt AABB): hình chữ nhật trong 2D, hình hộp chữ nhật trong 3D, và tương tự trong $d$ chiều.
+Trong mọi bài toán của nhóm, mỗi vật cản là một \textit{hộp có các cạnh song song với các trục tọa độ} (axis-aligned bounding box, viết tắt AABB): hình chữ nhật trong 2D, hình hộp chữ nhật trong 3D, và tương tự trong $d$ chiều.
 
-Một hộp như vậy được xác định bởi hai góc đối diện: góc dưới $\ell_k$ (toạ độ nhỏ nhất trên mỗi trục) và góc trên $h_k$ (toạ độ lớn nhất trên mỗi trục). Ta viết
+Một hộp như vậy được xác định bởi hai góc đối diện: góc dưới $\ell_k$ (tọa độ nhỏ nhất trên mỗi trục) và góc trên $h_k$ (tọa độ lớn nhất trên mỗi trục). Ta viết
 \[
   B_k = [\ell_k, h_k] = \{x \in \R^d : \ell_{k,i} \le x_i \le h_{k,i} \text{ với mọi trục } i = 1, \dots, d\}.
 \]
@@ -113,9 +113,9 @@ Bộ kiểm tra cung cấp ba truy vấn:
 \end{itemize}
 
 \minorheading{Slab test: kiểm tra đoạn thẳng cắt hộp}
-Cách thường gặp là rời rạc hoá cạnh thành các điểm cách nhau một bước cố định rồi kiểm tra từng điểm (cách làm mặc định của OMPL \cite{sucan2012ompl}). Cách này phụ thuộc vào bước kiểm tra và có thể bỏ sót vật cản mỏng hơn bước đó. Vì vậy \texttt{isMotionValid} dùng \textit{slab test} giải tích, cho kết quả chính xác và không cần tham số độ phân giải.
+Cách thường gặp là rời rạc hóa cạnh thành các điểm cách nhau một bước cố định rồi kiểm tra từng điểm (cách làm mặc định của OMPL \cite{sucan2012ompl}). Cách này phụ thuộc vào bước kiểm tra và có thể bỏ sót vật cản mỏng hơn bước đó. Vì vậy \texttt{isMotionValid} dùng \textit{slab test} giải tích, cho kết quả chính xác và không cần tham số độ phân giải.
 
-Tham số hoá đoạn thẳng là $p(t) = a + t(b-a)$ với $t \in [0,1]$. Trên mỗi trục $i$, tập các giá trị $t$ thoả $\ell_i \le p_i(t) \le h_i$ là một khoảng $[t^{\mathrm{in}}_i, t^{\mathrm{out}}_i]$, gọi là một \textit{slab}. Đoạn thẳng cắt hộp khi và chỉ khi giao của mọi slab với $[0,1]$ khác rỗng:
+Tham số hóa đoạn thẳng là $p(t) = a + t(b-a)$ với $t \in [0,1]$. Trên mỗi trục $i$, tập các giá trị $t$ thỏa $\ell_i \le p_i(t) \le h_i$ là một khoảng $[t^{\mathrm{in}}_i, t^{\mathrm{out}}_i]$, gọi là một \textit{slab}. Đoạn thẳng cắt hộp khi và chỉ khi giao của mọi slab với $[0,1]$ khác rỗng:
 \begin{equation}
   \label{eq:slab}
   \overline{ab} \cap B \neq \emptyset \iff
@@ -127,7 +127,7 @@ Cài đặt duyệt lần lượt từng trục và kết luận sớm khi đo�
 Do hộp là tập đóng, trường hợp đoạn thẳng chỉ \textit{chạm} mặt hay cạnh của hộp ($t^{\mathrm{in}} = t^{\mathrm{out}}$) cũng được tính là va chạm. Bộ kiểm tra vì vậy thiên về an toàn.
 
 \minorheading{So sánh thời điểm cắt không dùng phép chia (nhóm bổ sung)}
-Mỗi thời điểm cắt có dạng phân số $t = (\pi - a_i)/(b_i - a_i)$ với $\pi \in \{\ell_i, h_i\}$. Nếu tính $t$ bằng phép chia số thực, sai số làm tròn có thể đảo ngược kết luận khi cạnh đi sát góc hộp. Sau khi chuẩn hoá để mẫu số luôn dương, hai thời điểm $t_1 = p_1/q_1$ và $t_2 = p_2/q_2$ được so sánh bằng nhân chéo:
+Mỗi thời điểm cắt có dạng phân số $t = (\pi - a_i)/(b_i - a_i)$ với $\pi \in \{\ell_i, h_i\}$. Nếu tính $t$ bằng phép chia số thực, sai số làm tròn có thể đảo ngược kết luận khi cạnh đi sát góc hộp. Sau khi chuẩn hóa để mẫu số luôn dương, hai thời điểm $t_1 = p_1/q_1$ và $t_2 = p_2/q_2$ được so sánh bằng nhân chéo:
 \[
   t_1 < t_2 \iff p_1\, q_2 < p_2\, q_1 \qquad (q_1, q_2 > 0).
 \]
@@ -135,7 +135,7 @@ Mỗi thời điểm cắt có dạng phân số $t = (\pi - a_i)/(b_i - a_i)$ v
 Phép so sánh được thực hiện qua hai bước:
 \begin{enumerate}[leftmargin=1.8em, itemsep=2pt]
   \item Tính hai tích bằng \texttt{long double}. Nếu hai vế cách nhau đủ xa (lớn hơn ngưỡng sai số tương đối $8\varepsilon$), kết quả này được dùng ngay.
-  \item Nếu hai vế quá sát nhau, phép so sánh được làm lại \textit{chính xác} trên số nguyên độ dài tuỳ ý (\texttt{boost::multiprecision::cpp\_int}), sau khi quy mọi toạ độ \texttt{double} về bội nguyên của số dưới chuẩn nhỏ nhất.
+  \item Nếu hai vế quá sát nhau, phép so sánh được làm lại \textit{chính xác} trên số nguyên độ dài tuỳ ý (\texttt{boost::multiprecision::cpp\_int}), sau khi quy mọi tọa độ \texttt{double} về bội nguyên của số dưới chuẩn nhỏ nhất.
 \end{enumerate}
 
 Nhờ đó, kết luận va chạm đúng tuyệt đối với dữ liệu đầu vào dạng \texttt{double} và không phụ thuộc chiều duyệt cạnh ($\overline{ab}$ hay $\overline{ba}$). Các trường hợp biên (cạnh song song mặt hộp, tiếp xúc góc, khe hẹp, thứ tự vật cản) được kiểm thử trong \repofile{tests/test\_collision.cpp} cho $d = 2, 3, 4$.
@@ -235,7 +235,7 @@ Bộ lấy mẫu so sánh $\lebesgue{\Xinf} = \zetad\, a\, b^{d-1}$ với $\lebe
 Đây cũng là lý do thời gian tới lời giải đầu $\tfirst$ của hai planner không khác biệt có ý nghĩa thống kê (Mục~\ref{sec:exp_stats_gap}).
 
 % ----------------------------------------------------------------------------
-\subsubsection{Kiểm chứng và minh hoạ}
+\subsubsection{Kiểm chứng và minh họa}
 \label{sec:sampler_validation}
 
 \minorheading{Kiểm thử đơn vị}
@@ -247,8 +247,8 @@ Bộ lấy mẫu so sánh $\lebesgue{\Xinf} = \zetad\, a\, b^{d-1}$ với $\lebe
   \item Các trường hợp suy biến $\cbest = \cmin$, $\cbest < \cmin$, $\xstart = \xgoal$ và $\cbest = \texttt{NaN}$.
 \end{itemize}
 
-\minorheading{Minh hoạ quá trình chạy}
-{\sloppy Hình~\ref{fig:as12_demo} là khung hình cuối của video minh hoạ quá trình chạy, dựng lại từ dữ liệu cây thật của \texttt{imp\_bench} với seed và số vòng lặp cố định. Video được dựng bằng \repofile{scripts/make\_demo\_videos.sh} và \repofile{analysis/animate.py}.\par}
+\minorheading{Minh họa quá trình chạy}
+Hình~\ref{fig:as12_demo} là khung hình cuối của video minh họa quá trình chạy, dựng lại từ dữ liệu cây thật của \texttt{imp\_bench} với seed và số vòng lặp cố định. Video dựng bằng \repofile{scripts/make\_demo\_videos.sh} và \repofile{analysis/animate.py}.
 
 Tập informed (đường đứt nét tím) co dần quanh đoạn $\overline{\xstart\xgoal}$ khi $\cbest$ giảm. Cây vì vậy trở nên dày đặc bên trong ellipsoid, trong khi các nhánh bên ngoài (phần lớn sinh ra trước lời giải đầu tiên) gần như không mọc thêm.
 
@@ -268,7 +268,7 @@ Trên C2 (Hình~\ref{fig:as12_demo_c2}), phần ellipsoid phía dưới tường
     \caption{C2 (\texttt{c2\_w06}), $\cbest = 97{,}18$, $\cmin = 90$}
     \label{fig:as12_demo_c2}
   \end{subfigure}
-  \caption[Minh hoạ mở rộng cây và thu hẹp miền $\Xinf$ trên C1 và C2]{Cây của \IRRTstar{} sau khoảng $2\cdot10^4$ vòng lặp (seed 7). Đường đỏ: lời giải tốt nhất; đường đứt nét tím: biên của tập informed $\Xinf$ ứng với $\cbest$ hiện tại; chấm xanh: $\xstart$; ngôi sao: $\xgoal$.}
+  \caption[Minh họa mở rộng cây và thu hẹp miền $\Xinf$ trên C1 và C2]{Cây của \IRRTstar{} sau khoảng $2\cdot10^4$ vòng lặp (seed 7). Đường đỏ: lời giải tốt nhất; đường đứt nét tím: biên của tập informed $\Xinf$ ứng với $\cbest$ hiện tại; chấm xanh: $\xstart$; ngôi sao: $\xgoal$.}
   \label{fig:as12_demo}
 \end{figure}
 \fi
@@ -302,7 +302,7 @@ Heuristic $\fhat(x) = \|x - \xstart\|_2 + \|\xgoal - x\|_2$ bỏ qua vật cản
 
 \begin{theorem}[Tính bao phủ của tập Informed \cite{gammell2014informed}]
   \label{thm:informed_set}
-  Cho $\sigma \in \Sigmafree$ là một quỹ đạo hợp lệ từ $\xstart$ đến $\xgoal$ với chi phí $c(\sigma) \le \cbest$. Khi đó mọi trạng thái $x$ nằm trên $\sigma$ thoả
+  Cho $\sigma \in \Sigmafree$ là một quỹ đạo hợp lệ từ $\xstart$ đến $\xgoal$ với chi phí $c(\sigma) \le \cbest$. Khi đó mọi trạng thái $x$ nằm trên $\sigma$ thỏa
   \[
     \fhat(x) = \|x - \xstart\|_2 + \|\xgoal - x\|_2 \le c(\sigma) \le \cbest,
   \]
@@ -339,11 +339,11 @@ Lấy $\sigma$ là đường tối ưu trong số các đường đi qua $x$, ta
 
 \begin{corollary}
   \label{cor:informed_optimal}
-  Nếu bài toán có lời giải tối ưu $\sigma^*$ thì $\cstar \le \cbest$, nên $\sigma^* \subset \Xinf$ với mọi giá trị $\cbest$ mà planner đạt được. Giới hạn việc lấy mẫu vào $\Xinf \cap \Xspace$ do đó không loại bỏ bất kỳ trạng thái nào của đường tối ưu, và \IRRTstar{} giữ nguyên tính tối ưu tiệm cận của \RRTstar{} \cite{karaman2011sampling, gammell2014informed}.
+  Nếu bài toán có lời giải tối ưu $\sigma^*$ thì $\cstar \le \cbest$, nên $\sigma^* \subset \Xinf$ với mọi giá trị $\cbest$ mà planner đạt được. Giới hạn việc lấy mẫu vào $\Xinf \cap \Xspace$ do đó không loại bỏ bất kỳ trạng thái nào của đường tối ưu, và \IRRTstar{} giữ nguyên tính tiệm cận tối ưu của \RRTstar{} \cite{karaman2011sampling, gammell2014informed}.
 \end{corollary}
 
 \minorheading{Chiều ngược lại không đúng}
-Một trạng thái $x \in \Xinf$ chưa chắc thoả $f(x) < \cbest$, vì $\fhat$ bỏ qua vật cản. Hình~\ref{fig:as12_demo_c2} minh hoạ điều này: phần ellipsoid phía dưới tường thuộc $\Xinf$, nhưng mọi đường đi qua đó phải vòng qua khe và dài hơn $\cbest$.
+Một trạng thái $x \in \Xinf$ chưa chắc thỏa $f(x) < \cbest$, vì $\fhat$ bỏ qua vật cản. Hình~\ref{fig:as12_demo_c2} minh họa điều này: phần ellipsoid phía dưới tường thuộc $\Xinf$, nhưng mọi đường đi qua đó phải vòng qua khe và dài hơn $\cbest$.
 
 Khi vật cản buộc lời giải đi vòng xa ($\cstar \gg \cmin$), tập informed lớn và lợi ích của nó giảm theo, như phân tích ở các mục dưới đây.
 
@@ -448,10 +448,10 @@ Kết quả của mục này có thể tóm tắt thành hai ý.
 
 \textit{Thứ nhất, lập luận của bài báo được xác nhận.} Bảng~\ref{tab:dim_probability} cho thấy số chiều càng cao thì tỉ lệ mẫu có ích của \RRTstar{} càng nhỏ. Đây là lý do \RRTstar{} hội tụ chậm hẳn ở 3D và 4D.
 
-\textit{Thứ hai, lợi thế của \IRRTstar{} còn phụ thuộc vào độ dài lời giải hiện tại.} Tỉ số $\cbest/\cmin$ cho biết đường đi hiện tại dài gấp bao nhiêu lần đường thẳng nối $\xstart$ và $\xgoal$. Tỉ số này quyết định elip ``mập'' hay ``gầy'':
+\textit{Thứ hai, lợi thế của \IRRTstar{} còn phụ thuộc vào độ dài lời giải hiện tại.} Tỉ số $\cbest/\cmin$ cho biết đường đi hiện tại dài gấp bao nhiêu lần đường thẳng nối $\xstart$ và $\xgoal$. Tỉ số này quyết định hyperellipsoid ``mập'' hay ``gầy'':
 \begin{itemize}[leftmargin=1.5em, itemsep=2pt]
-  \item Khi $\cbest/\cmin$ gần $1$ (đường đi gần như thẳng), elip rất gầy và chỉ chiếm một phần nhỏ không gian. \IRRTstar{} khi đó dồn mẫu vào một vùng hẹp nên có lợi rất lớn. Ví dụ ở bài toán 3D, $\cbest/\cmin \approx 1{,}09$, elip chỉ chiếm $3{,}7\%$ không gian, \IRRTstar{} dồn mẫu gấp $27$ lần và cho chi phí tốt hơn rõ rệt.
-  \item Khi $\cbest/\cmin$ lớn (vật cản buộc đường đi vòng xa), elip mập và vẫn chiếm phần lớn không gian. Giới hạn vùng lấy mẫu vào elip khi đó gần như không thu hẹp được gì. Ví dụ ở bài toán 4D, $\cbest/\cmin \approx 1{,}66$, elip vẫn chiếm $28\%$ không gian, \IRRTstar{} chỉ dồn mẫu gấp $3{,}6$ lần và không còn khác biệt có ý nghĩa với \RRTstar{}.
+  \item Khi $\cbest/\cmin$ gần $1$ (đường đi gần như thẳng), hyperellipsoid rất gầy và chỉ chiếm một phần nhỏ không gian. \IRRTstar{} khi đó dồn mẫu vào một vùng hẹp nên có lợi rất lớn. Ví dụ ở bài toán 3D, $\cbest/\cmin \approx 1{,}09$, hyperellipsoid chỉ chiếm $3{,}7\%$ không gian, \IRRTstar{} dồn mẫu gấp $27$ lần và cho chi phí tốt hơn rõ rệt.
+  \item Khi $\cbest/\cmin$ lớn (vật cản buộc đường đi vòng xa), hyperellipsoid mập và vẫn chiếm phần lớn không gian. Giới hạn vùng lấy mẫu vào hyperellipsoid khi đó gần như không thu hẹp được gì. Ví dụ ở bài toán 4D, $\cbest/\cmin \approx 1{,}66$, hyperellipsoid vẫn chiếm $28\%$ không gian, \IRRTstar{} chỉ dồn mẫu gấp $3{,}6$ lần và không còn khác biệt có ý nghĩa với \RRTstar{}.
 \end{itemize}
 
 Như vậy, lấy mẫu informed phát huy tác dụng mạnh nhất khi không gian có nhiều chiều \emph{và} đã tìm được một lời giải gần với đường thẳng. Nguyên nhân của hạn chế còn lại là heuristic $\fhat$ chỉ dùng khoảng cách Euclid và bỏ qua vật cản. Đây cũng là động lực cho các thuật toán sau này dùng heuristic có tính đến vật cản, như \BITstar{} \cite{gammell2015bitstar} và \AITstar{} \cite{strub2022aitstar}.

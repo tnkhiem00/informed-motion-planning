@@ -82,7 +82,7 @@ một công việc chính.
 
 \begin{table}[htbp]
   \centering
-  \caption[Không gian tham số tinh chỉnh (AS14) và cấu hình đã chốt]{Không gian tham số đã thử nghiệm trên tập tinh chỉnh \texttt{scenes/tune/} (AS14) và cấu hình được chốt cho toàn bộ thực nghiệm chính.}
+  \caption[Không gian tham số tinh chỉnh và cấu hình đã chốt]{Không gian tham số đã thử nghiệm trên tập tinh chỉnh \texttt{scenes/tune/} và cấu hình được chốt cho toàn bộ thực nghiệm chính.}
   \label{tab:as14_tuning}
   \small
   \begin{tabularx}{\linewidth}{@{} l l c L @{}}
@@ -92,12 +92,12 @@ một công việc chính.
     Bước mở rộng $\eta$ & $\{0{,}5;\,1{,}0;\,2{,}0\}$ & $2{,}0$ & Ưu tiên thời gian tới nghiệm đầu ở scene khó; chi phí cuối không thấp nhất ở mọi nhóm. \\
     Hệ số bán kính $\gammafac$ & $\{0{,}5;\,1{,}1;\,2;\,4\}$ & $1{,}1$ & Vượt ngưỡng lý thuyết; các mức lớn hơn không cải thiện ổn định trên tune. \\
     Xác suất \textit{goal bias} $\pgoal$ & $\{0;\,0{,}05;\,0{,}2\}$ & $0{,}2$ & Confirm C3 4D: hai mức $0{,}05$ và $0{,}2$ đều đạt $10/10$; mức $0{,}2$ có median cost thấp hơn. \\
-    Ngân sách thời gian & $2/4$\,s (2D); $5/8$\,s (3D--4D) & $2$\,s / $5$\,s & Cấu hình bàn giao AS14; cùng ngân sách cho các planner trên từng scene. \\
+    Ngân sách thời gian & $2/4$\,s (2D); $5/8$\,s (3D--4D) & $2$\,s / $5$\,s & Cấu hình được chốt; cùng ngân sách cho các planner trên từng scene. \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
-AS14 chỉ dùng sáu scene trong \texttt{scenes/tune/}, không dùng
+Quy trình tinh chỉnh chỉ dùng sáu scene trong \texttt{scenes/tune/}, không dùng
 \texttt{scenes/test/} để chọn tham số. Mỗi cấu hình pilot chạy ba seed
 cho mỗi scene; các dòng C1 gộp hai scene nên có sáu lượt chạy. Vòng xác
 nhận chạy mười seed cho từng scene và planner. Ở C3 4D, $\eta=2$ cho
@@ -117,7 +117,7 @@ $129{,}27$ và $121{,}40$. Những số này hỗ trợ chọn $0{,}2$ trong
 không gian tham số đã thử, nhưng mười seed vẫn chưa chứng minh khác
 biệt có ý nghĩa thống kê hoặc tối ưu cho mọi scene.
 
-Lượt minh họa AS23 trên \texttt{scenes/test/c1\_a.scene} với
+Lượt minh họa trên \texttt{scenes/test/c1\_a.scene} (Hình~\ref{fig:as12_demo_c1}) với
 \IRRTstar{} và seed~7 dừng theo giới hạn $20\,000$ vòng lặp sau
 $108{,}69$\,ms, với chi phí cuối $71{,}44$. Đây là lượt demo để quan
 sát cây và thao tác \texttt{Rewire}, không phải lượt benchmark theo
@@ -140,7 +140,7 @@ thực nghiệm hữu hạn.
 
 \begin{invariant}[Bất biến vòng lặp của \RRTstar{} và \IRRTstar{}]
   \label{inv:rrtstar}
-  Sau mỗi vòng lặp $t \ge 0$, cây $T_t = (V_t, E_t)$ thoả mãn đồng thời: (i) mọi cạnh $(u,v) \in E_t$ nằm trọn trong $\Xfree$; (ii) $T_t$ là cây có gốc $\xstart$ không chứa chu trình; (iii) với mọi $v \in V_t$, $g(v)$ bằng tổng độ dài Euclid dọc đường đi duy nhất từ $\xstart$ đến $v$; và (iv) $\cbest^{(t)}$ không tăng theo $t$.
+  Sau mỗi vòng lặp $t \ge 0$, cây $T_t = (V_t, E_t)$ thỏa mãn đồng thời: (i) mọi cạnh $(u,v) \in E_t$ nằm trọn trong $\Xfree$; (ii) $T_t$ là cây có gốc $\xstart$ không chứa chu trình; (iii) với mọi $v \in V_t$, $g(v)$ bằng tổng độ dài Euclid dọc đường đi duy nhất từ $\xstart$ đến $v$; và (iv) $\cbest^{(t)}$ không tăng theo $t$.
 \end{invariant}
 
 \begin{proof}
@@ -159,7 +159,7 @@ thực nghiệm hữu hạn.
   cũ giữ cây không chu trình và đặt $g(\xnew)$ bằng $g(\xmin)$ cộng
   độ dài cạnh. Trong \texttt{Rewire}, chỉ cạnh hợp lệ có chi phí mới
   nhỏ hơn chi phí cũ mới được chấp nhận. Một tổ tiên của $\xnew$
-  không thể thoả bất đẳng thức giảm chi phí này, vì mọi độ dài cạnh
+  không thể thỏa bất đẳng thức giảm chi phí này, vì mọi độ dài cạnh
   không âm; do đó đổi cha không thể tạo chu trình.
   \texttt{Tree::changeParent} lan truyền chênh lệch chi phí tới mọi
   hậu duệ, khôi phục đẳng thức định nghĩa $g(v)$ trên toàn cây.
